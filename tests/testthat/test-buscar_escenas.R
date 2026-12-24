@@ -399,3 +399,89 @@ test_that("no deja archivos en la carpeta del usuario ni en la temporal", {
   expect_identical(despues_usuario, antes_usuario)
   expect_identical(despues_tmp, antes_tmp)
 })
+
+test_that("zona faltante en Landsat devuelve NA_character_, conserva escena y avisa", {
+  raiz <- tempfile("esc_zona_l_")
+  dir_l <- file.path(raiz, "l8_sin_zona")
+  dir.create(dir_l, recursive = TRUE)
+  on.exit(unlink(raiz, recursive = TRUE, force = TRUE), add = TRUE)
+
+  writeLines(c(
+    "GROUP = LANDSAT_METADATA_FILE",
+    "  GROUP = PRODUCT_CONTENTS",
+    '    LANDSAT_PRODUCT_ID = "LC08_L2SP_SINZONA_20230825_20230902_02_T1"',
+    '    PROCESSING_LEVEL = "L2SP"',
+    '    COLLECTION_NUMBER = "02"',
+    "  END_GROUP = PRODUCT_CONTENTS",
+    "  GROUP = IMAGE_ATTRIBUTES",
+    '    SPACECRAFT_ID = "LANDSAT_8"',
+    '    SENSOR_ID = "OLI_TIRS"',
+    "    DATE_ACQUIRED = 2023-08-25",
+    "  END_GROUP = IMAGE_ATTRIBUTES",
+    "END_GROUP = LANDSAT_METADATA_FILE"
+  ), file.path(dir_l, "l8_sin_zona_MTL.txt"))
+
+  expect_warning(
+    res <- suppressMessages(buscar_escenas(raiz)),
+    "zona"
+  )
+  expect_identical(nrow(res), 1L)
+  expect_identical(res$mision, "L8")
+  expect_identical(res$zona, NA_character_)
+})
+
+test_that("zona faltante en Sentinel-2 devuelve NA_character_, conserva escena y avisa", {
+  raiz <- tempfile("esc_zona_s2_")
+  dir_s2 <- file.path(raiz, "s2_sin_zona")
+  dir.create(dir_s2, recursive = TRUE)
+  on.exit(unlink(raiz, recursive = TRUE, force = TRUE), add = TRUE)
+
+  writeLines(c(
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    "<Level-2A_User_Product>",
+    "  <PRODUCT_START_TIME>2024-04-01T17:19:01.024Z</PRODUCT_START_TIME>",
+    "  <PRODUCT_URI>S2A_MSIL2A_20240401_SINTESELA.SAFE</PRODUCT_URI>",
+    "  <PROCESSING_LEVEL>Level-2A</PROCESSING_LEVEL>",
+    "  <SPACECRAFT_NAME>Sentinel-2A</SPACECRAFT_NAME>",
+    "</Level-2A_User_Product>"
+  ), file.path(dir_s2, "MTD_MSIL2A.xml"))
+
+  expect_warning(
+    res <- suppressMessages(buscar_escenas(raiz)),
+    "zona"
+  )
+  expect_identical(nrow(res), 1L)
+  expect_identical(res$mision, "S2A")
+  expect_identical(res$zona, NA_character_)
+})
+
+test_that("informa el avance antes de leer cada .tar, .tar.gz o .tgz", {
+  raiz <- tempfile("esc_avance_tar_")
+  dir.create(raiz, recursive = TRUE)
+  on.exit(unlink(raiz, recursive = TRUE, force = TRUE), add = TRUE)
+
+  file.copy(ruta_fixture("l8.tar"), file.path(raiz, "a_l8.tar"))
+  file.copy(ruta_fixture("l8.tar.gz"), file.path(raiz, "b_l8.tar.gz"))
+  file.copy(ruta_fixture("l8.tar.gz"), file.path(raiz, "c_l8.tgz"))
+
+  cap <- new.env(parent = emptyenv())
+  cap$msgs <- character(0)
+  res <- withCallingHandlers(
+    buscar_escenas(raiz),
+    message = function(m) {
+      cap$msgs <- c(cap$msgs, conditionMessage(m))
+      invokeRestart("muffleMessage")
+    }
+  )
+
+  expect_identical(nrow(res), 1L)
+  expect_true(any(grepl("Leyendo 1 de 3: a_l8\\.tar", cap$msgs)))
+  expect_true(any(
+    grepl("Leyendo 2 de 3: b_l8\\.tar\\.gz", cap$msgs) &
+      grepl("puede tardar", cap$msgs)
+  ))
+  expect_true(any(
+    grepl("Leyendo 3 de 3: c_l8\\.tgz", cap$msgs) &
+      grepl("puede tardar", cap$msgs)
+  ))
+})

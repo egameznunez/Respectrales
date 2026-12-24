@@ -11,8 +11,9 @@ excluido y entrega resultados listos para abrir en QGIS.
 
 ## Estado
 
-**En desarrollo.** Por ahora el repositorio es privado y contiene únicamente la
-estructura base del paquete (`0.0.0.9000`). Las funciones de procesamiento se
+**En desarrollo.** Por ahora el repositorio es privado (`0.0.0.9000`). Ya está
+disponible `buscar_escenas()` para descubrir y filtrar escenas Landsat y
+Sentinel-2 desde sus metadatos; el resto de las funciones de procesamiento se
 irán incorporando de forma gradual.
 
 ## Instalación

@@ -178,7 +178,10 @@ inspeccionar_xml_s2 <- function(xml, formato, ruta_entrada, nombre_visible,
     }
   }
   if (is.na(tesela)) {
-    tesela <- "T00XXX"
+    avisar(
+      "No se pudo determinar la zona (tesela) en ", nombre_visible,
+      ". La escena se conserva con zona NA."
+    )
   }
 
   list(

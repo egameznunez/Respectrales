@@ -201,7 +201,11 @@ inspeccionar_mtl_landsat <- function(lineas_mtl, formato, ruta_entrada,
     if (length(piezas) >= 3L && grepl("^[0-9]{6}$", piezas[3])) {
       piezas[3]
     } else {
-      "000000"
+      avisar(
+        "No se pudo determinar la zona (path/row) en ", nombre_visible,
+        ". La escena se conserva con zona NA."
+      )
+      NA_character_
     }
   }
 
@@ -252,17 +256,23 @@ inspeccionar_carpeta_landsat <- function(ruta_mtl) {
 #' salir.
 #'
 #' @param ruta_tar Ruta completa al archivo `.tar`, `.tar.gz` o `.tgz`.
+#' @param indice Número actual dentro del lote de archivos comprimidos, o `NULL`.
+#' @param total Total de archivos comprimidos a revisar, o `NULL`.
 #' @return Lista de candidatos válidos (puede estar vacía).
 #' @noRd
-inspeccionar_tar_landsat <- function(ruta_tar) {
+inspeccionar_tar_landsat <- function(ruta_tar, indice = NULL, total = NULL) {
   es_gz <- es_tar_gz(ruta_tar)
   nombre <- basename(ruta_tar)
 
+  prefijo <- if (!is.null(indice) && !is.null(total)) {
+    paste0("Leyendo ", indice, " de ", total, ": ", nombre)
+  } else {
+    paste0("Leyendo ", nombre)
+  }
   if (es_gz) {
-    informar(
-      "Leyendo archivo comprimido ", nombre,
-      " (puede tardar unos segundos)..."
-    )
+    informar(prefijo, " (archivo comprimido, puede tardar m\u00e1s)...")
+  } else {
+    informar(prefijo)
   }
 
   internos <- tryCatch(

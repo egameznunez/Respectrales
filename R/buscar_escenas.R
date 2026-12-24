@@ -84,8 +84,13 @@ buscar_escenas <- function(carpeta = getwd(), sensor = "todos",
       candidatos[[length(candidatos) + 1L]] <- cand
     }
   }
-  for (t_f in rutas$tars) {
-    cands <- inspeccionar_tar_landsat(t_f)
+  total_tars <- length(rutas$tars)
+  for (i in seq_along(rutas$tars)) {
+    cands <- inspeccionar_tar_landsat(
+      ruta_tar = rutas$tars[i],
+      indice   = i,
+      total    = total_tars
+    )
     if (length(cands) > 0L) {
       candidatos <- c(candidatos, cands)
     }
