@@ -1,4 +1,4 @@
-# Respectrales
+# Respectrales <img src="man/figures/logo.png" align="right" height="139" alt="Logo hexagonal de Respectrales" />
 
 Paquete de R en español para calcular índices espectrales de vegetación, agua y
 manglares, así como composiciones de color, a partir de imágenes **Sentinel-2 L2A**
