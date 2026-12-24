@@ -1,0 +1,27 @@
+Package: Respectrales
+Title: Índices Espectrales y Composiciones de Color con Sentinel-2 y Landsat
+Version: 0.0.0.9000
+Authors@R:
+    person(
+      given = "Emmanuel Jesus",
+      family = "Gamez Nuñez",
+      role = c("aut", "cre"),
+      email = "egameznunez1@gmail.com"
+    )
+Description: Calcula índices espectrales de vegetación, agua y manglares, así
+    como composiciones de color, a partir de imágenes Sentinel-2 L2A y Landsat
+    4, 5, 7, 8 y 9 (Collection 2, Level-2). Convierte a reflectancia desde los
+    metadatos, aplica la máscara de calidad de cada sensor, explica cada píxel
+    excluido y genera resultados listos para abrir en QGIS.
+License: GPL (>= 3)
+Encoding: UTF-8
+Language: es
+Roxygen: list(markdown = TRUE)
+Depends:
+    R (>= 4.1.0)
+Imports:
+    terra
+Suggests:
+    testthat (>= 3.0.0)
+Config/testthat/edition: 3
+Config/roxygen2/version: 8.1.2

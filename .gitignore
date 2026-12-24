@@ -1,0 +1,14 @@
+referencia/
+*.tif
+*.jp2
+*.SAFE/
+*.tar
+*.tar.gz
+*.zip
+.Rproj.user
+.Rhistory
+.RData
+
+# Excepción para archivos sintéticos pequeños de pruebas
+!tests/testthat/fixtures/
+!tests/testthat/fixtures/**

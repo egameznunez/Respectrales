@@ -1,0 +1,39 @@
+# Respectrales
+
+Paquete de R en español para calcular índices espectrales de vegetación, agua y
+manglares, así como composiciones de color, a partir de imágenes **Sentinel-2 L2A**
+y **Landsat 4, 5, 7, 8 y 9 (Collection 2, Level-2)**.
+
+Está pensado para estudiantes y tesistas que trabajan con percepción remota sin
+necesidad de programar. Convierte a reflectancia desde los metadatos de cada
+escena, aplica la máscara de calidad propia de cada sensor, explica cada píxel
+excluido y entrega resultados listos para abrir en QGIS.
+
+## Estado
+
+**En desarrollo.** Por ahora el repositorio es privado y contiene únicamente la
+estructura base del paquete (`0.0.0.9000`). Las funciones de procesamiento se
+irán incorporando de forma gradual.
+
+## Instalación
+
+Respectrales se instalará desde GitHub (no desde CRAN). Una vez que el
+repositorio sea público, podrá instalarse en R con:
+
+```r
+# Si no tienes instalado remotes:
+install.packages("remotes")
+
+remotes::install_github("egameznunez/Respectrales")
+```
+
+Mientras el repositorio permanezca privado, se requiere permiso de acceso y un
+token personal de GitHub configurado en R (`GITHUB_PAT`).
+
+## Nota sobre el desarrollo
+
+> Basado en scripts originales del autor. La reestructuración como paquete se realizó con asistencia de inteligencia artificial; la metodología y la validación son del autor.
+
+## Licencia
+
+GPL (>= 3). Consulta el archivo `LICENSE.md` para ver el texto completo.

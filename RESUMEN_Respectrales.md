@@ -1,0 +1,122 @@
+# Respectrales: resumen para cualquier IA
+
+Actualizado: 24 de diciembre de 2026. Estado: diseño cerrado, código por empezar.
+Las decisiones de este archivo ya están tomadas por Emmanuel. No las cambies ni las vuelvas a discutir; si algo se contradice o falta, pregunta.
+
+## Qué es
+
+Paquete de R en español para calcular índices de vegetación, de agua y de manglares, y composiciones de color, con imágenes **Sentinel-2 L2A** y **Landsat 4, 5, 7, 8 y 9 (Collection 2, Level-2)**. Se instala desde GitHub, no CRAN.
+
+- **Para quién:** estudiantes y tesistas que no programan, primero en Windows. Uso principal: cambio de la vegetación urbana en el tiempo.
+- **Qué lo distingue:** convierte bien a reflectancia, aplica la máscara de calidad de cada sensor, explica cada píxel excluido y deja todo listo para QGIS.
+- **Origen:** scripts de R del autor. Ante la duda, manda la lógica de esos scripts.
+- **Licencia:** GPL-3. **Autor:** Emmanuel Jesus Gamez Nuñez, sin institución; ORCID por agregar.
+- **Logo:** hexagonal, "tres paisajes" (satélite arriba, bosque a la izquierda, lago a la derecha). Archivos en `logo/final/`; en el paquete, `logo.png` va en `man/figures/logo.png`.
+- **Fuera de la v0.1:** temperatura superficial, NBR/dNBR, tendencias, Sentinel-5P.
+
+## Las 12 funciones
+
+```r
+buscar_escenas(carpeta = getwd(), sensor = "todos", fecha_inicio = NULL, fecha_fin = NULL, subcarpetas = TRUE)
+leer_escenas(escenas, poligono = NULL, guardar = FALSE, carpeta_salida = NULL)
+leer_poligono(archivo, campo_id = NULL)
+indices(familia = "todas")
+calcular_indices(escenas, indices = "todos", nir = "B08", excluir_aerosol = FALSE,
+                 excluir_sin_clasificar = FALSE, conservar_sombras = FALSE)
+combinar_bandas(escenas, combinacion = "todas", ocho_bits = FALSE, guardar = TRUE,
+                carpeta_salida = NULL, sobrescribir = FALSE)
+diagnostico(indices, buffer_interno = 0, min_pixeles_validos = 30, min_porcentaje_valido = 50)
+resultados(indices, carpeta_salida = NULL, sobrescribir = FALSE, ...)
+citar_datos(escenas = NULL)
+procesar_escenas(escenas = getwd(), poligono = NULL, indices = "todos", combinacion = "color_verdadero",
+                 lotes = TRUE, nucleos = 1, carpeta_salida = NULL, sobrescribir = FALSE, ...)
+procesar_multitemp(escenas = getwd(), poligono = NULL, indices = "todos", meses = NULL,
+                   metodo = "jensen2026", armonizar_agua = FALSE, carpeta_salida = NULL,
+                   sobrescribir = FALSE, ...)
+procesar_interactivo()
+```
+
+- `buscar_escenas()`: tabla numerada de escenas. Quita duplicados: gana la carpeta descomprimida, luego .tar o .zip, luego .tar.gz.
+- `leer_escenas()`: una o varias. Con `guardar = TRUE` escribe la reflectancia sin máscara de nubes y la capa de calidad aparte.
+- `leer_poligono()`: .shp, .kml, .kmz o .gpkg. `campo_id` separa varias zonas; vacío las une.
+- `indices` acepta `"todos"`, una familia (`"agua"`, `"vegetacion"`, `"manglares"`), un nombre (`"NDMI"`) o una lista. `"agua"` incluye NDVI. `"todos"` calcula agua y vegetación, **no manglares**: esos se piden por familia o por nombre (`"MMRI"`, `"MVI"`).
+- `resultados()`: guarda .tif, .qml, .aux.xml, capa de reflectancia negativa, capa de aerosol, CSV con el diagnóstico y CITA.txt.
+- `procesar_escenas()`: hace todo y siempre guarda. `lotes = TRUE` procesa todas; también acepta número, fecha o nombre de la escena. Con `lotes = FALSE` y varias escenas, muestra la lista y pide elegir. Si una falla, sigue con las demás. Omite las ya terminadas.
+- `procesar_multitemp()`: solo Landsat, varios años, con armonización y un CSV de todas las fechas. `meses` acepta números o nombres en español.
+- `procesar_interactivo()`: ventanas para elegir carpeta, polígono, índices y salida. Al final muestra el comando equivalente.
+
+## Índices
+
+| Índice | Fórmula | Sentinel-2 | Familia |
+| --- | --- | --- | --- |
+| NDVI | (NIR − rojo) / (NIR + rojo) | B08, B04 (10 m) | vegetación |
+| GNDVI | (NIR − verde) / (NIR + verde) | B08, B03 (10 m) | vegetación |
+| SAVI | 1.5 (NIR − rojo) / (NIR + rojo + 0.5) | B08, B04 (10 m) | vegetación |
+| EVI | 2.5 (NIR − rojo) / (NIR + 6 rojo − 7.5 azul + 1) | B08, B04, B02 (10 m) | vegetación |
+| NDMI | (NIR − SWIR1) / (NIR + SWIR1) | B8A, B11 (20 m) | vegetación |
+| NDRE | (NIR − borde rojo) / (NIR + borde rojo) | B8A, B05 (20 m), solo S2 | vegetación |
+| NDWI | (verde − NIR) / (verde + NIR) | B03, B08 (10 m) | agua |
+| MNDWI | (verde − SWIR1) / (verde + SWIR1) | B03, B11 (20 m) | agua |
+| NDTI | (rojo − verde) / (rojo + verde) | B04, B03 (10 m) | agua |
+| NDCI | (borde rojo − rojo) / (borde rojo + rojo) | B05, B04 (20 m), solo S2 | agua |
+| FAI | NIR − línea base entre rojo y SWIR1, según longitud de onda | B04, B8A, B11 (20 m) | agua |
+| MMRI | (\|MNDWI\| − \|NDVI\|) / (\|MNDWI\| + \|NDVI\|) | B03, B11, B8A, B04 (20 m) | manglares |
+| MVI | \|NIR − verde\| / \|SWIR1 − verde\| | B8A, B03, B11 (20 m) | manglares |
+
+Bandas de Landsat (azul, verde, rojo, NIR, SWIR1, SWIR2): **TM y ETM+** 1, 2, 3, 4, 5, 7. **OLI** 2, 3, 4, 5, 6, 7. Se eligen por nombre según el sensor del MTL, nunca por número fijo.
+
+### Índices de manglares
+
+- **Para qué sirven:** resaltar el manglar frente a otra vegetación, suelo y agua. No hacen un mapa de manglar por sí solos: hay que revisar con datos de campo o cartografía.
+- **MMRI** (Diniz et al. 2019, DOI 10.3390/rs11070808): de −1 a 1; el manglar da valores muy negativos. Hecho para series de Landsat. Sin umbral universal.
+- **MVI** (Baloloy et al. 2020, DOI 10.1016/j.isprsjprs.2020.06.001): más alto, más probable manglar. Umbral publicado: 4.5 en Sentinel-2 (con B08) y 4.6 en Landsat 8; aquí es orientativo y se ajusta por sitio. No tiene límite superior, así que pocos píxeles pueden inflar la media.
+- **Cálculo:** negativos a 0, como en los normalizados. En ambos, sin dato si el denominador es menor que 0.005. En Sentinel-2 siempre a 20 m con B8A, aunque se use `nir = "B08"`.
+- **Notas que van en la ayuda y en `indices()`:** usar de preferencia imágenes en bajamar, porque en pleamar baja la exactitud, sobre todo la de MVI; MVI confunde palma, cultivos de riego y estanques; usar un polígono de la zona costera, porque tierra adentro dan falsos positivos; el mejor índice cambia según el sitio.
+- **Aviso de aerosol en Landsat 8/9:** la regla de vegetación.
+
+## Composiciones de color (rojo, verde, azul)
+
+| Nombre | Sentinel-2 | OLI | TM/ETM+ |
+| --- | --- | --- | --- |
+| `color_verdadero` | B04, B03, B02 (10 m) | 4, 3, 2 | 3, 2, 1 |
+| `infrarrojo` | B08, B04, B03 (10 m) | 5, 4, 3 | 4, 3, 2 |
+| `urbano` | B12, B11, B04 (20 m) | 7, 6, 4 | 7, 5, 3 |
+| `vegetacion_ciudad` | B11, B8A, B02 (20 m) | 6, 5, 2 | 5, 4, 1 |
+| `incendios` | B12, B8A, B04 (20 m) | 7, 5, 4 | 7, 4, 3 |
+
+En reflectancia, sin máscara de calidad (para no borrar humo ni fuego). Los 8 bits son opcionales, estirados entre los percentiles 2 y 98 dentro del polígono. También acepta tres bandas propias, como `c("nir", "rojo", "verde")`.
+
+## Reglas de cálculo
+
+- **Sin remuestrear bandas.** Cada índice sale a la resolución de sus bandas. Con `nir = "B8A"`, los de 10 m se calculan con las bandas de 20 m del producto. Solo la SCL se lleva a 10 m, por vecino más cercano.
+- **Reflectancia desde los metadatos.** Landsat: DN × MULT + ADD del MTL. Sentinel-2: (DN + BOA_ADD_OFFSET) / BOA_QUANTIFICATION_VALUE; desplazamiento 0 antes de la línea base 04.00; error si la 04.00 o posterior no lo trae.
+- **Valores extremos.** DN 0: sin dato. Reflectancia mayor que 1: excluida. Negativos: se llevan a 0 en índices normalizados y SAVI; si ambas bandas son negativas, sin dato. FAI y EVI usan el valor original. Denominador mínimo 0.005. EVI fuera de [−1, 1]: sin dato.
+- **Píxeles ajustados por negativos:** quedan fuera de las estadísticas; el CSV da la media con y sin ellos.
+- **Máscara Landsat (QA_PIXEL):** excluye relleno, nube, nube dilatada, sombra, nieve y cirro (cirro solo OLI). Conserva agua. QA_RADSAT se revisa por las bandas de cada índice.
+- **Máscara Sentinel-2 (SCL):** excluye 0, 1, 2, 3, 8, 9, 10 y 11. Conserva 4, 5, 6 y 7; la 7 se cuenta en el CSV.
+- **Aerosoles:** se conservan y se exportan como capa. El CSV da media, percentil 90 y % sobre 0.3, solo como aviso. `excluir_aerosol = TRUE` los quita.
+- **Aviso de aerosol en Landsat 8/9:** una regla para agua y otra para vegetación, como en los scripts. No unificarlas.
+- **Avisos de confianza:** menos de 30 píxeles válidos o menos del 50 % del polígono. Solo avisan. `buffer_interno` afecta las estadísticas, no el mapa.
+
+## Armonización (solo Landsat)
+
+- Landsat 7 se ajusta hacia 8 y 9, que van juntos y sin transformar. Landsat 4 y 5 se calculan, pero no se armonizan y quedan marcados.
+- **Jensen et al. 2026** por defecto (DOI 10.1088/1748-9326/aec6b3); Roy et al. 2016 como opción.
+- NDVI y EVI: polinomio sobre el índice (b0, b1, b2, b3). NDVI 0.0055, 1.2289, −0.3197, 0.0575. EVI 0.0174, 1.0812, −0.1660, 0.0271. Los valores negativos no se modifican.
+- GNDVI, SAVI y NDMI: recta por banda (b0, b1), con la nota "sin validación publicada". Azul 0.0018, 0.8837; verde 0.0054, 0.9139; rojo 0.0013, 0.9387; NIR 0.0264, 0.9407; SWIR1 0.0167, 0.9271; SWIR2 0.0111, 0.9384.
+- Índices de agua: no se armonizan, salvo `armonizar_agua = TRUE`, con aviso.
+- Índices de manglares: no se armonizan en la v0.1 y quedan marcados así en el CSV.
+- Nunca usar el polinomio por banda: falla en superficies brillantes.
+- En el código van los coeficientes de precisión completa publicados en landsat-harmonization.earth.
+- Sentinel-2 no se armoniza. Su cambio de enero de 2022 se corrige al leer, con el desplazamiento de los metadatos.
+- `procesar_escenas()` se detiene si se mezclan sensores: TM (4 y 5), ETM+ (7), OLI (8 y 9) o Sentinel-2.
+
+## Bases técnicas
+
+R puro con `terra`, `roxygen2`, `testthat` y `devtools::check()`. Funciona en Windows, con rutas de salida de hasta 240 caracteres. Un núcleo por defecto. Ayuda y mensajes en español; nombres de funciones sin acentos ni ñ.
+
+## Quién hace qué
+
+Claude escribe la ficha de cada función y audita el código. Antigravity programa y corre las pruebas. Emmanuel valida con imágenes reales y aprueba. Una función a la vez, cada una en su rama.
+
+**Fechas estimadas:** esqueleto hasta el 3 de enero; funciones principales del 4 al 31 de enero; pausa del 1 al 15 de febrero; armonización, ventanas y beta del 16 al 28 de febrero; v1.0 en agosto de 2027.
