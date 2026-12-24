@@ -226,10 +226,18 @@ inspeccionar_carpeta_s2 <- function(ruta_xml) {
 #' Inspeccionar un archivo `.zip` buscando escenas Sentinel-2 Level-2A
 #'
 #' @param ruta_zip Ruta completa al archivo `.zip`.
+#' @param indice Número actual dentro del total de comprimidos, o `NULL`.
+#' @param total Total de archivos comprimidos a revisar, o `NULL`.
 #' @return Lista de candidatos válidos (puede estar vacía).
 #' @noRd
-inspeccionar_zip_s2 <- function(ruta_zip) {
+inspeccionar_zip_s2 <- function(ruta_zip, indice = NULL, total = NULL) {
   nombre <- basename(ruta_zip)
+  informar_avance_comprimido(
+    nombre = nombre,
+    indice = indice,
+    total  = total,
+    es_gz  = FALSE
+  )
   info <- tryCatch(
     suppressWarnings(utils::unzip(ruta_zip, list = TRUE)),
     error = function(e) NULL

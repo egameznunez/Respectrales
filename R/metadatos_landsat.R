@@ -264,16 +264,12 @@ inspeccionar_tar_landsat <- function(ruta_tar, indice = NULL, total = NULL) {
   es_gz <- es_tar_gz(ruta_tar)
   nombre <- basename(ruta_tar)
 
-  prefijo <- if (!is.null(indice) && !is.null(total)) {
-    paste0("Leyendo ", indice, " de ", total, ": ", nombre)
-  } else {
-    paste0("Leyendo ", nombre)
-  }
-  if (es_gz) {
-    informar(prefijo, " (archivo comprimido, puede tardar m\u00e1s)...")
-  } else {
-    informar(prefijo)
-  }
+  informar_avance_comprimido(
+    nombre = nombre,
+    indice = indice,
+    total  = total,
+    es_gz  = es_gz
+  )
 
   internos <- tryCatch(
     suppressWarnings(utils::untar(ruta_tar, list = TRUE, tar = "internal")),

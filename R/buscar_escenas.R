@@ -84,12 +84,14 @@ buscar_escenas <- function(carpeta = getwd(), sensor = "todos",
       candidatos[[length(candidatos) + 1L]] <- cand
     }
   }
-  total_tars <- length(rutas$tars)
-  for (i in seq_along(rutas$tars)) {
+  total_comp <- length(rutas$tars) + length(rutas$zips)
+  idx_comp <- 0L
+  for (t_f in rutas$tars) {
+    idx_comp <- idx_comp + 1L
     cands <- inspeccionar_tar_landsat(
-      ruta_tar = rutas$tars[i],
-      indice   = i,
-      total    = total_tars
+      ruta_tar = t_f,
+      indice   = idx_comp,
+      total    = total_comp
     )
     if (length(cands) > 0L) {
       candidatos <- c(candidatos, cands)
@@ -110,7 +112,12 @@ buscar_escenas <- function(carpeta = getwd(), sensor = "todos",
     )
   }
   for (z_f in rutas$zips) {
-    cands <- inspeccionar_zip_s2(z_f)
+    idx_comp <- idx_comp + 1L
+    cands <- inspeccionar_zip_s2(
+      ruta_zip = z_f,
+      indice   = idx_comp,
+      total    = total_comp
+    )
     if (length(cands) > 0L) {
       candidatos <- c(candidatos, cands)
     }
@@ -405,6 +412,29 @@ filtrar_tabla_escenas <- function(tabla, sensor, fecha_inicio, fecha_fin) {
   res <- tabla[conservar, , drop = FALSE]
   rownames(res) <- NULL
   res
+}
+
+#' Informar el avance al leer un archivo comprimido
+#'
+#' @param nombre Nombre del archivo comprimido.
+#' @param indice Posición actual dentro del total de comprimidos, o `NULL`.
+#' @param total Total de archivos comprimidos a leer, o `NULL`.
+#' @param es_gz Lógico; si es `TRUE`, advierte que puede tardar más.
+#' @return `NULL` invisible.
+#' @noRd
+informar_avance_comprimido <- function(nombre, indice = NULL, total = NULL,
+                                       es_gz = FALSE) {
+  prefijo <- if (!is.null(indice) && !is.null(total) && total > 0L) {
+    pct <- as.integer(round(100 * indice / total))
+    paste0("Leyendo ", indice, " de ", total, " (", pct, " %): ", nombre)
+  } else {
+    paste0("Leyendo ", nombre)
+  }
+  if (isTRUE(es_gz)) {
+    informar(prefijo, " (archivo comprimido, puede tardar m\u00e1s)...")
+  } else {
+    informar(prefijo)
+  }
 }
 
 #' Emitir el resumen final de escenas encontradas

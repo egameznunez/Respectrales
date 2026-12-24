@@ -455,14 +455,15 @@ test_that("zona faltante en Sentinel-2 devuelve NA_character_, conserva escena y
   expect_identical(res$zona, NA_character_)
 })
 
-test_that("informa el avance antes de leer cada .tar, .tar.gz o .tgz", {
-  raiz <- tempfile("esc_avance_tar_")
+test_that("informa el avance con porcentaje al leer .tar, .tar.gz, .tgz y .zip", {
+  raiz <- tempfile("esc_avance_comp_")
   dir.create(raiz, recursive = TRUE)
   on.exit(unlink(raiz, recursive = TRUE, force = TRUE), add = TRUE)
 
   file.copy(ruta_fixture("l8.tar"), file.path(raiz, "a_l8.tar"))
   file.copy(ruta_fixture("l8.tar.gz"), file.path(raiz, "b_l8.tar.gz"))
   file.copy(ruta_fixture("l8.tar.gz"), file.path(raiz, "c_l8.tgz"))
+  file.copy(ruta_fixture("s2.zip"), file.path(raiz, "d_s2.zip"))
 
   cap <- new.env(parent = emptyenv())
   cap$msgs <- character(0)
@@ -474,14 +475,15 @@ test_that("informa el avance antes de leer cada .tar, .tar.gz o .tgz", {
     }
   )
 
-  expect_identical(nrow(res), 1L)
-  expect_true(any(grepl("Leyendo 1 de 3: a_l8\\.tar", cap$msgs)))
+  expect_identical(nrow(res), 2L)
+  expect_true(any(grepl("Leyendo 1 de 4 \\(25 %\\): a_l8\\.tar", cap$msgs)))
   expect_true(any(
-    grepl("Leyendo 2 de 3: b_l8\\.tar\\.gz", cap$msgs) &
+    grepl("Leyendo 2 de 4 \\(50 %\\): b_l8\\.tar\\.gz", cap$msgs) &
       grepl("puede tardar", cap$msgs)
   ))
   expect_true(any(
-    grepl("Leyendo 3 de 3: c_l8\\.tgz", cap$msgs) &
+    grepl("Leyendo 3 de 4 \\(75 %\\): c_l8\\.tgz", cap$msgs) &
       grepl("puede tardar", cap$msgs)
   ))
+  expect_true(any(grepl("Leyendo 4 de 4 \\(100 %\\): d_s2\\.zip", cap$msgs)))
 })
