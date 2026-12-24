@@ -378,8 +378,8 @@ deduplicar_y_ordenar_escenas <- function(candidatos) {
 
   ord <- order(tabla$fecha, tabla$escena)
   tabla <- tabla[ord, , drop = FALSE]
-  rownames(tabla) <- NULL
   tabla$n <- seq_len(nrow(tabla))
+  rownames(tabla) <- as.character(tabla$n)
   tabla
 }
 
@@ -410,7 +410,7 @@ filtrar_tabla_escenas <- function(tabla, sensor, fecha_inicio, fecha_fin) {
   }
 
   res <- tabla[conservar, , drop = FALSE]
-  rownames(res) <- NULL
+  rownames(res) <- as.character(res$n)
   res
 }
 

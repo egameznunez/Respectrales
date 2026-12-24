@@ -249,11 +249,333 @@ inspeccionar_carpeta_landsat <- function(ruta_mtl) {
   )
 }
 
+#' Leer una cadena ASCII terminada en byte nulo desde un bloque TAR
+#'
+#' @param raw_bytes Vector `raw`.
+#' @return Cadena de texto de longitud 1.
+#' @noRd
+leer_cadena_tar <- function(raw_bytes) {
+  nulo <- which(raw_bytes == as.raw(0L))
+  if (length(nulo) > 0L) {
+    raw_bytes <- raw_bytes[seq_len(nulo[1L] - 1L)]
+  }
+  if (!length(raw_bytes)) {
+    return("")
+  }
+  rawToChar(raw_bytes)
+}
+
+#' Convertir un campo numérico de encabezado TAR (octal o binario base 256)
+#'
+#' @param raw_bytes Vector `raw` con los bytes del campo.
+#' @return Valor numérico (`double`) o `NA_real_` si no es válido.
+#' @noRd
+parsear_octal_tar <- function(raw_bytes) {
+  if (!length(raw_bytes)) {
+    return(NA_real_)
+  }
+  primero <- as.integer(raw_bytes[1L])
+  if (primero >= 128L) {
+    val <- as.numeric(primero - 128L)
+    for (b in as.integer(raw_bytes[-1L])) {
+      val <- val * 256 + b
+    }
+    return(val)
+  }
+  txt <- trimws(leer_cadena_tar(raw_bytes))
+  if (!nzchar(txt)) {
+    return(0)
+  }
+  if (!grepl("^[0-7]+$", txt)) {
+    return(NA_real_)
+  }
+  digitos <- as.numeric(strsplit(txt, "", fixed = TRUE)[[1L]])
+  val <- 0
+  for (d in digitos) {
+    val <- val * 8 + d
+  }
+  val
+}
+
+#' Validar la suma de comprobación de un encabezado TAR de 512 bytes
+#'
+#' @param hdr Vector `raw` de longitud 512.
+#' @return `TRUE` si la suma coincide; `FALSE` en caso contrario.
+#' @noRd
+validar_checksum_tar <- function(hdr) {
+  txt <- trimws(leer_cadena_tar(hdr[149:156]))
+  if (!nzchar(txt) || !grepl("^[0-7]+$", txt)) {
+    return(FALSE)
+  }
+  esperado <- parsear_octal_tar(hdr[149:156])
+  if (!is.finite(esperado)) {
+    return(FALSE)
+  }
+  hdr_chk <- hdr
+  hdr_chk[149:156] <- as.raw(32L)
+  bytes_int <- as.integer(hdr_chk)
+  if (identical(as.numeric(sum(bytes_int)), esperado)) {
+    return(TRUE)
+  }
+  suma_signo <- sum(ifelse(bytes_int >= 128L, bytes_int - 256L, bytes_int))
+  identical(as.numeric(suma_signo), esperado)
+}
+
+#' Interpretar registros `path` y `size` de un encabezado extendido PAX
+#'
+#' @param raw_bytes Vector `raw` con el contenido del encabezado PAX.
+#' @return Lista nombrada con los campos `path` y/o `size` encontrados.
+#' @noRd
+parsear_pax_tar <- function(raw_bytes) {
+  out <- list()
+  n <- length(raw_bytes)
+  pos <- 1L
+  while (pos <= n) {
+    esp <- which(raw_bytes[pos:n] == as.raw(32L))
+    if (!length(esp)) {
+      break
+    }
+    idx_esp <- pos + esp[1L] - 1L
+    if (idx_esp <= pos) {
+      break
+    }
+    rec_len <- suppressWarnings(
+      as.integer(rawToChar(raw_bytes[pos:(idx_esp - 1L)]))
+    )
+    if (is.na(rec_len) || rec_len <= (idx_esp - pos + 1L) || (pos + rec_len - 1L) > n) {
+      break
+    }
+    fin <- pos + rec_len - 1L
+    fin_dato <- if (raw_bytes[fin] == as.raw(10L)) fin - 1L else fin
+    if (fin_dato > idx_esp) {
+      dato <- raw_bytes[(idx_esp + 1L):fin_dato]
+      eq <- which(dato == as.raw(61L))
+      if (length(eq) > 0L && eq[1L] > 1L) {
+        clave <- rawToChar(dato[seq_len(eq[1L] - 1L)])
+        valor <- if (eq[1L] < length(dato)) {
+          rawToChar(dato[(eq[1L] + 1L):length(dato)])
+        } else {
+          ""
+        }
+        if (clave %in% c("path", "size")) {
+          out[[clave]] <- valor
+        }
+      }
+    }
+    pos <- pos + rec_len
+  }
+  out
+}
+
+#' Leer exactamente `n_bytes` desde una conexión binaria sin usar `seek()`
+#'
+#' @param con Conexión abierta en modo `"rb"`.
+#' @param n_bytes Cantidad total de bytes a leer.
+#' @param tam_trozo Tamaño máximo por lectura (`16777216L`, 16 MB).
+#' @return Vector `raw` de longitud `n_bytes`, o `NULL` si se corta antes.
+#' @noRd
+leer_bytes_exactos_tar <- function(con, n_bytes, tam_trozo = 16777216L) {
+  if (n_bytes == 0) {
+    return(raw(0))
+  }
+  if (n_bytes <= tam_trozo) {
+    pedir <- as.integer(n_bytes)
+    datos <- readBin(con, what = "raw", n = pedir)
+    if (length(datos) < pedir) {
+      return(NULL)
+    }
+    return(datos)
+  }
+  partes <- list()
+  restante <- n_bytes
+  while (restante > 0) {
+    pedir <- as.integer(min(restante, tam_trozo))
+    trozo <- readBin(con, what = "raw", n = pedir)
+    if (length(trozo) < pedir) {
+      return(NULL)
+    }
+    partes[[length(partes) + 1L]] <- trozo
+    restante <- restante - pedir
+  }
+  unlist(partes, use.names = FALSE)
+}
+
+#' Saltar `n_bytes` de una conexión binaria leyendo en trozos sin `seek()`
+#'
+#' @param con Conexión abierta en modo `"rb"`.
+#' @param n_bytes Cantidad de bytes a descartar.
+#' @param tam_trozo Tamaño de cada lectura (`16777216L`, 16 MB).
+#' @return `TRUE` si se leyeron todos los bytes; `FALSE` si el archivo terminó antes.
+#' @noRd
+saltar_bytes_tar <- function(con, n_bytes, tam_trozo = 16777216L) {
+  restante <- n_bytes
+  while (restante > 0) {
+    pedir <- as.integer(min(restante, tam_trozo))
+    trozo <- readBin(con, what = "raw", n = pedir)
+    if (length(trozo) < pedir) {
+      return(FALSE)
+    }
+    restante <- restante - pedir
+  }
+  TRUE
+}
+
+#' Convertir el contenido binario de un archivo de texto a líneas UTF-8
+#'
+#' @param datos Vector `raw`.
+#' @return Vector de caracteres con las líneas del archivo.
+#' @noRd
+raw_a_lineas <- function(datos) {
+  if (!length(datos)) {
+    return(character(0))
+  }
+  rc <- rawConnection(datos, open = "rb")
+  on.exit(try(close(rc), silent = TRUE), add = TRUE)
+  readLines(rc, warn = FALSE, encoding = "UTF-8")
+}
+
+#' Recorrer un `.tar`, `.tar.gz` o `.tgz` una sola vez y leer los `*_MTL.txt` en memoria
+#'
+#' Recorre secuencialmente los encabezados de 512 bytes validando la suma de
+#' comprobación, salta el contenido de los demás archivos en trozos de 16 MB
+#' sin usar `seek()` y sigue hasta el cierre del archivo para detectar
+#' archivos dañados o truncados.
+#'
+#' @param ruta_tar Ruta completa al archivo `.tar`, `.tar.gz` o `.tgz`.
+#' @param es_gz Lógico; `TRUE` para `.tar.gz` o `.tgz`.
+#' @return Lista de vectores de líneas (uno por cada `*_MTL.txt` normal), o
+#'   `NULL` si el archivo está dañado o incompleto.
+#' @noRd
+leer_mtls_desde_tar <- function(ruta_tar, es_gz) {
+  tam_trozo <- 16777216L
+
+  tryCatch({
+    con <- if (es_gz) {
+      gzfile(ruta_tar, open = "rb")
+    } else {
+      file(ruta_tar, open = "rb")
+    }
+    on.exit(try(close(con), silent = TRUE), add = TRUE)
+
+    mtls <- list()
+    pax_prox <- list()
+    pax_global <- list()
+    gnu_nombre_prox <- NULL
+    bloques_cero <- 0L
+
+    repeat {
+      hdr <- readBin(con, what = "raw", n = 512L)
+      n_hdr <- length(hdr)
+      if (n_hdr == 0L) {
+        if (bloques_cero < 2L) {
+          return(NULL)
+        }
+        break
+      }
+      if (n_hdr < 512L) {
+        return(NULL)
+      }
+
+      if (all(hdr == as.raw(0L))) {
+        bloques_cero <- bloques_cero + 1L
+        if (bloques_cero >= 2L) {
+          repeat {
+            resto <- readBin(con, what = "raw", n = tam_trozo)
+            if (!length(resto)) {
+              break
+            }
+          }
+          break
+        }
+        next
+      }
+
+      bloques_cero <- 0L
+      if (!validar_checksum_tar(hdr)) {
+        return(NULL)
+      }
+
+      nombre <- leer_cadena_tar(hdr[1:100])
+      magic <- leer_cadena_tar(hdr[258:263])
+      if (startsWith(magic, "ustar")) {
+        prefijo <- leer_cadena_tar(hdr[346:500])
+        if (nzchar(prefijo)) {
+          nombre <- paste0(prefijo, "/", nombre)
+        }
+      }
+
+      tamano <- parsear_octal_tar(hdr[125:136])
+      if (is.na(tamano) || tamano < 0) {
+        return(NULL)
+      }
+
+      tipo_raw <- hdr[157L]
+      tipo <- if (tipo_raw == as.raw(0L)) "" else rawToChar(tipo_raw)
+
+      if (!(tipo %in% c("x", "g", "L"))) {
+        if (!is.null(gnu_nombre_prox)) {
+          nombre <- gnu_nombre_prox
+        } else if (!is.null(pax_prox$path)) {
+          nombre <- pax_prox$path
+        } else if (!is.null(pax_global$path)) {
+          nombre <- pax_global$path
+        }
+
+        size_pax <- if (!is.null(pax_prox$size)) pax_prox$size else pax_global$size
+        if (!is.null(size_pax)) {
+          tam_pax <- suppressWarnings(as.numeric(size_pax))
+          if (is.finite(tam_pax) && tam_pax >= 0) {
+            tamano <- tam_pax
+          }
+        }
+        pax_prox <- list()
+        gnu_nombre_prox <- NULL
+      }
+
+      tam_bloques <- if (tamano > 0) ceiling(tamano / 512) * 512 else 0
+      relleno <- tam_bloques - tamano
+      es_normal <- tipo %in% c("0", "")
+      nombre_limpio <- sub("^[.]/+", "", nombre)
+
+      if (tipo %in% c("x", "g") && tamano > 0 && tamano <= 1048576) {
+        datos <- leer_bytes_exactos_tar(con, tamano, tam_trozo)
+        if (is.null(datos) || !saltar_bytes_tar(con, relleno, tam_trozo)) {
+          return(NULL)
+        }
+        meta_pax <- parsear_pax_tar(datos)
+        if (tipo == "x") {
+          pax_prox <- meta_pax
+        } else {
+          for (k in names(meta_pax)) {
+            pax_global[[k]] <- meta_pax[[k]]
+          }
+        }
+      } else if (tipo == "L" && tamano > 0 && tamano <= 1048576) {
+        datos <- leer_bytes_exactos_tar(con, tamano, tam_trozo)
+        if (is.null(datos) || !saltar_bytes_tar(con, relleno, tam_trozo)) {
+          return(NULL)
+        }
+        gnu_nombre_prox <- leer_cadena_tar(datos)
+      } else if (es_normal && grepl("_MTL[.]txt$", nombre_limpio, ignore.case = TRUE)) {
+        datos <- leer_bytes_exactos_tar(con, tamano, tam_trozo)
+        if (is.null(datos) || !saltar_bytes_tar(con, relleno, tam_trozo)) {
+          return(NULL)
+        }
+        mtls[[length(mtls) + 1L]] <- raw_a_lineas(datos)
+      } else {
+        if (tam_bloques > 0 && !saltar_bytes_tar(con, tam_bloques, tam_trozo)) {
+          return(NULL)
+        }
+      }
+    }
+
+    mtls
+  }, error = function(e) NULL)
+}
+
 #' Inspeccionar un archivo `.tar`, `.tar.gz` o `.tgz` buscando escenas Landsat
 #'
-#' Lista el contenido una sola vez usando el motor interno de R y extrae
-#' únicamente el archivo `*_MTL.txt` a una carpeta temporal que se borra al
-#' salir.
+#' Recorre el archivo una sola vez en memoria sin extraer archivos temporales.
 #'
 #' @param ruta_tar Ruta completa al archivo `.tar`, `.tar.gz` o `.tgz`.
 #' @param indice Número actual dentro del lote de archivos comprimidos, o `NULL`.
@@ -271,11 +593,8 @@ inspeccionar_tar_landsat <- function(ruta_tar, indice = NULL, total = NULL) {
     es_gz  = es_gz
   )
 
-  internos <- tryCatch(
-    suppressWarnings(utils::untar(ruta_tar, list = TRUE, tar = "internal")),
-    error = function(e) NULL
-  )
-  if (is.null(internos) || !is.character(internos)) {
+  mtls <- leer_mtls_desde_tar(ruta_tar, es_gz = es_gz)
+  if (is.null(mtls)) {
     avisar(
       "Se omiti\u00f3 el archivo da\u00f1ado o incompleto ", nombre,
       ". Revisa que la descarga est\u00e9 completa."
@@ -283,50 +602,15 @@ inspeccionar_tar_landsat <- function(ruta_tar, indice = NULL, total = NULL) {
     return(list())
   }
 
-  internos_limpios <- sub("^[.]/+", "", internos)
-  idx_mtl <- which(grepl("_MTL[.]txt$", internos_limpios, ignore.case = TRUE))
-  if (!length(idx_mtl)) {
-    return(list())
-  }
-
-  mtls_raw <- internos[idx_mtl]
-  mtls_limpios <- internos_limpios[idx_mtl]
-
-  dir_tmp <- tempfile("respectrales_mtl_")
-  dir.create(dir_tmp, recursive = TRUE, showWarnings = FALSE)
-  on.exit(unlink(dir_tmp, recursive = TRUE, force = TRUE), add = TRUE)
-
-  estado <- tryCatch(
-    suppressWarnings(
-      utils::untar(ruta_tar, files = mtls_raw, exdir = dir_tmp, tar = "internal")
-    ),
-    error = function(e) 1L
-  )
-  if (!identical(as.integer(estado), 0L)) {
-    avisar(
-      "Se omiti\u00f3 el archivo da\u00f1ado o incompleto ", nombre,
-      ". Revisa que la descarga est\u00e9 completa."
-    )
+  if (!length(mtls)) {
     return(list())
   }
 
   formato <- if (es_gz) "tar.gz" else "tar"
   candidatos <- list()
 
-  for (i in seq_along(mtls_limpios)) {
-    ruta_ext <- file.path(dir_tmp, mtls_limpios[i])
-    if (!file.exists(ruta_ext)) {
-      avisar(
-        "Se omiti\u00f3 el archivo da\u00f1ado o incompleto ", nombre,
-        ". No se pudo extraer su archivo MTL."
-      )
-      next
-    }
-    lineas <- tryCatch(
-      readLines(ruta_ext, warn = FALSE, encoding = "UTF-8"),
-      error = function(e) NULL
-    )
-    if (is.null(lineas) || !length(lineas)) {
+  for (lineas in mtls) {
+    if (!length(lineas)) {
       avisar(
         "Se omiti\u00f3 el archivo da\u00f1ado o incompleto ", nombre,
         ". No se pudo leer su archivo MTL."

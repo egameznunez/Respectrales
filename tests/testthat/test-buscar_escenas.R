@@ -487,3 +487,73 @@ test_that("informa el avance con porcentaje al leer .tar, .tar.gz, .tgz y .zip",
   ))
   expect_true(any(grepl("Leyendo 4 de 4 \\(100 %\\): d_s2\\.zip", cap$msgs)))
 })
+
+test_that("lee un .tar en formato PAX sin confundir el encabezado con el MTL", {
+  raiz <- tempfile("esc_pax_")
+  dir.create(raiz, recursive = TRUE)
+  on.exit(unlink(raiz, recursive = TRUE, force = TRUE), add = TRUE)
+
+  file.copy(ruta_fixture("l8_pax.tar"), file.path(raiz, "l8_pax.tar"))
+
+  expect_no_warning(
+    res <- suppressMessages(buscar_escenas(raiz))
+  )
+  expect_identical(nrow(res), 1L)
+  expect_identical(res$mision, "L8")
+  expect_identical(res$grupo, "OLI")
+  expect_identical(res$zona, "026047")
+  expect_identical(res$escena, "LC08_L2SP_026047_20230825_20230902_02_T1")
+  expect_identical(res$formato, "tar")
+})
+
+test_that("un .tar cortado a la mitad se omite con aviso aunque el MTL est\u00e9 al inicio", {
+  raiz <- tempfile("esc_cortado_")
+  dir.create(raiz, recursive = TRUE)
+  on.exit(unlink(raiz, recursive = TRUE, force = TRUE), add = TRUE)
+
+  # Escena v\u00e1lida acompa\u00f1ando al .tar cortado
+  file.copy(ruta_fixture("s2.zip"), file.path(raiz, "s2.zip"))
+
+  # Cortar l8_pax.tar exactamente a la mitad (el MTL ya est\u00e1 completo en la primera mitad)
+  ruta_pax <- ruta_fixture("l8_pax.tar")
+  bytes <- readBin(ruta_pax, what = "raw", n = file.info(ruta_pax)$size)
+  mitad <- bytes[seq_len(as.integer(length(bytes) / 2L))]
+  writeBin(mitad, file.path(raiz, "cortado.tar"))
+
+  expect_warning(
+    res <- suppressMessages(buscar_escenas(raiz)),
+    "cortado\\.tar"
+  )
+  expect_identical(nrow(res), 1L)
+  expect_identical(res$mision, "S2B")
+})
+
+test_that("los nombres de fila coinciden con la columna n tambi\u00e9n al filtrar", {
+  raiz <- tempfile("esc_rownames_")
+  dir.create(raiz, recursive = TRUE)
+  on.exit(unlink(raiz, recursive = TRUE, force = TRUE), add = TRUE)
+
+  copiar_carpeta(ruta_fixture("l5"), raiz)
+  copiar_carpeta(ruta_fixture("l8"), raiz)
+  copiar_carpeta(ruta_fixture("l9"), raiz)
+  copiar_carpeta(ruta_fixture("s2"), raiz)
+  file.copy(ruta_fixture("s2.zip"), file.path(raiz, "s2.zip"))
+
+  todas <- suppressMessages(buscar_escenas(raiz))
+  expect_identical(rownames(todas), as.character(todas$n))
+  expect_identical(rownames(todas), c("1", "2", "3", "4", "5"))
+
+  solo_s2 <- suppressMessages(buscar_escenas(raiz, sensor = "sentinel2"))
+  expect_identical(solo_s2$n, c(4L, 5L))
+  expect_identical(rownames(solo_s2), c("4", "5"))
+  expect_identical(rownames(solo_s2), as.character(solo_s2$n))
+
+  rango <- suppressMessages(buscar_escenas(
+    raiz,
+    fecha_inicio = "2023-08-25",
+    fecha_fin = "2024-04-01"
+  ))
+  expect_identical(rango$n, c(2L, 3L, 4L))
+  expect_identical(rownames(rango), c("2", "3", "4"))
+  expect_identical(rownames(rango), as.character(rango$n))
+})
