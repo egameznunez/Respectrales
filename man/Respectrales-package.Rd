@@ -18,11 +18,11 @@ máscara de calidad de cada sensor, explica cada píxel excluido y genera
 resultados listos para abrir en QGIS.
 }
 \author{
-\strong{Maintainer}: Emmanuel Jesus Gamez Nuñez \email{egameznunez1@gmail.com}
+\strong{Maintainer}: Emmanuel Jesus Gamez Nuñez \email{egameznunez1@gmail.com} (\href{https://orcid.org/0009-0003-5229-4215}{ORCID})
 
 Authors:
 \itemize{
-  \item Emmanuel Jesus Gamez Nuñez \email{egameznunez1@gmail.com}
+  \item Emmanuel Jesus Gamez Nuñez \email{egameznunez1@gmail.com} (\href{https://orcid.org/0009-0003-5229-4215}{ORCID})
 }
 
 }

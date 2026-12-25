@@ -94,22 +94,10 @@ diagnostico <- function(indices, buffer_interno = 0, min_pixeles_validos = 30,
     )
   }
   lista <- validar_indices_calculados(indices, "diagnostico()")
-  numero <- function(v, nombre, maximo = Inf, entero = FALSE) {
-    if (!is.numeric(v) || length(v) != 1L || !is.finite(v) || v < 0 || v > maximo ||
-        (entero && v != round(v))) {
-      detener(
-        paste0(
-          "'", nombre, "' debe ser un solo n\u00famero ", if (entero) "entero ",
-          if (is.finite(maximo)) paste0("de 0 a ", maximo) else "de 0 en adelante", "."
-        ),
-        paste0("Por ejemplo: ", nombre, " = ", formals(diagnostico)[[nombre]], ".")
-      )
-    }
-    as.numeric(v)
-  }
-  buffer_interno <- numero(buffer_interno, "buffer_interno", entero = TRUE)
-  min_pixeles_validos <- numero(min_pixeles_validos, "min_pixeles_validos")
-  min_porcentaje_valido <- numero(min_porcentaje_valido, "min_porcentaje_valido", 100)
+  opciones <- validar_argumentos_diagnostico(
+    buffer_interno, min_pixeles_validos, min_porcentaje_valido
+  )
+  buffer_interno <- opciones$buffer_interno
 
   if (buffer_interno > 0 && any(vapply(lista, function(e) is.null(e$poligono), logical(1)))) {
     informar("En las escenas sin pol\u00edgono no se aplica 'buffer_interno': no hay orilla que quitar.")
@@ -144,15 +132,11 @@ diagnostico <- function(indices, buffer_interno = 0, min_pixeles_validos = 30,
     detener("No se pudo revisar ninguna escena.", "Revisa los avisos anteriores.")
   }
 
-  tabla <- agregar_confianza(tabla, min_pixeles_validos, min_porcentaje_valido)
+  tabla <- agregar_confianza(
+    tabla, opciones$min_pixeles_validos, opciones$min_porcentaje_valido
+  )
   rownames(tabla) <- NULL
-  bajas <- sum(tabla$confianza == "baja")
-  if (bajas > 0L) {
-    informar(
-      bajas, " de ", nrow(tabla), if (nrow(tabla) == 1L) " resultado tiene" else " resultados tienen",
-      " confianza baja. La columna 'aviso' dice por qu\u00e9."
-    )
-  }
+  informar_confianza_baja(tabla)
   class(tabla) <- c("diagnostico", "data.frame")
   tabla
 }

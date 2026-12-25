@@ -31,6 +31,33 @@ validar_indices_calculados <- function(indices, funcion) {
   lista
 }
 
+#' Validar los tres argumentos numéricos de `diagnostico()`
+#'
+#' @return Lista con los tres valores como números.
+#' @noRd
+validar_argumentos_diagnostico <- function(buffer_interno = 0,
+                                           min_pixeles_validos = 30,
+                                           min_porcentaje_valido = 50) {
+  numero <- function(v, nombre, maximo = Inf, entero = FALSE) {
+    if (!is.numeric(v) || length(v) != 1L || !is.finite(v) || v < 0 || v > maximo ||
+        (entero && v != round(v))) {
+      detener(
+        paste0(
+          "'", nombre, "' debe ser un solo n\u00famero ", if (entero) "entero ",
+          if (is.finite(maximo)) paste0("de 0 a ", maximo) else "de 0 en adelante", "."
+        ),
+        paste0("Por ejemplo: ", nombre, " = ", formals(diagnostico)[[nombre]], ".")
+      )
+    }
+    as.numeric(v)
+  }
+  list(
+    buffer_interno        = numero(buffer_interno, "buffer_interno", entero = TRUE),
+    min_pixeles_validos   = numero(min_pixeles_validos, "min_pixeles_validos"),
+    min_porcentaje_valido = numero(min_porcentaje_valido, "min_porcentaje_valido", 100)
+  )
+}
+
 #' Unir estadísticas de dos bloques (método de Chan)
 #'
 #' @param a,b Vectores con `n`, `media`, `m2`, `minimo` y `maximo`.
@@ -345,6 +372,21 @@ estadisticas_de_zona <- function(esc, clave, zona, buffer) {
   )
 }
 
+#' Píxeles que pasan la máscara de calidad de la escena
+#'
+#' @param qa Valores de QA_PIXEL (Landsat) o SCL (Sentinel-2).
+#' @return Vector lógico sin `NA`.
+#' @noRd
+pasa_calidad <- function(qa, esc) {
+  qa <- as.integer(qa)
+  if (identical(esc$meta$grupo, "S2")) {
+    return(qa %in% c(4L, 5L, 6L, 7L, if (isTRUE(esc$meta$calculo$conservar_sombras)) 2L))
+  }
+  # Relleno, nube dilatada, nube, sombra y nieve; en OLI, tambien cirro
+  bits <- if (identical(esc$meta$grupo, "OLI")) 63L else 59L
+  !is.na(qa) & bitwAnd(qa, bits) == 0L
+}
+
 #' Resumir el aerosol de una zona en los píxeles que pasan la máscara de calidad
 #'
 #' En Landsat 8 y 9 cuenta el aerosol alto (bits 6 y 7 de SR_QA_AEROSOL) en agua
@@ -366,9 +408,6 @@ resumir_aerosol <- function(esc, zona) {
   grupo <- esc$meta$grupo
   oli <- identical(grupo, "OLI")
   s2 <- identical(grupo, "S2")
-  clases <- c(4L, 5L, 6L, 7L, if (isTRUE(esc$meta$calculo$conservar_sombras)) 2L)
-  # QA_PIXEL: relleno, nube dilatada, nube, sombra y nieve; en OLI, tambien cirro
-  bits <- if (oli) 63L else 59L
 
   ventana <- ventana_de_zona(esc$aerosol, zona)
   on.exit(unlink(ventana$archivos, force = TRUE), add = TRUE)
@@ -388,8 +427,7 @@ resumir_aerosol <- function(esc, zona) {
       }
       ae <- leer(esc$aerosol)
       qa <- as.integer(leer(esc$calidad))
-      limpio <- if (s2) qa %in% clases else !is.na(qa) & bitwAnd(qa, bits) == 0L
-      usar <- dentro & limpio & !is.na(ae)
+      usar <- dentro & pasa_calidad(qa, esc) & !is.na(ae)
       if (!any(usar)) return(NULL)
       ae <- ae[usar]
       if (oli) {
@@ -499,4 +537,18 @@ agregar_confianza <- function(tabla, min_pixeles, min_porcentaje) {
   )
   tabla[redondear] <- lapply(tabla[redondear], round, 2)
   tabla
+}
+
+#' Informar cuántas filas tienen confianza baja
+#'
+#' @noRd
+informar_confianza_baja <- function(tabla) {
+  bajas <- sum(tabla$confianza == "baja")
+  if (bajas > 0L) {
+    informar(
+      bajas, " de ", nrow(tabla), if (nrow(tabla) == 1L) " resultado tiene" else " resultados tienen",
+      " confianza baja. La columna 'aviso' dice por qu\u00e9."
+    )
+  }
+  invisible(NULL)
 }

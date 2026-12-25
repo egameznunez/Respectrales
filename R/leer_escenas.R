@@ -1971,6 +1971,8 @@ guardar_escena_disco <- function(esc, sufijo_pol, carpeta_salida) {
 #' @param r_origen `SpatRaster` que se lee.
 #' @param ruta_final Ruta del GeoTIFF definitivo.
 #' @param nombre_archivo Texto que se muestra en los mensajes de avance.
+#' @param nombres_capas Nombres de las capas que se escriben. Pueden ser menos
+#'   que las de `r_origen` si `por_bloque` las combina.
 #' @param mascara_pol Máscara del polígono (1 dentro) o `NULL`.
 #' @param valor_fuera Valor que se escribe fuera del polígono.
 #' @param opciones_extra Opciones de creación de GDAL adicionales.
@@ -2011,7 +2013,7 @@ escribir_geotiff_por_bloques <- function(r_origen, ruta_final, nombre_archivo,
     )
   }
 
-  r_salida <- terra::rast(r_origen)
+  r_salida <- terra::rast(r_origen, nlyrs = length(nombres_capas))
   names(r_salida) <- nombres_capas
 
   lectura_abierta <- FALSE
