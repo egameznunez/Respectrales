@@ -42,6 +42,7 @@ Un `data.frame` ordenado por fecha y luego por nombre de escena:
 | --- | --- | --- |
 | `n` | Número de la escena | `3` |
 | `fecha` | Fecha de adquisición, clase `Date` | `2024-03-15` |
+| `satelite` | Programa satelital | `"Landsat"`, `"Sentinel-2"` |
 | `mision` | Satélite | `"L8"`, `"S2A"` |
 | `grupo` | Grupo que se puede procesar junto | `"TM"`, `"ETM"`, `"OLI"`, `"S2"` |
 | `zona` | Path/row o tesela | `"026047"`, `"T14QMG"` |

@@ -35,6 +35,7 @@
 #' @return Un `data.frame` ordenado por `fecha` y `escena` con las columnas:
 #'   - `n`: número entero de la escena (asignado antes de filtrar).
 #'   - `fecha`: fecha de adquisición (clase `Date`).
+#'   - `satelite`: programa satelital (`"Landsat"` o `"Sentinel-2"`).
 #'   - `mision`: satélite (`"L4"`, `"L5"`, `"L7"`, `"L8"`, `"L9"`, `"S2A"`,
 #'     `"S2B"`, `"S2C"` o `"S2D"`).
 #'   - `grupo`: grupo de sensores compatibles (`"TM"`, `"ETM"`, `"OLI"` o
@@ -142,18 +143,19 @@ buscar_escenas <- function(carpeta = getwd(), sensor = "todos",
 
 #' Crear una tabla vacía de escenas conservando los tipos de columna
 #'
-#' @return `data.frame` con cero filas y las ocho columnas estándar.
+#' @return `data.frame` con cero filas y las nueve columnas estándar.
 #' @noRd
 tabla_escenas_vacia <- function() {
   data.frame(
-    n       = integer(0),
-    fecha   = as.Date(character(0)),
-    mision  = character(0),
-    grupo   = character(0),
-    zona    = character(0),
-    escena  = character(0),
-    formato = character(0),
-    ruta    = character(0),
+    n        = integer(0),
+    fecha    = as.Date(character(0)),
+    satelite = character(0),
+    mision   = character(0),
+    grupo    = character(0),
+    zona     = character(0),
+    escena   = character(0),
+    formato  = character(0),
+    ruta     = character(0),
     stringsAsFactors = FALSE
   )
 }
@@ -364,15 +366,19 @@ deduplicar_y_ordenar_escenas <- function(candidatos) {
     vapply(elegidos, function(x) as.numeric(x$fecha), numeric(1)),
     origin = "1970-01-01"
   )
+  grupos <- vapply(elegidos, `[[`, character(1), "grupo")
+  satelites <- ifelse(grupos == "S2", "Sentinel-2", "Landsat")
+
   tabla <- data.frame(
-    n       = integer(length(elegidos)),
-    fecha   = fechas,
-    mision  = vapply(elegidos, `[[`, character(1), "mision"),
-    grupo   = vapply(elegidos, `[[`, character(1), "grupo"),
-    zona    = vapply(elegidos, `[[`, character(1), "zona"),
-    escena  = vapply(elegidos, `[[`, character(1), "escena"),
-    formato = vapply(elegidos, `[[`, character(1), "formato"),
-    ruta    = vapply(elegidos, `[[`, character(1), "ruta"),
+    n        = integer(length(elegidos)),
+    fecha    = fechas,
+    satelite = satelites,
+    mision   = vapply(elegidos, `[[`, character(1), "mision"),
+    grupo    = grupos,
+    zona     = vapply(elegidos, `[[`, character(1), "zona"),
+    escena   = vapply(elegidos, `[[`, character(1), "escena"),
+    formato  = vapply(elegidos, `[[`, character(1), "formato"),
+    ruta     = vapply(elegidos, `[[`, character(1), "ruta"),
     stringsAsFactors = FALSE
   )
 

@@ -39,6 +39,7 @@ Un \code{data.frame} ordenado por \code{fecha} y \code{escena} con las columnas:
 \itemize{
 \item \code{n}: número entero de la escena (asignado antes de filtrar).
 \item \code{fecha}: fecha de adquisición (clase \code{Date}).
+\item \code{satelite}: programa satelital (\code{"Landsat"} o \code{"Sentinel-2"}).
 \item \code{mision}: satélite (\code{"L4"}, \code{"L5"}, \code{"L7"}, \code{"L8"}, \code{"L9"}, \code{"S2A"},
 \code{"S2B"}, \code{"S2C"} o \code{"S2D"}).
 \item \code{grupo}: grupo de sensores compatibles (\code{"TM"}, \code{"ETM"}, \code{"OLI"} o

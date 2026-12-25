@@ -28,7 +28,7 @@ test_that("encuentra todos los sensores, llena columnas y lee MTL por grupo", {
   expect_s3_class(res, "data.frame")
   expect_identical(
     names(res),
-    c("n", "fecha", "mision", "grupo", "zona", "escena", "formato", "ruta")
+    c("n", "fecha", "satelite", "mision", "grupo", "zona", "escena", "formato", "ruta")
   )
   expect_identical(nrow(res), 7L)
   expect_identical(res$n, 1:7)
@@ -39,6 +39,10 @@ test_that("encuentra todos los sensores, llena columnas y lee MTL por grupo", {
       "1990-05-10", "2010-06-15", "2018-07-20", "2023-08-25",
       "2024-03-15", "2024-04-01", "2024-05-05"
     ))
+  )
+  expect_identical(
+    res$satelite,
+    c("Landsat", "Landsat", "Landsat", "Landsat", "Landsat", "Sentinel-2", "Sentinel-2")
   )
   expect_identical(res$mision, c("L4", "L5", "L7", "L8", "L9", "S2A", "S2B"))
   expect_identical(res$grupo, c("TM", "TM", "ETM", "OLI", "OLI", "S2", "S2"))
@@ -305,10 +309,11 @@ test_that("carpeta vac\u00eda devuelve cero filas conservando tipos y avisa con 
   expect_identical(nrow(res), 0L)
   expect_identical(
     names(res),
-    c("n", "fecha", "mision", "grupo", "zona", "escena", "formato", "ruta")
+    c("n", "fecha", "satelite", "mision", "grupo", "zona", "escena", "formato", "ruta")
   )
   expect_type(res$n, "integer")
   expect_s3_class(res$fecha, "Date")
+  expect_type(res$satelite, "character")
   expect_type(res$mision, "character")
   expect_type(res$grupo, "character")
   expect_type(res$zona, "character")
@@ -556,4 +561,21 @@ test_that("los nombres de fila coinciden con la columna n tambi\u00e9n al filtra
   expect_identical(rango$n, c(2L, 3L, 4L))
   expect_identical(rownames(rango), c("2", "3", "4"))
   expect_identical(rownames(rango), as.character(rango$n))
+})
+
+test_that("la columna satelite distingue Landsat (TM, ETM, OLI) y Sentinel-2 (S2)", {
+  raiz <- tempfile("esc_satelite_")
+  dir.create(raiz, recursive = TRUE)
+  on.exit(unlink(raiz, recursive = TRUE, force = TRUE), add = TRUE)
+
+  copiar_carpeta(ruta_fixture("l5"), raiz)
+  copiar_carpeta(ruta_fixture("l7"), raiz)
+  copiar_carpeta(ruta_fixture("l8"), raiz)
+  copiar_carpeta(ruta_fixture("s2"), raiz)
+
+  res <- suppressMessages(buscar_escenas(raiz))
+  expect_identical(which(names(res) == "satelite"), 3L)
+  expect_type(res$satelite, "character")
+  expect_identical(res$grupo, c("TM", "ETM", "OLI", "S2"))
+  expect_identical(res$satelite, c("Landsat", "Landsat", "Landsat", "Sentinel-2"))
 })
