@@ -127,7 +127,7 @@ Para ver una imagen: terra::plotRGB(res[[1]]$reflectancia$color_verdadero, stret
 
 - Se pueden mezclar sensores. Si una falla, avisa y sigue; si fallan todas, error.
 - Reutiliza las revisiones de `calcular_indices()`: argumento obligatorio, escenas de otra sesión, repetidas y archivos de origen movidos. Los mensajes deben nombrar a `combinar_bandas()`: agrega el nombre de la función como argumento interno.
-- Avance: `Combinando 2 de 8 (25 %): nombre` y `color_verdadero a 10 m: 30 %`, cada 10 % aproximadamente.
+- Avance: `Combinando 2 de 8 (25 %): nombre` y `color_verdadero a 10 m: 30 %`, cada 10 % aproximadamente. En imágenes de menos de 4 millones de píxeles solo avisa al terminar cada una, para no llenar la consola.
 - Con una Sentinel-2 sin polígono, informa que cada combinación de 10 m ocupa cerca de 1 GB y las de 20 m, cerca de una cuarta parte, y que conviene usar un polígono o pedir solo una combinación.
 - Al terminar informa la carpeta una vez por escena.
 

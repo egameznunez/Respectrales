@@ -404,6 +404,8 @@ test_that("varias escenas, subconjuntos, escena danada, repetida e impresion", {
   expect_identical(names(res), names(esc))
   expect_true(any(grepl("Combinando 2 de 3 \\(67 %\\)", msgs)))
   expect_true(any(grepl("color_verdadero a 10 m: 100 %", msgs)))
+  # En imágenes chicas solo se avisa al terminar cada una
+  expect_false(any(grepl(" m: [1-9]0 %", msgs)))
   expect_true(any(grepl("cerca de 1 GB", msgs)))
 
   txt <- capture.output(print(res))

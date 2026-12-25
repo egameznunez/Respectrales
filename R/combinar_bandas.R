@@ -436,8 +436,14 @@ crear_composicion <- function(esc, nombre, bandas, obtener_mascara, ocho_bits,
         p2 = lim[1L, ], p98 = lim[2L, ], pixeles = n, stringsAsFactors = FALSE
       )
     }
+    # Una imagen chica se termina en un instante: basta con avisar que terminó.
+    es_chica <- terra::ncell(r) < 4e6
     avance <- function(detalle) {
-      function(pct) informar(nombre, detalle, ": ", pct, " %")
+      function(pct) {
+        if (!es_chica || pct == 100L) {
+          informar(nombre, detalle, ": ", pct, " %")
+        }
+      }
     }
 
     if (hacer_refl) {
