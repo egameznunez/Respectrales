@@ -37,9 +37,9 @@ El orden de esta tabla es el orden de los resultados.
 
 ## `indices()`
 
-`familia` acepta `"todas"`, `"agua"`, `"vegetacion"` o `"manglares"`, sin distinguir mayúsculas ni acentos. `"agua"` incluye NDVI, igual que en `calcular_indices()`.
+`familia` acepta `"todas"`, `"agua"`, `"vegetacion"` o `"manglares"`, sin distinguir mayúsculas ni acentos (quitando acentos con `chartr()` y secuencias `\u`, nunca `iconv(..., "ASCII//TRANSLIT")`). `"agua"` incluye NDVI, igual que en `calcular_indices()`.
 
-Devuelve un `data.frame` con una fila por índice y estas columnas de texto: `indice`, `nombre`, `familia`, `formula`, `bandas_sentinel2` (por ejemplo `"B08, B04 (10 m)"`), `landsat` (`"si"` o `"no"`), `para_que_sirve`, `notas` y `referencia`.
+Devuelve un `data.frame` con una fila por índice y estas columnas de texto: `indice`, `nombre`, `familia` (sin acento), `formula` (solo ASCII: `-`, `*`, `/`, `abs()`), `bandas_sentinel2` (por ejemplo `"B08, B04 (10 m)"`), `landsat` (`"si"` o `"no"`), `para_que_sirve`, `notas` y `referencia`.
 
 | Índice | Nombre | Para qué sirve | Notas |
 | --- | --- | --- | --- |
@@ -91,7 +91,7 @@ Antes de terminar, abre los DOI de GNDVI, EVI, NDMI y NDRE en doi.org y confirma
 
 ## Reglas de cálculo
 
-Son las de `evaluar_indice_eo()`. El denominador mínimo es 0.005 y L de SAVI es 0.5; no son argumentos.
+Son las de `evaluar_indice_eo()`. El denominador mínimo es 0.005 y L de SAVI es 0.5; no son argumentos. Autorizada una tolerancia de redondeo de `1e-9` únicamente al comparar el denominador mínimo (`den >= 0.005 - 1e-9`, usando valor absoluto en EVI y MVI) para evitar exclusiones espurias por punto flotante (por ejemplo, dos bandas Sentinel-2 que suman exactamente 0.005); las demás comparaciones (`> 1`, `< 0`, `> 0.3` y `[-1, 1]` de EVI) van sin tolerancia.
 
 | Índices | Negativos | Denominador |
 | --- | --- | --- |
@@ -151,9 +151,9 @@ Una lista de clase `indices_calculados`, siempre lista, con los nombres de las e
 | `indices` | Lista con `r30`, o con `r10` y `r20` (solo las que tengan índices). `SpatRaster`, una capa por índice con su nombre; sin dato donde el píxel se excluyó |
 | `estado` | Misma estructura y mismos nombres de capa, con los códigos de la tabla |
 | `negativa` | Misma lista de resoluciones, una capa `REFL_NEGATIVA`: suma de los bits de las bandas con reflectancia negativa |
-| `conteo` | `data.frame` con `resolucion`, `indice`, `codigo` y `pixeles`, con todos los códigos aunque den 0 |
+| `conteo` | `data.frame` con `resolucion` (entero `10L`, `20L`, `30L`), `indice`, `codigo` y `pixeles`, con todos los códigos aunque den 0 |
 | `calidad`, `saturacion`, `aerosol`, `poligono` | Los de la escena, sin cambios |
-| `meta` | El de la escena, más `calculo`: lista con los argumentos usados, el denominador mínimo, L de SAVI y las bandas de cada índice |
+| `meta` | El de la escena, más `calculo`: lista con los argumentos usados (`indices` calculados en esa escena, `nir` como `NA` en Landsat), el denominador mínimo, L de SAVI, la resolución usada por cada índice y las bandas de cada índice |
 
 Bits de `negativa`, iguales en todos los sensores: azul 1, verde 2, rojo 4, nir o nir_estrecho 8, swir1 16, borde_rojo 32. Solo cuentan las bandas que usan los índices pedidos en esa resolución. Hay valor en los píxeles dentro del polígono, con dato en esas bandas y que pasan la máscara de calidad (códigos 11, 12, 14 y 15, y SCL 1; sin QA_RADSAT, como en los scripts); en los demás, sin dato.
 
@@ -171,7 +171,12 @@ Bits de `negativa`, iguales en todos los sensores: azul 1, verde 2, rojo 4, nir 
 - Si no se puede escribir, el error sugiere revisar el espacio libre del disco.
 - Si una escena falla y hay varias, avisa y sigue. Si fallan todas, error.
 - Si un índice queda sin ningún píxel válido, avisa cuál y el motivo más frecuente, en palabras.
-- Si un archivo de origen se movió o se borró desde que se abrió, el error lo dice y pide volver a usar `leer_escenas()`.
+- Si un archivo de origen se movió o se borró desde que se abrió, el error lo dice y pide volver a usar `leer_escenas()`. Se comprueba con `meta$ruta`, nunca con rutas virtuales `/vsitar/` o `/vsizip/`.
+- Si las escenas provienen de otra sesión de R (`saveRDS()` o sesión restaurada, donde `terra` fallaría con `"NULL value passed as symbol address"`), se detecta al inicio y se detiene en español pidiendo volver a abrirlas con `leer_escenas()`. `print()` tampoco muestra ese error técnico.
+- Los bits de `QA_RADSAT` se obtienen del número de banda en `meta$bandas$codigo`, no de una tabla fija.
+- Los nombres de la lista devuelta salen siempre de `meta$escena` aunque la entrada venga sin nombres; si una escena viene repetida, se calcula una sola vez y se informa.
+- Un polígono pequeño en Sentinel-2 puede contener centros de píxel de 10 m y ninguno de 20 m: los índices de 20 m quedan con código 0 en todo, se avisa que el polígono es demasiado pequeño para 20 m y `print()` no divide entre cero.
+- En Windows no se puede borrar un archivo que `terra` mantiene abierto: siempre se cierran lectura y escritura antes de borrar la máscara o los temporales de una escena fallida, también si el usuario interrumpe con `Esc` (`on.exit()`).
 
 ## Lo que no hace
 
@@ -240,6 +245,12 @@ Cuentas hechas a mano con azul 0.05, verde 0.08, rojo 0.10, nir y nir_estrecho 0
 - [ ] Errores claros: sin argumento, con la tabla de `buscar_escenas()`, con una ruta, y archivo de origen borrado.
 - [ ] Las imágenes de entrada no cambian.
 - [ ] `indices()`: trece filas, ninguna celda vacía, filtro por familia y familia inexistente.
+- [ ] Tolerancia `1e-9` en el denominador mínimo: con Sentinel-2 línea base 05.11, todas las parejas de DN entre 1000 y 1050 que suman 2050 son válidas, y las que suman 2049 dan código 22; `> 1`, `< 0` y `> 0.3` sin tolerancia.
+- [ ] Objetos de otra sesión (`saveRDS()` / `readRDS()`): `calcular_indices()` se detiene en español sin `"NULL value passed as symbol address"`, y `print()` tampoco lanza error técnico.
+- [ ] Bits de `QA_RADSAT` tomados dinámicamente desde `meta$bandas$codigo`.
+- [ ] Nombres del resultado tomados de `meta$escena` incluso con entrada sin nombres, y escena repetida calculada una sola vez informando.
+- [ ] Polígono con centros de 10 m y ninguno de 20 m: índices de 20 m con código 0 en todo, aviso claro y `print()` sin división entre cero.
+- [ ] Limpieza de lecturas, escrituras, máscaras y temporales ante fallo o interrupción (`on.exit()`).
 
 El tamaño del bloque se puede cambiar solo en una función interna, para la prueba; no es un argumento de la función exportada.
 
