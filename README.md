@@ -11,10 +11,24 @@ excluido y entrega resultados listos para abrir en QGIS.
 
 ## Estado
 
-**En desarrollo.** Por ahora el repositorio es privado (`0.0.0.9000`). Ya está
-disponible `buscar_escenas()` para descubrir y filtrar escenas Landsat y
-Sentinel-2 desde sus metadatos; el resto de las funciones de procesamiento se
-irán incorporando de forma gradual.
+**En desarrollo.** Por ahora el repositorio es privado (`0.0.0.9000`). Ya están
+disponibles:
+
+* `buscar_escenas()` para descubrir y filtrar escenas Landsat y Sentinel-2
+  leyendo únicamente sus metadatos.
+* `leer_poligono()` para validar y preparar polígonos de zonas de estudio en
+  `.shp`, `.kml`, `.kmz` y `.gpkg`.
+* `leer_escenas()` para abrir las bandas en reflectancia de superficie sin
+  cargarlas en memoria, recortarlas al polígono y exportarlas opcionalmente a
+  GeoTIFF.
+* `indices()` para consultar el catálogo de trece índices de vegetación, agua y
+  manglares con fórmulas, bandas, usos, notas y referencias.
+* `calcular_indices()` para calcular los índices por bloques junto con el ráster
+  `estado` de cada píxel excluido, la capa `REFL_NEGATIVA` y el conteo de
+  píxeles por código.
+
+El resto de las funciones de diagnóstico, exportación y series multitemporales
+se irán incorporando de forma gradual.
 
 ## Instalación
 

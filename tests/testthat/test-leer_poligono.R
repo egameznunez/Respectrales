@@ -397,3 +397,26 @@ test_that("leer_poligono() sin argumento obligatorio muestra las 4 lineas de ayu
     regexp = "Debes indicar la ruta de un solo archivo de pol\u00edgono"
   )
 })
+
+test_that("crs_indefinido detecta textos ENGCRS Undefined SRS de GDAL 3.8 como sin sistema de coordenadas", {
+  wkt_gdal38_1 <- paste0(
+    'ENGCRS["Undefined SRS",EDATUM[""],CS[Cartesian,2],',
+    'AXIS["(E)",east,ORDER[1],LENGTHUNIT["Meter",1]],',
+    'AXIS["(N)",north,ORDER[2],LENGTHUNIT["Meter",1]]]'
+  )
+  wkt_gdal38_2 <- 'ENGCRS["Undefined cartesian SRS",EDATUM[""],CS[Cartesian,2]]'
+  wkt_gdal38_3 <- 'GEOGCRS["Undefined geographic SRS",DATUM["unknown",ELLIPSOID["unknown",6378137,298.257223563]]]'
+  wkt_local    <- 'LOCAL_CS["Undefined SRS"]'
+
+  expect_true(crs_indefinido(NA_character_))
+  expect_true(crs_indefinido(""))
+  expect_true(crs_indefinido("   "))
+  expect_true(crs_indefinido(wkt_gdal38_1))
+  expect_true(crs_indefinido(wkt_gdal38_2))
+  expect_true(crs_indefinido(wkt_gdal38_3))
+  expect_true(crs_indefinido(wkt_local))
+
+  v_utm <- suppressMessages(leer_poligono(ruta_pol("cuadro.gpkg")))
+  expect_false(crs_indefinido(terra::crs(v_utm)))
+  expect_false(crs_indefinido("EPSG:4326"))
+})

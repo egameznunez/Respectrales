@@ -227,9 +227,13 @@ print.escenas <- function(x, ...) {
       "sin resoluci\u00f3n"
     }
     rec_txt <- if (!is.null(esc$poligono)) {
-      nz <- nrow(esc$poligono)
-      z_etq <- if (nz == 1L) "1 zona" else paste0(nz, " zonas")
-      paste0("recortada (", z_etq, ")")
+      if (puntero_terra_otra_sesion(esc$poligono)) {
+        "recortada (otra sesi\u00f3n)"
+      } else {
+        nz <- nrow(esc$poligono)
+        z_etq <- if (nz == 1L) "1 zona" else paste0(nz, " zonas")
+        paste0("recortada (", z_etq, ")")
+      }
     } else {
       "sin recortar"
     }
@@ -243,6 +247,29 @@ print.escenas <- function(x, ...) {
   }
 
   invisible(x)
+}
+
+#' Extraer un subconjunto de escenas conservando la clase `escenas`
+#'
+#' Permite seleccionar una o varias escenas abiertas con corchetes simples
+#' (por ejemplo `todas[1:3]`, `todas[-1]` o `todas["escena"]`) manteniendo la
+#' clase `"escenas"` y su impresión resumida.
+#'
+#' @param x Objeto de clase `"escenas"` devuelto por [leer_escenas()].
+#' @param i Índices enteros, lógicos o nombres de las escenas a extraer.
+#'
+#' @return Un objeto de clase `"escenas"` con los elementos seleccionados.
+#' @export
+`[.escenas` <- function(x, i) {
+  if (missing(i)) {
+    return(x)
+  }
+  sub <- unclass(x)[i]
+  if (all(vapply(sub, inherits, logical(1), what = "escena"))) {
+    structure(sub, class = "escenas")
+  } else {
+    sub
+  }
 }
 
 #' Validar los argumentos `guardar` y `carpeta_salida`
@@ -332,7 +359,7 @@ resolver_poligono_entrada <- function(poligono) {
       )
     }
     crs_pol <- terra::crs(poligono)
-    if (is.na(crs_pol) || !nzchar(crs_pol)) {
+    if (crs_indefinido(crs_pol)) {
       detener(
         "El pol\u00edgono no tiene sistema de coordenadas.",
         "Usa leer_poligono() sobre un archivo con sistema de coordenadas definido."
@@ -933,6 +960,7 @@ preparar_poligono_escena <- function(pol_entrada, plantillas, escena_id) {
 
   extensiones <- list()
   n_zonas_rec <- nrow(pol_rec)
+  centros_por_res <- list()
 
   for (m in names(plantillas)) {
     pl_m <- terra::crop(plantillas[[m]], terra::ext(pol_rec), snap = "out")
@@ -942,17 +970,23 @@ preparar_poligono_escena <- function(pol_entrada, plantillas, escena_id) {
     for (i in seq_len(n_zonas_rec)) {
       tiene_centro[i] <- zona_contiene_centro_pixel(pol_rec[i], pl_m)
     }
+    centros_por_res[[m]] <- tiene_centro
+  }
 
-    if (!any(tiene_centro)) {
-      detener(
-        paste0(
-          "El pol\u00edgono no contiene el centro de ning\u00fan p\u00edxel de ",
-          m, " m en la escena ", escena_id, "."
-        ),
-        "Usa un pol\u00edgono m\u00e1s grande que el tama\u00f1o de p\u00edxel de la imagen."
-      )
-    }
+  alguna_res_con_centro <- any(vapply(centros_por_res, any, logical(1)))
+  if (!alguna_res_con_centro) {
+    m_ref <- names(plantillas)[1L]
+    detener(
+      paste0(
+        "El pol\u00edgono no contiene el centro de ning\u00fan p\u00edxel de ",
+        m_ref, " m en la escena ", escena_id, "."
+      ),
+      "Usa un pol\u00edgono m\u00e1s grande que el tama\u00f1o de p\u00edxel de la imagen."
+    )
+  }
 
+  for (m in names(plantillas)) {
+    tiene_centro <- centros_por_res[[m]]
     if (any(!tiene_centro)) {
       zonas_peq <- ids_rec[!tiene_centro]
       avisar(

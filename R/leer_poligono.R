@@ -88,7 +88,7 @@ leer_poligono <- function(archivo, campo_id = NULL) {
   }
 
   crs_origen <- terra::crs(v)
-  if (is.na(crs_origen) || !nzchar(crs_origen)) {
+  if (crs_indefinido(crs_origen)) {
     detener(
       "El pol\u00edgono no tiene sistema de coordenadas",
       "Asigna un sistema de coordenadas en QGIS y gu\u00e1rdalo de nuevo."
@@ -686,4 +686,33 @@ asegurar_utf8 <- function(x) {
     x[invalidos] <- iconv(x[invalidos], from = "latin1", to = "UTF-8")
   }
   x
+}
+
+#' Indicar si el texto WKT devuelto por `terra::crs()` carece de sistema de coordenadas real
+#'
+#' Con versiones antiguas de GDAL (por ejemplo 3.8), un archivo GeoPackage sin
+#' sistema de coordenadas devuelve `ENGCRS["Undefined SRS", ...]` (o variantes
+#' como `Undefined cartesian SRS` / `Undefined geographic SRS`) en lugar de una
+#' cadena vacía, haciendo que el cálculo de superficie dé `Inf`. Esta función
+#' trata esos textos como ausencia de sistema de coordenadas.
+#'
+#' @param crs_txt Cadena devuelta por `terra::crs()`.
+#' @return `TRUE` si no hay un sistema de coordenadas válido; `FALSE` en caso
+#'   contrario.
+#' @noRd
+crs_indefinido <- function(crs_txt) {
+  if (is.null(crs_txt) || !is.character(crs_txt) || length(crs_txt) != 1L ||
+      is.na(crs_txt)) {
+    return(TRUE)
+  }
+  txt <- trimws(crs_txt)
+  if (!nzchar(txt)) {
+    return(TRUE)
+  }
+  grepl(
+    "^\\s*(ENGCRS|LOCAL_CS|GEOGCRS|GEODCRS|GEOGCS)\\s*\\[\\s*\"Undefined(\\s+(cartesian|geographic))?\\s+SRS\"",
+    txt,
+    ignore.case = TRUE,
+    perl = TRUE
+  )
 }
