@@ -1,7 +1,7 @@
 # Ficha 05: `combinar_bandas()`
 
 **Rama:** `funcion/combinar-bandas`, creada a partir de `origin/fichas/combinar-bandas`.
-**Modelo sugerido en Antigravity:** Carbon en medio.
+**Programada por:** Claude, a petición de Emmanuel (25 de diciembre de 2026).
 **Requiere:** ficha 04 unida a `main`.
 **Lógica de origen:** `escribir_vrt_rgb()` en `referencia/comun_eo_linux.R`. El script hacía un `.vrt` de color verdadero que dependía de las imágenes originales y del programa `gdalbuildvrt`. Aquí se guarda un GeoTIFF independiente. Las combinaciones están en el resumen, sección "Composiciones de color".
 
@@ -44,6 +44,7 @@ Una sola tabla interna, en `R/catalogo_combinaciones.R`. Se guarda el **nombre**
 - Las tres bandas deben ser distintas.
 - Se llama con las bandas unidas: `nir_rojo_verde`. Si es igual a una de la tabla, usa el nombre de la tabla.
 - Sentinel-2: si las tres están en `r10`, sale a 10 m; si alguna solo existe en `r20`, todo sale a 20 m. En ese caso `nir` se cambia por `nir_estrecho` y se informa una vez.
+- `nir` y `nir_estrecho` juntas en Sentinel-2: error, porque a 20 m serían la misma banda.
 - `borde_rojo` o `nir_estrecho` en Landsat: error de esa escena que explica que solo existen en Sentinel-2.
 
 Ninguna banda se remuestrea.
@@ -95,6 +96,9 @@ Carpeta: `<carpeta_salida>/RES_COMPOSICIONES/<AAAAMMDD>_<mision>_<zona><sufijo>/
 - `sobrescribir = FALSE`: no lo toca, tampoco su `.qml`, y avisa. Cada archivo se revisa por separado: si existe el de reflectancia y se piden ahora los 8 bits, solo se escriben los 8 bits.
 - El archivo existente se incluye en el resultado solo si coincide en extensión, resolución, sistema de coordenadas y nombres de capa. Si no coincide, el aviso dice que parece de otra zona o de otras bandas y sugiere otra `carpeta_salida` o `sobrescribir = TRUE`.
 - `sobrescribir = TRUE`: el anterior se reemplaza solo cuando el nuevo está completo. Si queda un `.tif.aux.xml` del anterior, se borra, porque tiene estadísticas viejas que QGIS usaría.
+- Con `sobrescribir = TRUE` y sin `ocho_bits`, si queda una versión de 8 bits anterior, avisa que no se actualizó.
+- Un `.qml` suelto, sin su `.tif`, tampoco se toca con `sobrescribir = FALSE`.
+- Dos escenas de la misma llamada con igual fecha, misión y zona usarían los mismos nombres: la segunda es un error de esa escena.
 - En Windows no se puede reemplazar un archivo abierto. En ese caso el error pide cerrarlo en QGIS, o en R si viene de un resultado anterior, y el archivo anterior queda intacto.
 
 **Estilo `.qml`:** `rasterrenderer` de tipo `multibandcolor`, bandas 1, 2 y 3, `StretchToMinimumMaximum` con `p2` y `p98` de cada banda, y `opacity="1"`. Números con punto decimal, sin notación científica, aunque la computadora use coma. Codificación UTF-8. Los 8 bits no llevan `.qml`.

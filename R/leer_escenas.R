@@ -60,7 +60,8 @@
 #'     escena y recortado a su extensión, con la columna `id_unidad`; o `NULL`.
 #'   - `meta`: lista con `escena`, `satelite`, `mision`, `grupo`, `fecha`,
 #'     `zona`, `formato`, `ruta`, `nivel`, `linea_base`, `longitudes`,
-#'     `area_poligono_ha` y la tabla `bandas` (`resolucion`, `nombre`, `codigo`,
+#'     `area_poligono_ha`, `sufijo` (final del nombre de la carpeta de
+#'     resultados) y la tabla `bandas` (`resolucion`, `nombre`, `codigo`,
 #'     `escala`, `suma`, `ruta`).
 #'
 #' @export
@@ -1350,6 +1351,7 @@ abrir_una_escena_landsat <- function(fila, pol_info, cache_tar, cache_mtl) {
     linea_base       = NA_character_,
     longitudes       = longitudes_landsat(grupo),
     area_poligono_ha = area_pol_ha,
+    sufijo           = pol_info$sufijo,
     bandas           = tabla_bandas
   )
 
@@ -1723,6 +1725,7 @@ abrir_una_escena_s2 <- function(fila, pol_info, cache_zip) {
     linea_base       = if (is.na(rad$linea_base)) NA_character_ else as.character(rad$linea_base),
     longitudes       = rad$longitudes,
     area_poligono_ha = area_pol_ha,
+    sufijo           = pol_info$sufijo,
     bandas           = tabla_bandas
   )
 
@@ -1736,6 +1739,80 @@ abrir_una_escena_s2 <- function(fila, pol_info, cache_zip) {
       meta       = meta
     ),
     class = "escena"
+  )
+}
+
+#' Nombre de la carpeta y prefijo de los archivos de resultados de una escena
+#'
+#' @param meta Lista `meta` de una escena.
+#' @param sufijo `""`, `"_nombre"` o `"_recorte"`.
+#' @return Lista con `subcarpeta` (`<AAAAMMDD>_<mision>_<zona><sufijo>`) y
+#'   `prefijo` (`<AAAAMMDD>_<mision>`).
+#' @noRd
+nombres_salida_escena <- function(meta, sufijo) {
+  fecha_txt <- format(meta$fecha, "%Y%m%d")
+  zona <- meta$zona
+  zona_txt <- if (is.null(zona) || is.na(zona) || !nzchar(zona)) "SINZONA" else zona
+  list(
+    subcarpeta = paste0(fecha_txt, "_", meta$mision, "_", zona_txt, sufijo),
+    prefijo    = paste0(fecha_txt, "_", meta$mision)
+  )
+}
+
+#' Detener si una ruta de salida supera el límite de 240 caracteres
+#'
+#' @param rutas Vector de rutas.
+#' @return `NULL` invisible.
+#' @noRd
+validar_largo_rutas <- function(rutas) {
+  exceden <- rutas[nchar(rutas) > 240L]
+  if (length(exceden) > 0L) {
+    detener(
+      paste0(
+        "La ruta de salida supera el l\u00edmite de 240 caracteres (",
+        nchar(exceden[1L]), " caracteres): ", exceden[1L], "."
+      ),
+      "Indica una 'carpeta_salida' m\u00e1s corta, por ejemplo \"C:/resultados\"."
+    )
+  }
+  invisible(NULL)
+}
+
+#' Crear la carpeta de salida si no existe
+#'
+#' @param dir_destino Ruta de la carpeta.
+#' @return `NULL` invisible.
+#' @noRd
+crear_carpeta_salida <- function(dir_destino) {
+  if (!dir.exists(dir_destino)) {
+    ok_dir <- dir.create(dir_destino, recursive = TRUE, showWarnings = FALSE)
+    if (!ok_dir && !dir.exists(dir_destino)) {
+      detener(
+        paste0("No se pudo crear la carpeta de salida: ", dir_destino, "."),
+        "Verifica que tengas permisos de escritura en esa ubicaci\u00f3n."
+      )
+    }
+  }
+  invisible(NULL)
+}
+
+#' Escribir la máscara de un polígono (1 dentro, 0 fuera) en un archivo temporal
+#'
+#' @param poligono `SpatVector` en el sistema de la escena.
+#' @param r_ref `SpatRaster` que define la geometría.
+#' @param archivo Ruta del GeoTIFF temporal; quien llama lo borra.
+#' @return `SpatRaster` de una capa.
+#' @noRd
+escribir_mascara_poligono <- function(poligono, r_ref, archivo) {
+  terra::rasterize(
+    poligono,
+    terra::rast(r_ref, nlyrs = 1L),
+    field      = 1L,
+    background = 0L,
+    touches    = FALSE,
+    filename   = archivo,
+    overwrite  = TRUE,
+    wopt       = list(datatype = "INT1U", progress = 0)
   )
 }
 
@@ -1754,11 +1831,9 @@ guardar_escena_disco <- function(esc, sufijo_pol, carpeta_salida) {
     normalizePath(trimws(carpeta_salida), winslash = "/", mustWork = FALSE)
   }
 
-  fecha_txt <- format(m$fecha, "%Y%m%d")
-  zona_txt <- if (is.null(m$zona) || is.na(m$zona) || !nzchar(m$zona)) "SINZONA" else m$zona
-  subcarpeta <- paste0(fecha_txt, "_", m$mision, "_", zona_txt, sufijo_pol)
-  dir_destino <- file.path(base_salida, "RES_REFLECTANCIA", subcarpeta, fsep = "/")
-  pref <- paste0(fecha_txt, "_", m$mision)
+  nombres <- nombres_salida_escena(m, sufijo_pol)
+  dir_destino <- file.path(base_salida, "RES_REFLECTANCIA", nombres$subcarpeta, fsep = "/")
+  pref <- nombres$prefijo
 
   tareas <- if (identical(m$grupo, "S2")) {
     list(
@@ -1833,16 +1908,7 @@ guardar_escena_disco <- function(esc, sufijo_pol, carpeta_salida) {
     function(t) file.path(dir_destino, t$nombre_archivo, fsep = "/"),
     character(1)
   )
-  exceden <- rutas_finales[nchar(rutas_finales) > 240L]
-  if (length(exceden) > 0L) {
-    detener(
-      paste0(
-        "La ruta de salida supera el l\u00edmite de 240 caracteres (",
-        nchar(exceden[1L]), " caracteres): ", exceden[1L], "."
-      ),
-      "Indica una 'carpeta_salida' m\u00e1s corta, por ejemplo \"C:/resultados\"."
-    )
-  }
+  validar_largo_rutas(rutas_finales)
 
   existen <- file.exists(rutas_finales)
   for (idx_ex in which(existen)) {
@@ -1858,15 +1924,7 @@ guardar_escena_disco <- function(esc, sufijo_pol, carpeta_salida) {
     return(invisible(NULL))
   }
 
-  if (!dir.exists(dir_destino)) {
-    ok_dir <- dir.create(dir_destino, recursive = TRUE, showWarnings = FALSE)
-    if (!ok_dir && !dir.exists(dir_destino)) {
-      detener(
-        paste0("No se pudo crear la carpeta de salida: ", dir_destino, "."),
-        "Verifica que tengas permisos de escritura en esa ubicaci\u00f3n."
-      )
-    }
-  }
+  crear_carpeta_salida(dir_destino)
 
   mascaras_pol <- list()
   archivos_masc_tmp <- character(0)
@@ -1879,20 +1937,11 @@ guardar_escena_disco <- function(esc, sufijo_pol, carpeta_salida) {
   if (!is.null(esc$poligono)) {
     res_necesarias <- unique(vapply(tareas[pendientes], `[[`, character(1), "res_key"))
     for (rk in res_necesarias) {
-       idx_t <- pendientes[vapply(tareas[pendientes], `[[`, character(1), "res_key") == rk][1L]
-      pl_m <- terra::rast(tareas[[idx_t]]$raster)
-      terra::nlyr(pl_m) <- 1L
+      idx_t <- pendientes[vapply(tareas[pendientes], `[[`, character(1), "res_key") == rk][1L]
       f_masc <- tempfile(pattern = paste0("masc_", rk, "m_"), fileext = ".tif")
       archivos_masc_tmp <- c(archivos_masc_tmp, f_masc)
-      mascaras_pol[[rk]] <- terra::rasterize(
-        esc$poligono,
-        pl_m,
-        field      = 1L,
-        background = 0L,
-        touches    = FALSE,
-        filename   = f_masc,
-        overwrite  = TRUE,
-        wopt       = list(datatype = "INT1U", progress = 0)
+      mascaras_pol[[rk]] <- escribir_mascara_poligono(
+        esc$poligono, tareas[[idx_t]]$raster, f_masc
       )
     }
   }
@@ -1919,11 +1968,35 @@ guardar_escena_disco <- function(esc, sufijo_pol, carpeta_salida) {
 
 #' Escribir un GeoTIFF por bloques de hasta 256 filas usando un archivo provisional
 #'
+#' @param r_origen `SpatRaster` que se lee.
+#' @param ruta_final Ruta del GeoTIFF definitivo.
+#' @param nombre_archivo Texto que se muestra en los mensajes de avance.
+#' @param mascara_pol Máscara del polígono (1 dentro) o `NULL`.
+#' @param valor_fuera Valor que se escribe fuera del polígono.
+#' @param opciones_extra Opciones de creación de GDAL adicionales.
+#' @param por_bloque `NULL` o función que recibe la matriz del bloque, ya con el
+#'   polígono aplicado, y devuelve la matriz que se escribe.
+#' @param antes_de_finalizar `NULL` o función sin argumentos que se ejecuta
+#'   cuando el archivo está completo y antes de darle su nombre final. Si se
+#'   detiene, no queda ningún archivo nuevo y el anterior sigue intacto.
+#' @param avance Función que recibe el porcentaje y muestra el mensaje.
+#' @param sobrescribir `TRUE` reemplaza `ruta_final` si ya existe.
+#' @param filas_bloque Máximo de filas por bloque.
+#' @return `TRUE` si se escribió `ruta_final`; `FALSE` si ya existía. Invisible.
 #' @noRd
 escribir_geotiff_por_bloques <- function(r_origen, ruta_final, nombre_archivo,
                                          nombres_capas, datatype, naflag = NULL,
                                          es_float, mascara_pol = NULL,
-                                         valor_fuera = NA_real_) {
+                                         valor_fuera = NA_real_,
+                                         opciones_extra = NULL,
+                                         por_bloque = NULL,
+                                         antes_de_finalizar = NULL,
+                                         avance = NULL,
+                                         sobrescribir = FALSE,
+                                         filas_bloque = 256L) {
+  if (is.null(avance)) {
+    avance <- function(pct) informar("Guardando ", nombre_archivo, ": ", pct, " %")
+  }
   dir_salida <- dirname(ruta_final)
   ruta_prov <- gsub(
     "\\\\",
@@ -1964,7 +2037,8 @@ escribir_geotiff_por_bloques <- function(r_origen, ruta_final, nombre_archivo,
     "COMPRESS=DEFLATE",
     "TILED=YES",
     "BIGTIFF=IF_SAFER",
-    if (isTRUE(es_float)) "PREDICTOR=3"
+    if (isTRUE(es_float)) "PREDICTOR=3",
+    opciones_extra
   )
 
   wopt <- if (is.null(naflag)) {
@@ -1994,8 +2068,8 @@ escribir_geotiff_por_bloques <- function(r_origen, ruta_final, nombre_archivo,
   escritura_abierta <- TRUE
 
   total_filas <- terra::nrow(r_origen)
-  inicios <- seq.int(1L, total_filas, by = 256L)
-  n_filas_bl <- pmin(256L, total_filas - inicios + 1L)
+  inicios <- seq.int(1L, total_filas, by = filas_bloque)
+  n_filas_bl <- pmin(filas_bloque, total_filas - inicios + 1L)
   ultimo_decil <- 0L
 
   for (b in seq_along(inicios)) {
@@ -2011,13 +2085,17 @@ escribir_geotiff_por_bloques <- function(r_origen, ruta_final, nombre_archivo,
       }
     }
 
+    if (!is.null(por_bloque)) {
+      vals <- por_bloque(vals)
+    }
+
     terra::writeValues(r_salida, vals, start = f0, nrows = nf)
 
     fila_fin <- f0 + nf - 1L
     decil <- as.integer(floor(100 * fila_fin / total_filas)) %/% 10L
     if (decil > ultimo_decil) {
       ultimo_decil <- decil
-      informar("Guardando ", nombre_archivo, ": ", decil * 10L, " %")
+      avance(decil * 10L)
     }
   }
 
@@ -2031,16 +2109,39 @@ escribir_geotiff_por_bloques <- function(r_origen, ruta_final, nombre_archivo,
   terra::readStop(r_origen)
   lectura_abierta <- FALSE
 
-  if (file.exists(ruta_final)) {
+  if (!is.null(antes_de_finalizar)) {
+    antes_de_finalizar()
+  }
+
+  finalizar_archivo_provisional(ruta_prov, ruta_final, sobrescribir)
+}
+
+#' Dar su nombre definitivo a un archivo provisional ya completo
+#'
+#' Si `ruta_final` existe y no se puede reemplazar (en Windows, porque está
+#' abierto en otro programa), se detiene sin tocarlo.
+#'
+#' @return `TRUE` si quedó `ruta_final`; `FALSE` si ya existía y no se debía
+#'   sobrescribir. Invisible.
+#' @noRd
+finalizar_archivo_provisional <- function(ruta_prov, ruta_final, sobrescribir = FALSE) {
+  if (file.exists(ruta_final) && !isTRUE(sobrescribir)) {
     unlink(ruta_prov, force = TRUE)
     avisar(
       "El archivo ya existe y no se sobrescribi\u00f3: ", ruta_final,
       ". Elige otra 'carpeta_salida' o borra el archivo si deseas generarlo de nuevo."
     )
-    return(invisible(NULL))
+    return(invisible(FALSE))
   }
 
   renombrado <- suppressWarnings(file.rename(ruta_prov, ruta_final))
+  if (!isTRUE(renombrado) && file.exists(ruta_final)) {
+    unlink(ruta_prov, force = TRUE)
+    detener(
+      paste0("No se pudo reemplazar el archivo porque est\u00e1 abierto o protegido: ", ruta_final, "."),
+      "Ci\u00e9rralo en QGIS, o reinicia R si viene de un resultado anterior, y vuelve a intentarlo. El archivo anterior no cambi\u00f3."
+    )
+  }
   if (!isTRUE(renombrado)) {
     copiado <- suppressWarnings(file.copy(ruta_prov, ruta_final, overwrite = FALSE))
     if (!isTRUE(copiado)) {
@@ -2052,5 +2153,5 @@ escribir_geotiff_por_bloques <- function(r_origen, ruta_final, nombre_archivo,
     unlink(ruta_prov, force = TRUE)
   }
 
-  invisible(NULL)
+  invisible(TRUE)
 }

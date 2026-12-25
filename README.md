@@ -26,6 +26,8 @@ disponibles:
 * `calcular_indices()` para calcular los índices por bloques junto con el ráster
   `estado` de cada píxel excluido, la capa `REFL_NEGATIVA` y el conteo de
   píxeles por código.
+* `combinar_bandas()` para crear imágenes de color en reflectancia, listas para
+  QGIS, con una versión opcional de 8 bits para documentos.
 
 El resto de las funciones de diagnóstico, exportación y series multitemporales
 se irán incorporando de forma gradual.
