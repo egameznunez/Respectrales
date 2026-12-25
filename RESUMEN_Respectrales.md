@@ -1,6 +1,6 @@
 # Respectrales: resumen para cualquier IA
 
-Actualizado: 24 de diciembre de 2026. Estado: diseño cerrado, código en desarrollo: esqueleto, `buscar_escenas()` y `leer_poligono()` listos; sigue `leer_escenas()`.
+Actualizado: 25 de diciembre de 2026. Estado: diseño cerrado, código en desarrollo: esqueleto, `buscar_escenas()`, `leer_poligono()` y `leer_escenas()` listos; siguen `indices()` y `calcular_indices()`.
 Las decisiones de este archivo ya están tomadas por Emmanuel. No las cambies ni las vuelvas a discutir; si algo se contradice o falta, pregunta.
 
 ## Qué es
@@ -40,6 +40,7 @@ procesar_interactivo()
 - `leer_escenas()`: una o varias, desde la tabla de `buscar_escenas()` o una ruta. Abre las bandas en reflectancia sin cargarlas en memoria y devuelve una lista de clase `escenas`; detalles en `fichas/03_leer_escenas.md`. Con `guardar = TRUE` escribe la reflectancia sin máscara de nubes y la capa de calidad aparte.
 - `leer_poligono()`: .shp, .kml, .kmz o .gpkg. `campo_id` separa varias zonas; vacío las une. Devuelve el polígono en su propio sistema de coordenadas, con la columna `id_unidad`; `leer_escenas()` lo reproyecta a cada escena.
 - `indices` acepta `"todos"`, una familia (`"agua"`, `"vegetacion"`, `"manglares"`), un nombre (`"NDMI"`) o una lista. `"agua"` incluye NDVI. `"todos"` calcula agua y vegetación, **no manglares**: esos se piden por familia o por nombre (`"MMRI"`, `"MVI"`).
+- `calcular_indices()`: devuelve una lista de clase `indices_calculados` con los índices, un ráster de estado que explica cada píxel excluido y el conteo. Los resultados son temporales hasta usar `resultados()`; detalles en `fichas/04_calcular_indices.md`.
 - `resultados()`: guarda .tif, .qml, .aux.xml, capa de reflectancia negativa, capa de aerosol, CSV con el diagnóstico y CITA.txt.
 - `procesar_escenas()`: hace todo y siempre guarda. `lotes = TRUE` procesa todas; también acepta número, fecha o nombre de la escena. Con `lotes = FALSE` y varias escenas, muestra la lista y pide elegir. Si una falla, sigue con las demás. Omite las ya terminadas.
 - `procesar_multitemp()`: solo Landsat, varios años, con armonización y un CSV de todas las fechas. `meses` acepta números o nombres en español.
@@ -88,13 +89,13 @@ En reflectancia, sin máscara de calidad (para no borrar humo ni fuego). Los 8 b
 
 ## Reglas de cálculo
 
-- **Sin remuestrear bandas.** Cada índice sale a la resolución de sus bandas. Con `nir = "B8A"`, los de 10 m se calculan con las bandas de 20 m del producto. Solo la SCL se lleva a 10 m, por vecino más cercano.
+- **Sin remuestrear bandas.** Cada índice sale a la resolución de sus bandas. Con `nir = "B8A"`, los de 10 m se calculan con las bandas de 20 m del producto, incluido NDTI. Solo se llevan a 10 m las máscaras, por vecino más cercano: la SCL y, con `excluir_aerosol = TRUE`, la AOT.
 - **Reflectancia desde los metadatos.** Landsat: DN × MULT + ADD del MTL. Sentinel-2: (DN + BOA_ADD_OFFSET) / BOA_QUANTIFICATION_VALUE; desplazamiento 0 antes de la línea base 04.00; error si la 04.00 o posterior no lo trae.
 - **Valores extremos.** DN 0: sin dato. Reflectancia mayor que 1: excluida. Negativos: se llevan a 0 en índices normalizados y SAVI; si ambas bandas son negativas, sin dato. FAI y EVI usan el valor original. Denominador mínimo 0.005. EVI fuera de [−1, 1]: sin dato.
 - **Píxeles ajustados por negativos:** quedan fuera de las estadísticas; el CSV da la media con y sin ellos.
 - **Máscara Landsat (QA_PIXEL):** excluye relleno, nube, nube dilatada, sombra, nieve y cirro (cirro solo OLI). Conserva agua. QA_RADSAT se revisa por las bandas de cada índice.
 - **Máscara Sentinel-2 (SCL):** excluye 0, 1, 2, 3, 8, 9, 10 y 11. Conserva 4, 5, 6 y 7; la 7 se cuenta en el CSV.
-- **Aerosoles:** se conservan y se exportan como capa. El CSV da media, percentil 90 y % sobre 0.3, solo como aviso. `excluir_aerosol = TRUE` los quita.
+- **Aerosoles:** se conservan y se exportan como capa. El CSV da media, percentil 90 y % sobre 0.3, solo como aviso. `excluir_aerosol = TRUE` los quita: aerosol alto de SR_QA_AEROSOL en Landsat 8/9, más de 0.3 en los demás.
 - **Aviso de aerosol en Landsat 8/9:** una regla para agua y otra para vegetación, como en los scripts. No unificarlas.
 - **Avisos de confianza:** menos de 30 píxeles válidos o menos del 50 % del polígono. Solo avisan. `buffer_interno` afecta las estadísticas, no el mapa.
 
