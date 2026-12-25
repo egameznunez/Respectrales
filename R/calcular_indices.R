@@ -436,7 +436,8 @@ print.indices_calculados <- function(x, ...) {
     }
     if (!is.null(nm1) && !is.na(nm1) && nzchar(nm1)) {
       cat(
-        sprintf("Para ver un mapa: terra::plot(x[[1]]$indices$%s$%s)\n", rk1, nm1),
+        sprintf("Para ver un mapa: terra::plot(res[[1]]$indices$%s$%s)\n", rk1, nm1),
+        "(cambia \"res\" por el nombre que le diste a tu resultado)\n",
         sep = ""
       )
     }

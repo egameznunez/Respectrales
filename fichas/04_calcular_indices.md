@@ -159,7 +159,7 @@ Una lista de clase `indices_calculados`, siempre lista, con los nombres de las e
 
 Bits de `negativa`, iguales en todos los sensores: azul 1, verde 2, rojo 4, nir o nir_estrecho 8, swir1 16, borde_rojo 32. Solo cuentan las bandas que usan los índices pedidos en esa resolución. Hay valor en los píxeles dentro del polígono, con dato en esas bandas y que pasan la máscara de calidad (códigos 11, 12, 14 y 15, y SCL 1; sin QA_RADSAT, como en los scripts); en los demás, sin dato.
 
-`print()` para `indices_calculados`, registrado como S3: por escena, una línea con número, fecha, misión y zona, y debajo una por índice con su resolución y el porcentaje de píxeles válidos dentro del polígono. Cierra con una línea que explica cómo ver un mapa: `terra::plot(x[[1]]$indices$r30$NDVI)`, con una resolución y un índice que sí existan en ese resultado.
+`print()` para `indices_calculados`, registrado como S3: por escena, una línea con número, fecha, misión y zona, y debajo una por índice con su resolución y el porcentaje de píxeles válidos dentro del polígono. Cierra con una línea que explica cómo ver un mapa: `terra::plot(res[[1]]$indices$r30$NDVI)`, y aclara que `res` se cambia por el nombre del resultado, con una resolución y un índice que sí existan en ese resultado.
 
 ## Memoria, archivos y avance
 

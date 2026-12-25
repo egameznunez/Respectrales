@@ -795,7 +795,7 @@ test_that("seleccion de indices, NDRE/NDCI en Landsat, conteo exacto, temporales
 
   txt_sub_res <- paste(utils::capture.output(print(res_3[3L])), collapse = "\n")
   expect_match(txt_sub_res, "^1 escena con \u00edndices calculados:")
-  expect_match(txt_sub_res, "terra::plot\\(x\\[\\[1\\]\\]\\$indices\\$r10\\$NDVI\\)")
+  expect_match(txt_sub_res, "terra::plot\\(res\\[\\[1\\]\\]\\$indices\\$r10\\$NDVI\\)")
   expect_false(grepl("\\$conteo|\\$calidad", txt_sub_res))
 
   ambas <- c(unclass(esc_oli), unclass(esc_s2))
@@ -828,7 +828,8 @@ test_that("seleccion de indices, NDRE/NDCI en Landsat, conteo exacto, temporales
   expect_match(txt_print, "2 escenas con \u00edndices calculados")
   expect_match(txt_print, "NDVI \\(30 m\\):")
   expect_match(txt_print, "NDVI \\(10 m\\):")
-  expect_match(txt_print, "terra::plot\\(x\\[\\[1\\]\\]\\$indices\\$r30\\$NDVI\\)")
+  expect_match(txt_print, "terra::plot\\(res\\[\\[1\\]\\]\\$indices\\$r30\\$NDVI\\)")
+  expect_match(txt_print, "cambia \"res\" por el nombre", fixed = TRUE)
 
   # 5. Punto F: poligono con centro de 10 m (500005, 2100005) y ningun centro de 20 m (500010, 2100010)
   pol_10_solo <- crear_poligono_utm(rect_coords(500001, 500009, 2100001, 2100009))
