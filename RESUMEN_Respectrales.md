@@ -1,6 +1,6 @@
 # Respectrales: resumen para cualquier IA
 
-Actualizado: 24 de diciembre de 2026. Estado: diseño cerrado, código en desarrollo: esqueleto y `buscar_escenas()` listos; sigue `leer_poligono()`.
+Actualizado: 24 de diciembre de 2026. Estado: diseño cerrado, código en desarrollo: esqueleto, `buscar_escenas()` y `leer_poligono()` listos; sigue `leer_escenas()`.
 Las decisiones de este archivo ya están tomadas por Emmanuel. No las cambies ni las vuelvas a discutir; si algo se contradice o falta, pregunta.
 
 ## Qué es
@@ -37,7 +37,7 @@ procesar_interactivo()
 ```
 
 - `buscar_escenas()`: tabla numerada de escenas. Quita duplicados: gana la carpeta descomprimida, luego .tar o .zip, luego .tar.gz.
-- `leer_escenas()`: una o varias. Con `guardar = TRUE` escribe la reflectancia sin máscara de nubes y la capa de calidad aparte.
+- `leer_escenas()`: una o varias, desde la tabla de `buscar_escenas()` o una ruta. Abre las bandas en reflectancia sin cargarlas en memoria y devuelve una lista de clase `escenas`; detalles en `fichas/03_leer_escenas.md`. Con `guardar = TRUE` escribe la reflectancia sin máscara de nubes y la capa de calidad aparte.
 - `leer_poligono()`: .shp, .kml, .kmz o .gpkg. `campo_id` separa varias zonas; vacío las une. Devuelve el polígono en su propio sistema de coordenadas, con la columna `id_unidad`; `leer_escenas()` lo reproyecta a cada escena.
 - `indices` acepta `"todos"`, una familia (`"agua"`, `"vegetacion"`, `"manglares"`), un nombre (`"NDMI"`) o una lista. `"agua"` incluye NDVI. `"todos"` calcula agua y vegetación, **no manglares**: esos se piden por familia o por nombre (`"MMRI"`, `"MVI"`).
 - `resultados()`: guarda .tif, .qml, .aux.xml, capa de reflectancia negativa, capa de aerosol, CSV con el diagnóstico y CITA.txt.
