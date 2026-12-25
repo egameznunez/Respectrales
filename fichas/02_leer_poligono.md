@@ -34,6 +34,7 @@ La columna se llama `id_unidad`, como en el script, porque `zona` ya significa p
 - **KML y KMZ:** se leen con el lector propio del script, no con `terra::vect()`. Sistema de coordenadas `EPSG:4326`. Conserva huecos y polígonos múltiples. El campo disponible para `campo_id` es `name`.
 - **KMZ:** se extrae con `utils::unzip()` a una carpeta de `tempfile()`, que se borra con `on.exit()`.
 - **Shapefile:** exige `.shx`, `.dbf` y `.prj` junto al `.shp`, con la extensión en minúsculas o mayúsculas.
+- **Codificación de atributos:** en shapefiles antiguos sin `.cpg` con acentos en Latin-1, los nombres de columnas y valores de `campo_id` que no sean UTF-8 válido (`validUTF8()`) se convierten de `"latin1"` a `"UTF-8"` con `iconv()`. Los textos que ya son UTF-8 válido no se tocan.
 - **GeoPackage con varias capas:** usa la primera que tenga polígonos y avisa cuál usó.
 - **Polígonos con cruces:** se reparan con `terra::makeValid()` y se avisa. Si la reparación deja líneas o puntos, se conservan solo los polígonos.
 - **Dependencias:** ninguna nueva. `kml_a_matriz()` usa `stats::complete.cases()`; `stats` es parte de R y se declara en `Imports`.

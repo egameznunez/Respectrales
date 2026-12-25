@@ -277,3 +277,20 @@ test_that("al reparar conserva solo poligonos si una geometria degenerada se vue
   expect_equal(nrow(v), 1)
   expect_identical(as.data.frame(v)$id_unidad, "Valido")
 })
+
+test_that("lee shapefile antiguo sin .cpg con acentos en Latin-1 en atributos y nombres de columnas", {
+  expect_false(file.exists(ruta_pol("latin1.cpg")))
+
+  v_mun <- suppressMessages(leer_poligono(ruta_pol("latin1.shp"), campo_id = "NOM_MUN"))
+  expect_equal(nrow(v_mun), 2)
+  expect_identical(names(v_mun), "id_unidad")
+  ids_mun <- as.data.frame(v_mun)$id_unidad
+  expect_true(all(validUTF8(ids_mun)))
+  expect_setequal(ids_mun, c("P\u00c1NUCO", "TAMPICO"))
+
+  v_reg <- suppressMessages(leer_poligono(ruta_pol("latin1.shp"), campo_id = "REGI\u00d3N"))
+  expect_equal(nrow(v_reg), 2)
+  ids_reg <- as.data.frame(v_reg)$id_unidad
+  expect_true(all(validUTF8(ids_reg)))
+  expect_setequal(ids_reg, c("P\u00c1NUCO", "M\u00c9XICO"))
+})

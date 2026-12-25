@@ -87,6 +87,10 @@ leer_poligono <- function(archivo, campo_id = NULL) {
     )
   }
 
+  if (length(names(v)) > 0L) {
+    names(v) <- asegurar_utf8(names(v))
+  }
+
   if (!is.null(campo_id)) {
     columnas <- names(v)
     if (!campo_id %in% columnas) {
@@ -104,8 +108,8 @@ leer_poligono <- function(archivo, campo_id = NULL) {
       )
     }
 
-    valores <- as.data.frame(v)[[campo_id]]
-    ids_u <- trimws(as.character(valores))
+    valores <- asegurar_utf8(as.character(as.data.frame(v)[[campo_id]]))
+    ids_u <- trimws(valores)
     vacios <- is.na(ids_u) | !nzchar(ids_u)
     if (any(vacios)) {
       ids_u[vacios] <- paste0("unidad_", which(vacios))
@@ -605,4 +609,25 @@ reparar_poligonos_invalidos <- function(v) {
   } else {
     do.call(rbind, partes)
   }
+}
+
+#' Convertir a UTF-8 solo los textos que no sean UTF-8 válido
+#'
+#' Revisa cada cadena con [base::validUTF8()] y convierte únicamente las que no
+#' son UTF-8 válido desde `"latin1"` con [base::iconv()]. Los textos que ya son
+#' UTF-8 válido no se modifican.
+#'
+#' @param x Vector de texto.
+#'
+#' @return Vector de texto en UTF-8 válido.
+#' @noRd
+asegurar_utf8 <- function(x) {
+  if (!is.character(x) || length(x) == 0L) {
+    return(x)
+  }
+  invalidos <- !is.na(x) & !validUTF8(x)
+  if (any(invalidos)) {
+    x[invalidos] <- iconv(x[invalidos], from = "latin1", to = "UTF-8")
+  }
+  x
 }
