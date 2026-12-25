@@ -96,8 +96,10 @@
 #'   carpeta temporal de R). Si se indica una ruta, se crea si no existe y
 #'   dentro de ella se genera una subcarpeta corta `t_XXXX` para todos los
 #'   archivos temporales (incluida la máscara del polígono), la cual se borra
-#'   automáticamente al cerrar R sin modificar ningún otro archivo de esa
-#'   carpeta.
+#'   automáticamente al cerrar R con `q()` sin modificar ningún otro archivo de
+#'   esa carpeta. Si cierras la ventana de R directamente o se apaga el equipo,
+#'   `t_XXXX` puede quedarse; la próxima vez que uses la misma carpeta se te
+#'   informará para que la borres.
 #'
 #' @return Una lista de clase `"indices_calculados"` (siempre lista, nombrada
 #'   con el identificador `meta$escena` de cada escena), cuyos elementos son
@@ -192,6 +194,44 @@ generar_hex4_temporal <- function(intento = 1L) {
   sprintf("%04x", as.integer((as.numeric(Sys.time()) * 1000 + intento) %% 65536))
 }
 
+#' Informar de carpetas `t_XXXX` que quedaron de otra sesión de R
+#'
+#' R solo borra `t_XXXX` si se cierra con normalidad; si se cierra la ventana o
+#' se apaga el equipo, la carpeta se queda. Aquí no se borra nada, porque podría
+#' pertenecer a otra sesión de R que sigue abierta. Solo se reconocen carpetas
+#' que contienen únicamente archivos creados por [calcular_indices()].
+#'
+#' @param base Ruta normalizada de la carpeta indicada por el usuario.
+#' @return `NULL` de forma invisible.
+#' @noRd
+avisar_temporales_olvidados <- function(base) {
+  dirs <- list.files(base, pattern = "^t_[0-9a-f]{4}$", full.names = TRUE)
+  dirs <- dirs[dir.exists(dirs)]
+  propias <- ls(.registro_carpetas_temporales, all.names = TRUE)
+  dirs <- dirs[!normalizePath(dirs, winslash = "/", mustWork = FALSE) %in% propias]
+
+  bytes <- vapply(dirs, function(d) {
+    f <- list.files(d, all.files = TRUE, no.. = TRUE, full.names = TRUE)
+    if (length(f) == 0L ||
+        !all(grepl("^resp_(ind|est|neg|masc)_[0-9]+m_.*\\.tif$", basename(f)))) {
+      return(NA_real_)
+    }
+    sum(file.size(f), na.rm = TRUE)
+  }, numeric(1))
+  dirs <- dirs[!is.na(bytes)]
+  bytes <- bytes[!is.na(bytes)]
+
+  if (length(dirs) > 0L) {
+    informar(
+      "En ", base, " hay archivos temporales de otra sesi\u00f3n de R: ",
+      paste(basename(dirs), collapse = ", "),
+      " (", format(round(sum(bytes) / 1e6, 1), nsmall = 1), " MB). ",
+      "Si no tienes otra ventana de R calculando, puedes borrarlos."
+    )
+  }
+  invisible(NULL)
+}
+
 #' Validar `carpeta_temporal`, crear la subcarpeta corta `t_XXXX` y registrar su borrado al salir de R
 #'
 #' Basado en `crear_temporal_corto()` de los scripts de referencia (sin usar
@@ -247,6 +287,7 @@ preparar_carpeta_temporal_calculo <- function(carpeta_temporal) {
   }
 
   base_norm <- normalizePath(ruta_cruda, winslash = "/", mustWork = TRUE)
+  avisar_temporales_olvidados(base_norm)
 
   dir_creada <- NULL
   for (intento in seq_len(200L)) {
@@ -904,7 +945,7 @@ ejecutar_calcular_indices <- function(escenas, indices = "todos", nir = "B08",
   if (isTRUE(cfg_tmp$es_propia) && !is.null(cfg_tmp$dir_propia)) {
     informar(
       "Archivos temporales en: ", cfg_tmp$dir_propia,
-      " (se borran autom\u00e1ticamente al cerrar R)."
+      " (se borran al cerrar R con q(); si cierras la ventana directamente, pueden quedarse)."
     )
   }
 

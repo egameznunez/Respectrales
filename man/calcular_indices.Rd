@@ -51,8 +51,10 @@ archivos GeoTIFF temporales del cálculo. Por defecto es \code{NULL} (usa la
 carpeta temporal de R). Si se indica una ruta, se crea si no existe y
 dentro de ella se genera una subcarpeta corta \code{t_XXXX} para todos los
 archivos temporales (incluida la máscara del polígono), la cual se borra
-automáticamente al cerrar R sin modificar ningún otro archivo de esa
-carpeta.}
+automáticamente al cerrar R con \code{q()} sin modificar ningún otro archivo de
+esa carpeta. Si cierras la ventana de R directamente o se apaga el equipo,
+\code{t_XXXX} puede quedarse; la próxima vez que uses la misma carpeta se te
+informará para que la borres.}
 }
 \value{
 Una lista de clase \code{"indices_calculados"} (siempre lista, nombrada

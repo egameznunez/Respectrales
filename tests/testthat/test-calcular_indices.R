@@ -1124,3 +1124,43 @@ test_that("carpeta_temporal crea t_XXXX, acepta espacios y acentos, da los mismo
   expect_true(file.exists(f_intacto_2))
   expect_identical(readLines(f_intacto_2, warn = FALSE), c("a,b", "1,2"))
 })
+
+test_that("carpeta_temporal informa de t_XXXX de otra sesion sin borrarlas y no confunde carpetas del usuario", {
+  base <- tempfile("olvidados_")
+  dir.create(base)
+  on.exit(unlink(base, recursive = TRUE, force = TRUE), add = TRUE)
+
+  olvidada <- file.path(base, "t_a974")
+  mixta <- file.path(base, "t_beef")
+  vacia <- file.path(base, "t_0000")
+  for (d in c(olvidada, mixta, vacia)) dir.create(d)
+  f_olvidado <- file.path(olvidada, "resp_ind_30m_a9745f.tif")
+  writeBin(raw(2e6), f_olvidado)
+  writeBin(raw(10), file.path(mixta, "resp_ind_30m_1.tif"))
+  writeLines("mio", file.path(mixta, "notas.txt"))
+
+  esc <- suppressMessages(leer_escenas(ruta_esc("oli")))
+  reunir <- function() {
+    msgs <- character(0)
+    withCallingHandlers(
+      calcular_indices(esc, indices = "NDVI", carpeta_temporal = base),
+      message = function(m) {
+        msgs <<- c(msgs, conditionMessage(m))
+        invokeRestart("muffleMessage")
+      }
+    )
+    msgs[grepl("otra sesi\u00f3n de R", msgs)]
+  }
+
+  primero <- reunir()
+  expect_length(primero, 1L)
+  expect_match(primero, "t_a974 (2.0 MB)", fixed = TRUE)
+  expect_false(grepl("t_beef|t_0000", primero))
+  expect_true(file.exists(f_olvidado))
+
+  # La carpeta creada por esta misma sesion no se reporta en la segunda llamada
+  expect_identical(reunir(), primero)
+
+  unlink(olvidada, recursive = TRUE)
+  expect_length(reunir(), 0L)
+})
