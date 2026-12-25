@@ -266,8 +266,15 @@ test_that("la misma escena en carpeta, _MTL.txt, .tar y .tar.gz o en .SAFE y .zi
   on.exit(unlink(tmp_tgz, recursive = TRUE, force = TRUE), add = TRUE)
   f_tgz_tmp <- file.path(tmp_tgz, "oli.tar.gz")
   file.copy(ruta_esc("oli.tar.gz"), f_tgz_tmp)
+  archivos_tgz_antes <- list.files(tmp_tgz, all.files = TRUE, no.. = TRUE)
+
+  # Reiniciar CPL_VSIL_GZIP_WRITE_PROPERTIES para comprobar que:
+  # 1) sin .tar.gz se restaura al salir; 2) con .tar.gz queda en "NO" el resto de la sesion
+  terra::setGDALconfig("CPL_VSIL_GZIP_WRITE_PROPERTIES", "")
 
   oli_dir <- suppressMessages(leer_escenas(ruta_esc("oli")))[[1L]]
+  expect_identical(unname(terra::getGDALconfig("CPL_VSIL_GZIP_WRITE_PROPERTIES")), "")
+
   oli_mtl <- suppressMessages(
     leer_escenas(ruta_esc("oli", "LC08_026047_20230825_MTL.txt"))
   )[[1L]]
@@ -276,8 +283,7 @@ test_that("la misma escena en carpeta, _MTL.txt, .tar y .tar.gz o en .SAFE y .zi
     escs_tgz <- suppressMessages(leer_escenas(f_tgz_tmp)),
     regexp = "tar\\.gz.*lento"
   )
-  # leer_escenas() no deja archivos auxiliares (.properties) junto al .tar.gz
-  expect_identical(list.files(tmp_tgz, all.files = TRUE, no.. = TRUE), "oli.tar.gz")
+  expect_identical(unname(terra::getGDALconfig("CPL_VSIL_GZIP_WRITE_PROPERTIES")), "NO")
   oli_tgz <- escs_tgz[[1L]]
 
   # Ningun SpatRaster esta en memoria
@@ -291,9 +297,12 @@ test_that("la misma escena en carpeta, _MTL.txt, .tar y .tar.gz o en .SAFE y .zi
   expect_equal(terra::values(oli_dir$refl$r30), terra::values(oli_mtl$refl$r30), tolerance = 1e-12)
   expect_equal(terra::values(oli_dir$refl$r30), terra::values(oli_tar$refl$r30), tolerance = 1e-12)
   expect_equal(terra::values(oli_dir$refl$r30), terra::values(oli_tgz$refl$r30), tolerance = 1e-12)
-  expect_identical(terra::values(oli_dir$calidad), terra::values(oli_tar$calidad))
-  expect_identical(terra::values(oli_dir$saturacion), terra::values(oli_tar$saturacion))
-  expect_identical(terra::values(oli_dir$aerosol), terra::values(oli_tar$aerosol))
+  expect_identical(terra::values(oli_dir$calidad), terra::values(oli_tgz$calidad))
+  expect_identical(terra::values(oli_dir$saturacion), terra::values(oli_tgz$saturacion))
+  expect_identical(terra::values(oli_dir$aerosol), terra::values(oli_tgz$aerosol))
+
+  # Despues de leer los valores del .tar.gz, la carpeta conserva exactamente los mismos archivos
+  expect_identical(list.files(tmp_tgz, all.files = TRUE, no.. = TRUE), archivos_tgz_antes)
 
   s2_safe <- suppressMessages(
     leer_escenas(ruta_esc("s2_511.SAFE"))
@@ -415,6 +424,26 @@ test_that("maneja poligono fuera, parcialmente fuera, una zona fuera de tres y p
     suppressMessages(leer_escenas(ruta_esc("oli"), poligono = pol_una_dim)),
     regexp = "Diminuta"
   )
+
+  # 5. Zona en L cuyo centroide interior cae lejos de centros de pixel pero cuya punta
+  # encierra el centro (500195, 2100015): pasa por el respaldo tempfile() + global("max")
+  # sin avisos ni archivos temporales residuales
+  coords_l <- rbind(
+    c(500010, 2100028),
+    c(500190, 2100028),
+    c(500190, 2100012),
+    c(500200, 2100012),
+    c(500200, 2100032),
+    c(500010, 2100032),
+    c(500010, 2100028)
+  )
+  pol_l <- crear_poligono_utm(coords_l, ids = "Zona_L")
+  temps_antes <- list.files(tempdir(), pattern = "^centros_pol_")
+  expect_no_warning(
+    esc_l <- suppressMessages(leer_escenas(ruta_esc("oli"), poligono = pol_l))[[1L]]
+  )
+  expect_identical(as.data.frame(esc_l$poligono)$id_unidad, "Zona_L")
+  expect_identical(list.files(tempdir(), pattern = "^centros_pol_"), temps_antes)
 })
 
 test_that("errores claros: tabla vacia, sin cantidad, sin desplazamiento en 05.11, banda faltante y bandas desalineadas", {
@@ -581,6 +610,14 @@ test_that("guardar = TRUE escribe GeoTIFF exactos, enmascara fuera del contorno,
   expect_identical(terra::datatype(r_refl_disco), rep("FLT4S", 6L))
   expect_identical(sum(grepl("NoData Value=-9999", terra::describe(f_refl_30), fixed = TRUE)), 6L)
 
+  # QA_PIXEL y QA_RADSAT quedan con NoData entero valido (65535), nunca "nan"
+  desc_qa  <- terra::describe(f_qa_30)
+  desc_rad <- terra::describe(f_rad_30)
+  expect_false(any(grepl("NoData Value=nan", desc_qa, ignore.case = TRUE)))
+  expect_false(any(grepl("NoData Value=nan", desc_rad, ignore.case = TRUE)))
+  expect_true(any(grepl("NoData Value=65535", desc_qa, fixed = TRUE)))
+  expect_true(any(grepl("NoData Value=65535", desc_rad, fixed = TRUE)))
+
   masc_30 <- terra::values(
     terra::rasterize(oli_g$poligono, terra::rast(oli_g$calidad), field = 1L, background = 0L, touches = FALSE),
     mat = FALSE
@@ -636,6 +673,11 @@ test_that("guardar = TRUE escribe GeoTIFF exactos, enmascara fuera del contorno,
   expect_true(all(file.exists(c(f_r10, f_r20, f_scl))))
   expect_length(list.files(dir_res_s2, all.files = TRUE, pattern = "^\\.p_"), 0L)
 
+  # SCL queda con NoData entero valido (255), nunca "nan"
+  desc_scl <- terra::describe(f_scl)
+  expect_false(any(grepl("NoData Value=nan", desc_scl, ignore.case = TRUE)))
+  expect_true(any(grepl("NoData Value=255", desc_scl, fixed = TRUE)))
+
   masc_20 <- terra::values(
     terra::rasterize(s2_g$poligono, terra::rast(s2_g$calidad), field = 1L, background = 0L, touches = FALSE),
     mat = FALSE
@@ -658,7 +700,7 @@ test_that("guardar = TRUE escribe GeoTIFF exactos, enmascara fuera del contorno,
   )
 })
 
-test_that("guardar = TRUE procesa por bloques de 512 filas cuando una escena supera 512 filas", {
+test_that("guardar = TRUE procesa por bloques de 256 filas cuando una escena supera 256 filas", {
   tmp <- tempfile("bloques_600_")
   dir_esc600 <- file.path(tmp, "oli_600")
   dir_sal600 <- file.path(tmp, "salida")
@@ -710,6 +752,8 @@ test_that("guardar = TRUE procesa por bloques de 512 filas cuando una escena sup
     }
   )
 
+  # 600 filas en bloques de 256: filas 1..256 (42 % -> 40 %), 257..512 (85 % -> 80 %), 513..600 (100 %)
+  expect_true(any(grepl("Guardando 20230825_L8_REFL_30m\\.tif: 40 %", msgs)))
   expect_true(any(grepl("Guardando 20230825_L8_REFL_30m\\.tif: 80 %", msgs)))
   expect_true(any(grepl("Guardando 20230825_L8_REFL_30m\\.tif: 100 %", msgs)))
 

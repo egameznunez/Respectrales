@@ -124,7 +124,7 @@ Carpeta: `<carpeta_salida>/RES_REFLECTANCIA/<AAAAMMDD>_<mision>_<zona><sufijo>/`
 | `<AAAAMMDD>_<mision>_SCL_20m.tif` | Sentinel-2, valores originales |
 
 - Fuera del polígono: reflectancia sin dato; QA_PIXEL 1 (relleno), QA_RADSAT 0 y SCL 0.
-- Se lee y escribe por bloques de 512 filas como máximo, con avance cada 10 % aproximadamente: `Guardando 20250424_S2C_REFL_10m.tif: 30 %`.
+- Se lee y escribe por bloques de 256 filas como máximo, con avance cada 10 % aproximadamente: `Guardando 20250424_S2C_REFL_10m.tif: 30 %`.
 - GeoTIFF con `COMPRESS=DEFLATE`, `TILED=YES`, `BIGTIFF=IF_SAFER` y, en los `FLT4S`, `PREDICTOR=3`.
 - Se escribe con un nombre provisional en la misma carpeta de salida y se renombra al terminar, para no dejar un archivo a medias ni llenar la carpeta temporal del sistema. Si se interrumpe, `on.exit()` lo borra. Es la única excepción a la regla de usar `tempfile()`.
 - **No sobrescribe.** Si un archivo ya existe, no lo toca, avisa y sugiere otra `carpeta_salida` o borrarlo.

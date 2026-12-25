@@ -83,9 +83,19 @@
 #' }
 leer_escenas <- function(escenas, poligono = NULL, guardar = FALSE,
                          carpeta_salida = NULL) {
-  prev_gzip <- terra::getGDALconfig("CPL_VSIL_GZIP_WRITE_PROPERTIES")
+  prev_gzip <- unname(terra::getGDALconfig("CPL_VSIL_GZIP_WRITE_PROPERTIES"))[1L]
+  se_abrio_tar_gz <- is.character(escenas) && any(!is.na(escenas) & es_tar_gz(trimws(escenas)))
   terra::setGDALconfig("CPL_VSIL_GZIP_WRITE_PROPERTIES", "NO")
-  on.exit(terra::setGDALconfig("CPL_VSIL_GZIP_WRITE_PROPERTIES", prev_gzip), add = TRUE)
+  on.exit({
+    # Si se abrio algun .tar.gz o .tgz, CPL_VSIL_GZIP_WRITE_PROPERTIES se deja
+    # en "NO" el resto de la sesion: las bandas quedan abiertas de forma
+    # perezosa (/vsitar/) y sus pixeles se leen despues de salir de
+    # leer_escenas(); si se restaurara el valor anterior, GDAL crearia un
+    # archivo auxiliar .tar.gz.properties junto al archivo original del usuario.
+    if (!se_abrio_tar_gz) {
+      terra::setGDALconfig("CPL_VSIL_GZIP_WRITE_PROPERTIES", prev_gzip)
+    }
+  }, add = TRUE)
 
   validar_argumentos_guardar(guardar = guardar, carpeta_salida = carpeta_salida)
   pol_info <- resolver_poligono_entrada(poligono)
@@ -102,6 +112,9 @@ leer_escenas <- function(escenas, poligono = NULL, guardar = FALSE,
   )
 
   tabla <- entrada$tabla
+  if (any(tabla$formato == "tar.gz" | es_tar_gz(tabla$ruta))) {
+    se_abrio_tar_gz <- TRUE
+  }
   es_lote <- isTRUE(entrada$multiple_solicitud) || nrow(tabla) > 1L
   n_total <- nrow(tabla)
 
@@ -799,6 +812,54 @@ validar_banda_original <- function(r, ref, res_esperada, etiqueta) {
   invisible(TRUE)
 }
 
+#' Verificar sin cargar píxeles en memoria si una zona contiene el centro de algún píxel
+#'
+#' Primero revisa si el centro del píxel donde cae un punto interior de la zona
+#' (`terra::centroids(inside = TRUE)`) está dentro de la zona. Solo si no lo
+#' está, rasteriza el recorte de esa zona en un archivo temporal (`INT1U`) que
+#' se borra al salir y consulta `terra::global(..., "max")` sin usar
+#' `terra::values()`.
+#'
+#' @param pol_zona `SpatVector` de una sola fila (una zona).
+#' @param plantilla_res `SpatRaster` vacío de la resolución evaluada.
+#' @return `TRUE` si la zona contiene al menos un centro de píxel; `FALSE` en caso contrario.
+#' @noRd
+zona_contiene_centro_pixel <- function(pol_zona, plantilla_res) {
+  pt_int <- terra::centroids(pol_zona, inside = TRUE)
+  xy_int <- terra::crds(pt_int)
+  if (nrow(xy_int) > 0L) {
+    celda <- terra::cellFromXY(plantilla_res, xy_int[1L, , drop = FALSE])
+    if (!is.na(celda[1L])) {
+      xy_centro <- terra::xyFromCell(plantilla_res, celda[1L])
+      pt_centro <- terra::vect(
+        xy_centro,
+        type = "points",
+        crs  = terra::crs(plantilla_res)
+      )
+      if (isTRUE(terra::is.related(pt_centro, pol_zona, "within")[1L])) {
+        return(TRUE)
+      }
+    }
+  }
+
+  pl_i <- terra::crop(plantilla_res, terra::ext(pol_zona), snap = "out")
+  f_tmp <- tempfile(pattern = "centros_pol_", fileext = ".tif")
+  on.exit(unlink(f_tmp, force = TRUE), add = TRUE)
+
+  rz_i <- terra::rasterize(
+    pol_zona,
+    pl_i,
+    field      = 1L,
+    background = 0L,
+    touches    = FALSE,
+    filename   = f_tmp,
+    overwrite  = TRUE,
+    wopt       = list(datatype = "INT1U", progress = 0)
+  )
+  max_val <- terra::global(rz_i, "max", na.rm = TRUE)[1L, 1L]
+  isTRUE(is.finite(max_val) && max_val >= 1)
+}
+
 #' Reproyectar, recortar y verificar centros de píxel del polígono frente a una escena
 #'
 #' @param pol_entrada `SpatVector` validado con columna `id_unidad`.
@@ -867,16 +928,7 @@ preparar_poligono_escena <- function(pol_entrada, plantillas, escena_id) {
 
     tiene_centro <- logical(n_zonas_rec)
     for (i in seq_len(n_zonas_rec)) {
-      pl_i <- terra::crop(pl_m, terra::ext(pol_rec[i]), snap = "out")
-      rz_i <- terra::rasterize(
-        pol_rec[i],
-        pl_i,
-        field      = 1L,
-        background = 0L,
-        touches    = FALSE
-      )
-      vals_i <- terra::values(rz_i, mat = FALSE)
-      tiene_centro[i] <- isTRUE(sum(vals_i, na.rm = TRUE) > 0)
+      tiene_centro[i] <- zona_contiene_centro_pixel(pol_rec[i], pl_m)
     }
 
     if (!any(tiene_centro)) {
@@ -1689,7 +1741,7 @@ guardar_escena_disco <- function(esc, sufijo_pol, carpeta_salida) {
         raster         = esc$calidad,
         nombres_capas  = "SCL",
         datatype       = "INT1U",
-        naflag         = NA,
+        naflag         = NULL,
         valor_fuera    = 0,
         es_float       = FALSE,
         res_key        = "20"
@@ -1712,7 +1764,7 @@ guardar_escena_disco <- function(esc, sufijo_pol, carpeta_salida) {
         raster         = esc$calidad,
         nombres_capas  = "QA_PIXEL",
         datatype       = "INT2U",
-        naflag         = NA,
+        naflag         = NULL,
         valor_fuera    = 1,
         es_float       = FALSE,
         res_key        = "30"
@@ -1722,7 +1774,7 @@ guardar_escena_disco <- function(esc, sufijo_pol, carpeta_salida) {
         raster         = esc$saturacion,
         nombres_capas  = "QA_RADSAT",
         datatype       = "INT2U",
-        naflag         = NA,
+        naflag         = NULL,
         valor_fuera    = 0,
         es_float       = FALSE,
         res_key        = "30"
@@ -1794,7 +1846,7 @@ guardar_escena_disco <- function(esc, sufijo_pol, carpeta_salida) {
         touches    = FALSE,
         filename   = f_masc,
         overwrite  = TRUE,
-        wopt       = list(datatype = "INT1U")
+        wopt       = list(datatype = "INT1U", progress = 0)
       )
     }
   }
@@ -1819,11 +1871,11 @@ guardar_escena_disco <- function(esc, sufijo_pol, carpeta_salida) {
   invisible(NULL)
 }
 
-#' Escribir un GeoTIFF por bloques de hasta 512 filas usando un archivo provisional
+#' Escribir un GeoTIFF por bloques de hasta 256 filas usando un archivo provisional
 #'
 #' @noRd
 escribir_geotiff_por_bloques <- function(r_origen, ruta_final, nombre_archivo,
-                                         nombres_capas, datatype, naflag,
+                                         nombres_capas, datatype, naflag = NULL,
                                          es_float, mascara_pol = NULL,
                                          valor_fuera = NA_real_) {
   dir_salida <- dirname(ruta_final)
@@ -1869,11 +1921,20 @@ escribir_geotiff_por_bloques <- function(r_origen, ruta_final, nombre_archivo,
     if (isTRUE(es_float)) "PREDICTOR=3"
   )
 
-  wopt <- list(
-    datatype = datatype,
-    NAflag   = naflag,
-    gdal     = opciones_gdal
-  )
+  wopt <- if (is.null(naflag)) {
+    list(
+      datatype = datatype,
+      gdal     = opciones_gdal,
+      progress = 0
+    )
+  } else {
+    list(
+      datatype = datatype,
+      NAflag   = naflag,
+      gdal     = opciones_gdal,
+      progress = 0
+    )
+  }
 
   terra::readStart(r_origen)
   lectura_abierta <- TRUE
@@ -1887,8 +1948,8 @@ escribir_geotiff_por_bloques <- function(r_origen, ruta_final, nombre_archivo,
   escritura_abierta <- TRUE
 
   total_filas <- terra::nrow(r_origen)
-  inicios <- seq.int(1L, total_filas, by = 512L)
-  n_filas_bl <- pmin(512L, total_filas - inicios + 1L)
+  inicios <- seq.int(1L, total_filas, by = 256L)
+  n_filas_bl <- pmin(256L, total_filas - inicios + 1L)
   ultimo_decil <- 0L
 
   for (b in seq_along(inicios)) {
