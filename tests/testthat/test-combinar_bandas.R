@@ -428,6 +428,15 @@ test_that("varias escenas, subconjuntos, escena danada, repetida e impresion", {
     "misma fecha, misi\u00f3n y zona"
   )
   expect_length(r, 1L)
+  # Tampoco cuando la carpeta de salida aun no existe y su ruta es relativa
+  anterior <- setwd(tmp)
+  on.exit(setwd(anterior), add = TRUE, after = FALSE)
+  expect_warning(
+    r <- callado(combinar_bandas(gemela, "urbano", carpeta_salida = "relativa")),
+    "misma fecha, misi\u00f3n y zona"
+  )
+  expect_length(r, 1L)
+  setwd(anterior)
   msgs <- capture_messages(r <- combinar_bandas(esc[c(1L, 1L)], "urbano", guardar = FALSE))
   expect_length(grep("viene repetida", msgs), 1L)
   expect_length(r, 1L)

@@ -156,6 +156,13 @@ ejecutar_combinar_bandas <- function(escenas, combinacion = "todas",
 
   n_total <- length(lista_esc)
   es_lote <- n_total > 1L
+  # Se calcula una sola vez: normalizePath() puede dar otro texto para la misma
+  # carpeta cuando la primera escena ya la creó (ruta relativa o corta de Windows).
+  base_salida <- if (!is.null(dir_tmp)) {
+    dir_tmp
+  } else if (!is.null(carpeta_salida)) {
+    normalizePath(trimws(carpeta_salida), winslash = "/", mustWork = FALSE)
+  }
   carpetas_usadas <- character(0)
   salidas <- list()
   aviso_nir <- FALSE
@@ -179,13 +186,7 @@ ejecutar_combinar_bandas <- function(escenas, combinacion = "todas",
     }
 
     ejecutar_una <- function() {
-      base <- if (!is.null(dir_tmp)) {
-        dir_tmp
-      } else if (is.null(carpeta_salida)) {
-        dirname(esc$meta$ruta)
-      } else {
-        normalizePath(trimws(carpeta_salida), winslash = "/", mustWork = FALSE)
-      }
+      base <- if (is.null(base_salida)) dirname(esc$meta$ruta) else base_salida
       nombres <- nombres_salida_escena(esc$meta, sufijo_de_escena(esc))
       destino <- file.path(base, "RES_COMPOSICIONES", nombres$subcarpeta, fsep = "/")
       if (destino %in% carpetas_usadas) {
