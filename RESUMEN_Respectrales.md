@@ -1,6 +1,6 @@
 # Respectrales: resumen para cualquier IA
 
-Actualizado: 25 de diciembre de 2026. Estado: diseño cerrado, código en desarrollo: esqueleto, `buscar_escenas()`, `leer_poligono()`, `leer_escenas()`, `indices()` y `calcular_indices()` listos; sigue `combinar_bandas()`.
+Actualizado: 25 de diciembre de 2026. Estado: diseño cerrado, código en desarrollo: esqueleto, `buscar_escenas()`, `leer_poligono()`, `leer_escenas()`, `indices()`, `calcular_indices()`, `combinar_bandas()` y `citar_datos()` listos; sigue `diagnostico()`.
 Las decisiones de este archivo ya están tomadas por Emmanuel. No las cambies ni las vuelvas a discutir; si algo se contradice o falta, pregunta.
 
 ## Qué es
@@ -43,6 +43,7 @@ procesar_interactivo()
 - `indices` acepta `"todos"`, una familia (`"agua"`, `"vegetacion"`, `"manglares"`), un nombre (`"NDMI"`) o una lista. `"agua"` incluye NDVI. `"todos"` calcula agua y vegetación, **no manglares**: esos se piden por familia o por nombre (`"MMRI"`, `"MVI"`).
 - `calcular_indices()`: devuelve una lista de clase `indices_calculados` con los índices, un ráster de estado que explica cada píxel excluido y el conteo. Los resultados son temporales hasta usar `resultados()`; detalles en `fichas/04_calcular_indices.md`. `carpeta_temporal` pone los temporales en el disco, en una carpeta `t_XXXX` que se borra al cerrar R con `q()`.
 - `combinar_bandas()`: guarda un GeoTIFF de reflectancia por composición, con su `.qml`; con `ocho_bits = TRUE`, además uno de 8 bits. Detalles en `fichas/05_combinar_bandas.md`.
+- `citar_datos()`: citas de las imágenes, los índices, el paquete y los programas, desde cualquier objeto del paquete o la tabla de `buscar_escenas()`. Los textos son los que recomiendan USGS y ESA; el DOI de Sentinel-2 solo se usa desde la línea base 05.00. Detalles en `fichas/06_citar_datos.md`.
 - `resultados()`: guarda .tif, .qml, .aux.xml, capa de reflectancia negativa, capa de aerosol, CSV con el diagnóstico y CITA.txt.
 - `procesar_escenas()`: hace todo y siempre guarda. Usa su carpeta de salida como `carpeta_temporal`, sin que el usuario lo pida. `lotes = TRUE` procesa todas; también acepta número, fecha o nombre de la escena. Con `lotes = FALSE` y varias escenas, muestra la lista y pide elegir. Si una falla, sigue con las demás. Omite las ya terminadas.
 - `procesar_multitemp()`: solo Landsat, varios años, con armonización y un CSV de todas las fechas. `meses` acepta números o nombres en español.
@@ -124,6 +125,6 @@ R puro con `terra`, `roxygen2`, `testthat` y `devtools::check()`. Funciona en Wi
 
 ## Quién hace qué
 
-Claude escribe la ficha de cada función y audita el código. Antigravity programa y corre las pruebas. Emmanuel valida con imágenes reales y aprueba. Una función a la vez, cada una en su rama.
+Claude escribe la ficha de cada función y audita el código. Antigravity programa y corre las pruebas; desde el 25 de diciembre de 2026 Claude programa las funciones sencillas y Antigravity se reserva para la armonización, que va en dos partes: primero la armonización y después el resto de `procesar_multitemp()`. Emmanuel valida con imágenes reales y aprueba. Una función a la vez, cada una en su rama.
 
 **Fechas estimadas:** esqueleto hasta el 3 de enero; funciones principales del 4 al 31 de enero; pausa del 1 al 15 de febrero; armonización, ventanas y beta del 16 al 28 de febrero; v1.0 en agosto de 2027.
