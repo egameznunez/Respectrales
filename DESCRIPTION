@@ -6,7 +6,8 @@ Authors@R:
       given = "Emmanuel Jesus",
       family = "Gamez Nuñez",
       role = c("aut", "cre"),
-      email = "egameznunez1@gmail.com"
+      email = "egameznunez1@gmail.com",
+      comment = c(ORCID = "0009-0003-5229-4215")
     )
 Description: Calcula índices espectrales de vegetación, agua y manglares, así
     como composiciones de color, a partir de imágenes Sentinel-2 L2A y Landsat

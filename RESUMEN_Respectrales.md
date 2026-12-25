@@ -10,7 +10,7 @@ Paquete de R en español para calcular índices de vegetación, de agua y de man
 - **Para quién:** estudiantes y tesistas que no programan, primero en Windows. Uso principal: cambio de la vegetación urbana en el tiempo.
 - **Qué lo distingue:** convierte bien a reflectancia, aplica la máscara de calidad de cada sensor, explica cada píxel excluido y deja todo listo para QGIS.
 - **Origen:** scripts de R del autor. Ante la duda, manda la lógica de esos scripts.
-- **Licencia:** GPL-3. **Autor:** Emmanuel Jesus Gamez Nuñez, sin institución; ORCID por agregar.
+- **Licencia:** GPL-3. **Autor:** Emmanuel Jesus Gamez Nuñez, sin institución; ORCID 0009-0003-5229-4215.
 - **Logo:** hexagonal, "tres paisajes" (satélite arriba, bosque a la izquierda, lago a la derecha). Archivos en `logo/final/`; en el paquete, `logo.png` va en `man/figures/logo.png`.
 - **Fuera de la v0.1:** temperatura superficial, NBR/dNBR, tendencias, Sentinel-5P.
 
