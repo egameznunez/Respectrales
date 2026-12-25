@@ -1,7 +1,7 @@
 # Ficha 04: `indices()` y `calcular_indices()`
 
 **Rama:** `funcion/calcular-indices`, creada a partir de `origin/fichas/calcular-indices`.
-**Modelo sugerido en Antigravity:** Carbon en medio.
+**Modelo sugerido en Antigravity:** Carbon en alto.
 **Requiere:** ficha 03 unida a `main`.
 **Lógica de origen:** `referencia/comun_eo_linux.R`: `CATALOGO_INDICES_EO`, `evaluar_indice_eo()`, `codigo_negativa_gen()`. De `referencia/indices_agua_landsat_linux.R` y `referencia/indices_agua_sentinel2_linux.R`: el ciclo por bloques, la máscara QA_PIXEL, la de QA_RADSAT, la SCL y su paso a 10 m. MMRI y MVI no están en los scripts: sus reglas están en el resumen y en esta ficha.
 
