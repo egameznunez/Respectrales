@@ -556,30 +556,31 @@ escena_es_otra_sesion <- function(esc) {
   any(vapply(objs, puntero_terra_otra_sesion, logical(1)))
 }
 
-#' Validar y normalizar el argumento `escenas` de `calcular_indices()`
+#' Validar y normalizar el argumento `escenas` de `calcular_indices()` y `combinar_bandas()`
 #'
 #' @param escenas Entrada entregada por el usuario.
+#' @param funcion Nombre de la función exportada, para los mensajes.
 #' @return Lista de objetos `"escena"` únicos (sin duplicados por `meta$escena`).
 #' @noRd
-validar_escenas_calculo <- function(escenas) {
+validar_escenas_calculo <- function(escenas, funcion = "calcular_indices()") {
   if (is.null(escenas)) {
     detener(
       "El argumento 'escenas' no puede ser NULL.",
-      "Primero abre las im\u00e1genes con leer_escenas() y pasa ese resultado a calcular_indices()."
+      paste0("Primero abre las im\u00e1genes con leer_escenas() y pasa ese resultado a ", funcion, ".")
     )
   }
 
   if (is.character(escenas)) {
     detener(
-      "Pasaste una ruta o texto en 'escenas', pero calcular_indices() necesita escenas ya abiertas.",
-      "Primero abre las im\u00e1genes con leer_escenas() y luego pasa ese resultado a calcular_indices()."
+      paste0("Pasaste una ruta o texto en 'escenas', pero ", funcion, " necesita escenas ya abiertas."),
+      paste0("Primero abre las im\u00e1genes con leer_escenas() y luego pasa ese resultado a ", funcion, ".")
     )
   }
 
   if (is.data.frame(escenas)) {
     detener(
-      "Pasaste una tabla (como la de buscar_escenas()) en 'escenas', pero calcular_indices() necesita escenas ya abiertas.",
-      "Primero pasa la tabla por leer_escenas() y luego usa calcular_indices()."
+      paste0("Pasaste una tabla (como la de buscar_escenas()) en 'escenas', pero ", funcion, " necesita escenas ya abiertas."),
+      paste0("Primero pasa la tabla por leer_escenas() y luego usa ", funcion, ".")
     )
   }
 
@@ -589,21 +590,21 @@ validar_escenas_calculo <- function(escenas) {
     if (length(escenas) == 0L) {
       detener(
         "La lista entregada en 'escenas' est\u00e1 vac\u00eda.",
-        "Abre al menos una escena con leer_escenas() antes de llamar a calcular_indices()."
+        paste0("Abre al menos una escena con leer_escenas() antes de llamar a ", funcion, ".")
       )
     }
     son_escena <- vapply(escenas, inherits, logical(1), what = "escena")
     if (!all(son_escena)) {
       detener(
         "Todos los elementos de 'escenas' deben provenir de leer_escenas().",
-        "Abre las im\u00e1genes con leer_escenas() antes de llamar a calcular_indices()."
+        paste0("Abre las im\u00e1genes con leer_escenas() antes de llamar a ", funcion, ".")
       )
     }
     lista <- unclass(escenas)
   } else {
     detener(
       "No entend\u00ed el objeto entregado en 'escenas'.",
-      "Primero abre las im\u00e1genes con leer_escenas() y pasa su resultado a calcular_indices()."
+      paste0("Primero abre las im\u00e1genes con leer_escenas() y pasa su resultado a ", funcion, ".")
     )
   }
 

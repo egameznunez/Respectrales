@@ -44,7 +44,8 @@ de 20 m en Sentinel-2 (\code{NULL} con aviso si falta la opacidad o el AOT).
 escena y recortado a su extensión, con la columna \code{id_unidad}; o \code{NULL}.
 \item \code{meta}: lista con \code{escena}, \code{satelite}, \code{mision}, \code{grupo}, \code{fecha},
 \code{zona}, \code{formato}, \code{ruta}, \code{nivel}, \code{linea_base}, \code{longitudes},
-\code{area_poligono_ha} y la tabla \code{bandas} (\code{resolucion}, \code{nombre}, \code{codigo},
+\code{area_poligono_ha}, \code{sufijo} (final del nombre de la carpeta de
+resultados) y la tabla \code{bandas} (\code{resolucion}, \code{nombre}, \code{codigo},
 \code{escala}, \code{suma}, \code{ruta}).
 }
 }
