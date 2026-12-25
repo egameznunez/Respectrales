@@ -57,6 +57,7 @@ La columna se llama `id_unidad`, como en el script, porque `zona` ya significa p
 1. No recibe el sistema de coordenadas de la escena ni reproyecta. Eso lo hará `leer_escenas()`, porque cada escena puede tener uno distinto.
 2. `disolver` desaparece: `campo_id = NULL` equivale a `disolver = TRUE`.
 3. Avisa si el GeoPackage tiene varias capas.
+4. En KML y KMZ, un `<Placemark>` sin `<name>` o con `<name>` vacío queda como `NA` (en lugar de `"poligono_N"`), para que con `campo_id = "name"` reciba `"unidad_N"` según su posición en el archivo, igual que en los demás formatos.
 
 ## Pruebas
 

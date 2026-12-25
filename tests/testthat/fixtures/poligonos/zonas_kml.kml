@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2">
+  <Document>
+    <Placemark>
+      <name>  Parque Norte  </name>
+      <Polygon><outerBoundaryIs><LinearRing><coordinates>-99.100000,19.400000,0 -99.095000,19.400000,0 -99.095000,19.405000,0 -99.100000,19.405000,0 -99.100000,19.400000,0</coordinates></LinearRing></outerBoundaryIs></Polygon>
+    </Placemark>
+    <Placemark>
+      <Polygon><outerBoundaryIs><LinearRing><coordinates>-99.090000,19.400000,0 -99.085000,19.400000,0 -99.085000,19.405000,0 -99.090000,19.405000,0 -99.090000,19.400000,0</coordinates></LinearRing></outerBoundaryIs></Polygon>
+    </Placemark>
+    <Placemark>
+      <name>   </name>
+      <Polygon><outerBoundaryIs><LinearRing><coordinates>-99.080000,19.400000,0 -99.075000,19.400000,0 -99.075000,19.405000,0 -99.080000,19.405000,0 -99.080000,19.400000,0</coordinates></LinearRing></outerBoundaryIs></Polygon>
+    </Placemark>
+    <Placemark>
+      <name>Parque Norte</name>
+      <Polygon><outerBoundaryIs><LinearRing><coordinates>-99.070000,19.400000,0 -99.065000,19.400000,0 -99.065000,19.405000,0 -99.070000,19.405000,0 -99.070000,19.400000,0</coordinates></LinearRing></outerBoundaryIs></Polygon>
+    </Placemark>
+  </Document>
+</kml>
+
