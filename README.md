@@ -28,6 +28,7 @@ disponibles:
   píxeles por código.
 * `combinar_bandas()` para crear imágenes de color en reflectancia, listas para
   QGIS, con una versión opcional de 8 bits para documentos.
+* `citar_datos()` para citar las imágenes, los índices y el paquete.
 
 El resto de las funciones de diagnóstico, exportación y series multitemporales
 se irán incorporando de forma gradual.

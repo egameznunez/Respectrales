@@ -1,5 +1,6 @@
 # Respectrales 0.0.0.9000
 
+* Nueva función `citar_datos()` con las citas de las imágenes, la atribución para mapas, la línea de crédito, las referencias de los índices y la cita del paquete.
 * Nueva función `combinar_bandas()` para crear imágenes de color (color verdadero, infrarrojo, urbano, vegetación y ciudad, incendios o tres bandas propias) en reflectancia, con estilo `.qml` para QGIS y una versión opcional de 8 bits. El contraste usa los percentiles 2 y 98 exactos dentro del polígono, sin cargar la imagen en memoria.
 * `leer_escenas()` guarda en `meta$sufijo` el final del nombre de la carpeta de resultados.
 * Nuevas funciones `indices()` y `calcular_indices()` para consultar el catálogo de trece índices espectrales (vegetación, agua y manglares) y calcularlos por bloques con máscara de calidad por sensor, ráster `estado` con el motivo exacto de exclusión por píxel, capa `REFL_NEGATIVA`, tabla `conteo` y resumen `print()`.
