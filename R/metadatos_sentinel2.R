@@ -291,3 +291,157 @@ inspeccionar_zip_s2 <- function(ruta_zip, indice = NULL, total = NULL) {
 
   candidatos
 }
+
+#' Catálogo de identificadores `band_id` en `MTD_MSIL2A.xml` por código de banda
+#'
+#' @return Vector de texto nombrado con los `band_id` (`"0"` a `"12"`).
+#' @noRd
+catalogo_band_id_s2 <- function() {
+  c(
+    B01 = "0", B02 = "1", B03 = "2", B04 = "3", B05 = "4",
+    B06 = "5", B07 = "6", B08 = "7", B8A = "8", B09 = "9",
+    B10 = "10", B11 = "11", B12 = "12"
+  )
+}
+
+#' Leer los desplazamientos `BOA_ADD_OFFSET` por `band_id` de `MTD_MSIL2A.xml`
+#'
+#' @param xml Cadena de texto con el contenido completo del archivo XML.
+#' @return Vector numérico nombrado por `band_id` (`"0"`..`"12"`), o `numeric(0)`
+#'   si el XML no contiene etiquetas `BOA_ADD_OFFSET`.
+#' @noRd
+leer_offsets_s2 <- function(xml) {
+  e <- xml_elementos(xml, "BOA_ADD_OFFSET")
+  if (!length(e)) {
+    return(numeric(0))
+  }
+
+  p <- "(?:band_id|bandId)[[:space:]]*=[[:space:]]*['\"]([0-9]+)['\"]"
+  ids <- vapply(e, function(z) {
+    apertura <- sub(">.*$", ">", z)
+    if (!grepl(p, apertura, perl = TRUE)) {
+      detener(
+        "El archivo MTD_MSIL2A.xml tiene un BOA_ADD_OFFSET sin atributo band_id.",
+        "Usa el archivo MTD_MSIL2A.xml original del producto, sin editar."
+      )
+    }
+    as.integer(sub(paste0(".*", p, ".*"), "\\1", apertura, perl = TRUE))
+  }, integer(1))
+
+  valores <- suppressWarnings(as.numeric(vapply(e, xml_texto, character(1))))
+  if (anyNA(ids) || anyDuplicated(ids) || any(!(ids %in% 0:12)) || any(!is.finite(valores))) {
+    detener(
+      "El archivo MTD_MSIL2A.xml tiene valores de BOA_ADD_OFFSET inv\u00e1lidos o repetidos.",
+      "Usa el archivo MTD_MSIL2A.xml original del producto, sin editar."
+    )
+  }
+
+  stats::setNames(valores, as.character(ids))
+}
+
+#' Extraer la longitud de onda central (nm) de una banda en `MTD_MSIL2A.xml`
+#'
+#' @param xml Cadena de texto con el XML completo.
+#' @param banda Nombre físico de la banda en el XML (`"B4"`, `"B8A"`, `"B11"`).
+#' @return Valor numérico en nanómetros o `NA_real_` si no está presente.
+#' @noRd
+longitud_central_s2 <- function(xml, banda) {
+  p <- paste0(
+    "(?s)<(?:[[:alnum:]_.-]+:)?Spectral_Information[^>]*physicalBand[[:space:]]*=[[:space:]]*['\"]",
+    banda,
+    "['\"][^>]*>.*?</(?:[[:alnum:]_.-]+:)?Spectral_Information>"
+  )
+  m <- regexpr(p, xml, perl = TRUE)
+  if (m[1L] < 0L) {
+    return(NA_real_)
+  }
+  b <- regmatches(xml, m)
+  if (!length(b) || !nzchar(b[1L])) {
+    return(NA_real_)
+  }
+  patron_c <- "(?s).*<(?:[[:alnum:]_.-]+:)?CENTRAL[^>]*>\\s*([0-9.]+)\\s*</(?:[[:alnum:]_.-]+:)?CENTRAL>.*"
+  if (!grepl(patron_c, b[1L], perl = TRUE)) {
+    return(NA_real_)
+  }
+  suppressWarnings(as.numeric(sub(patron_c, "\\1", b[1L], perl = TRUE)))
+}
+
+#' Leer y exigir los parámetros radiométricos y espectrales de `MTD_MSIL2A.xml`
+#'
+#' @param xml Cadena de texto con el XML completo.
+#' @param nombre_visible Nombre amigable de la escena para los mensajes.
+#' @return Lista con `nivel`, `linea_base`, `pb_num`, `q`, `offsets`,
+#'   `informar_sin_offset`, `q_aot` y `longitudes`.
+#' @noRd
+leer_radiometria_xml_s2 <- function(xml, nombre_visible) {
+  nivel_raw <- xml_valor(xml, "PROCESSING_LEVEL")
+  if (is.na(nivel_raw) || !grepl("2A", nivel_raw, ignore.case = TRUE)) {
+    detener(
+      paste0("Los metadatos de ", nombre_visible, " no corresponden a un producto Sentinel-2 Level-2A."),
+      "Descarga el producto Sentinel-2 Level-2A (con correcci\u00f3n atmosf\u00e9rica)."
+    )
+  }
+
+  linea_base <- xml_valor(xml, "PROCESSING_BASELINE")
+  pb_num <- suppressWarnings(as.numeric(linea_base))
+
+  q_txt <- xml_valor(xml, "BOA_QUANTIFICATION_VALUE")
+  if (is.na(q_txt)) {
+    q_txt <- xml_valor(xml, "L2A_BOA_QUANTIFICATION_VALUE")
+  }
+  if (is.na(q_txt) && isTRUE(pb_num < 4)) {
+    q_txt <- xml_valor(xml, "QUANTIFICATION_VALUE")
+  }
+  q <- suppressWarnings(as.numeric(q_txt))
+  if (!is.finite(q) || !(q > 0)) {
+    detener(
+      paste0("El archivo MTD_MSIL2A.xml de ", nombre_visible, " no incluye un BOA_QUANTIFICATION_VALUE v\u00e1lido."),
+      "Usa el archivo MTD_MSIL2A.xml original del producto, sin editar."
+    )
+  }
+
+  offsets <- leer_offsets_s2(xml)
+  informar_sin_offset <- FALSE
+  if (!length(offsets)) {
+    if (!isTRUE(pb_num < 4)) {
+      detener(
+        paste0(
+          "El archivo MTD_MSIL2A.xml de ", nombre_visible,
+          " no incluye BOA_ADD_OFFSET (obligatorio desde la l\u00ednea base 04.00)."
+        ),
+        "Usa el archivo MTD_MSIL2A.xml original o vuelve a descargar el producto Sentinel-2 L2A."
+      )
+    }
+    offsets <- stats::setNames(rep(0, 13L), as.character(0:12))
+    informar_sin_offset <- TRUE
+  }
+
+  q_aot_txt <- xml_valor(xml, "AOT_QUANTIFICATION_VALUE")
+  if (is.na(q_aot_txt)) {
+    q_aot_txt <- xml_valor(xml, "L2A_AOT_QUANTIFICATION_VALUE")
+  }
+  q_aot <- suppressWarnings(as.numeric(q_aot_txt))
+  if (!is.finite(q_aot) || !(q_aot > 0)) {
+    q_aot <- NA_real_
+  }
+
+  longitudes <- c(
+    rojo  = longitud_central_s2(xml, "B4"),
+    nir   = longitud_central_s2(xml, "B8A"),
+    swir1 = longitud_central_s2(xml, "B11")
+  )
+  if (anyNA(longitudes) || any(!is.finite(longitudes))) {
+    longitudes <- c(rojo = 665, nir = 865, swir1 = 1610)
+  }
+
+  list(
+    nivel               = "L2A",
+    linea_base          = linea_base,
+    pb_num              = pb_num,
+    q                   = q,
+    offsets             = offsets,
+    informar_sin_offset = informar_sin_offset,
+    q_aot               = q_aot,
+    longitudes          = longitudes
+  )
+}

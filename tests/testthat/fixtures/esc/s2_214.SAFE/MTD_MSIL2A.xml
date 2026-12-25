@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<n1:Level-2A_User_Product>
+  <n1:General_Info>
+    <Product_Info>
+      <PRODUCT_START_TIME>2020-03-15T17:19:01.024Z</PRODUCT_START_TIME>
+      <PRODUCT_URI>S2A_MSIL2A_20200315T171901_N0214_R012_T14QMG_20200315T215412.SAFE</PRODUCT_URI>
+      <PROCESSING_LEVEL>Level-2A</PROCESSING_LEVEL>
+      <PROCESSING_BASELINE>02.14</PROCESSING_BASELINE>
+      <Datatake>
+        <SPACECRAFT_NAME>Sentinel-2A</SPACECRAFT_NAME>
+      </Datatake>
+    </Product_Info>
+    <Product_Image_Characteristics>
+      <QUANTIFICATION_VALUES_LIST>
+        <BOA_QUANTIFICATION_VALUE unit="none">10000</BOA_QUANTIFICATION_VALUE>
+        <AOT_QUANTIFICATION_VALUE unit="none">1000.0</AOT_QUANTIFICATION_VALUE>
+      </QUANTIFICATION_VALUES_LIST>
+    </Product_Image_Characteristics>
+  </n1:General_Info>
+</n1:Level-2A_User_Product>

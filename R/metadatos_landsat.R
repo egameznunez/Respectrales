@@ -443,10 +443,14 @@ raw_a_lineas <- function(datos) {
 #'
 #' @param ruta_tar Ruta completa al archivo `.tar`, `.tar.gz` o `.tgz`.
 #' @param es_gz Lógico; `TRUE` para `.tar.gz` o `.tgz`.
-#' @return Lista de vectores de líneas (uno por cada `*_MTL.txt` normal), o
-#'   `NULL` si el archivo está dañado o incompleto.
+#' @param incluir_archivos Lógico; si es `TRUE`, devuelve una lista con `mtls`
+#'   (cada uno con `ruta_interna` y `lineas`) y `archivos` (vector de rutas
+#'   internas normales sin prefijo `./`) obtenida en esa misma pasada.
+#' @return Lista de vectores de líneas (cuando `incluir_archivos = FALSE`),
+#'   lista con `mtls` y `archivos` (cuando `incluir_archivos = TRUE`), o `NULL`
+#'   si el archivo está dañado o incompleto.
 #' @noRd
-leer_mtls_desde_tar <- function(ruta_tar, es_gz) {
+leer_mtls_desde_tar <- function(ruta_tar, es_gz, incluir_archivos = FALSE) {
   tam_trozo <- 16777216L
 
   tryCatch({
@@ -458,6 +462,8 @@ leer_mtls_desde_tar <- function(ruta_tar, es_gz) {
     on.exit(try(close(con), silent = TRUE), add = TRUE)
 
     mtls <- list()
+    mtls_info <- list()
+    archivos_internos <- character(0)
     pax_prox <- list()
     pax_global <- list()
     gnu_nombre_prox <- NULL
@@ -536,6 +542,9 @@ leer_mtls_desde_tar <- function(ruta_tar, es_gz) {
       relleno <- tam_bloques - tamano
       es_normal <- tipo %in% c("0", "")
       nombre_limpio <- sub("^[.]/+", "", nombre)
+      if (isTRUE(incluir_archivos) && es_normal && nzchar(nombre_limpio)) {
+        archivos_internos <- c(archivos_internos, nombre_limpio)
+      }
 
       if (tipo %in% c("x", "g") && tamano > 0 && tamano <= 1048576) {
         datos <- leer_bytes_exactos_tar(con, tamano, tam_trozo)
@@ -561,7 +570,14 @@ leer_mtls_desde_tar <- function(ruta_tar, es_gz) {
         if (is.null(datos) || !saltar_bytes_tar(con, relleno, tam_trozo)) {
           return(NULL)
         }
-        mtls[[length(mtls) + 1L]] <- raw_a_lineas(datos)
+        lineas_mtl <- raw_a_lineas(datos)
+        mtls[[length(mtls) + 1L]] <- lineas_mtl
+        if (isTRUE(incluir_archivos)) {
+          mtls_info[[length(mtls_info) + 1L]] <- list(
+            ruta_interna = nombre_limpio,
+            lineas       = lineas_mtl
+          )
+        }
       } else {
         if (tam_bloques > 0 && !saltar_bytes_tar(con, tam_bloques, tam_trozo)) {
           return(NULL)
@@ -569,8 +585,48 @@ leer_mtls_desde_tar <- function(ruta_tar, es_gz) {
       }
     }
 
-    mtls
+    if (isTRUE(incluir_archivos)) {
+      list(mtls = mtls_info, archivos = archivos_internos)
+    } else {
+      mtls
+    }
   }, error = function(e) NULL)
+}
+
+#' Obtener el mapa de números de banda Landsat por nombre espectral y grupo
+#'
+#' @param grupo `"OLI"`, `"TM"` o `"ETM"`.
+#' @return Vector entero nombrado (`azul`, `verde`, `rojo`, `nir`, `swir1`, `swir2`).
+#' @noRd
+mapa_bandas_landsat <- function(grupo) {
+  if (identical(grupo, "OLI")) {
+    c(azul = 2L, verde = 3L, rojo = 4L, nir = 5L, swir1 = 6L, swir2 = 7L)
+  } else if (grupo %in% c("TM", "ETM")) {
+    c(azul = 1L, verde = 2L, rojo = 3L, nir = 4L, swir1 = 5L, swir2 = 7L)
+  } else {
+    detener(
+      paste0("El grupo de sensor Landsat \"", grupo, "\" no es compatible."),
+      "Usa escenas Landsat 4, 5, 7, 8 o 9 Collection 2 Level-2."
+    )
+  }
+}
+
+#' Obtener las longitudes de onda centrales (nm) de Landsat para el cálculo de FAI
+#'
+#' @param grupo `"OLI"`, `"TM"` o `"ETM"`.
+#' @return Vector numérico nombrado (`rojo`, `nir`, `swir1`).
+#' @noRd
+longitudes_landsat <- function(grupo) {
+  switch(
+    grupo,
+    TM  = c(rojo = 660, nir = 830, swir1 = 1650),
+    ETM = c(rojo = 660, nir = 835, swir1 = 1650),
+    OLI = c(rojo = 655, nir = 865, swir1 = 1609),
+    detener(
+      paste0("El grupo de sensor Landsat \"", grupo, "\" no es compatible."),
+      "Usa escenas Landsat 4, 5, 7, 8 o 9 Collection 2 Level-2."
+    )
+  )
 }
 
 #' Inspeccionar un archivo `.tar`, `.tar.gz` o `.tgz` buscando escenas Landsat

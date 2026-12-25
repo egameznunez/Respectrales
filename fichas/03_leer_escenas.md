@@ -28,14 +28,18 @@ Se logra así con `terra`, en este orden, sobre cada banda original:
 
 ```r
 r <- terra::rast(ruta)                       # dentro de .tar o .zip: /vsitar/{...}/ y /vsizip/{...}/
-terra::NAflag(r) <- 0                        # DN 0: sin dato
+terra::NAflag(r) <- suma                     # DN 0 ya escalado (0 * escala + suma): sin dato
 terra::scoff(r) <- cbind(escala, suma)       # reflectancia
 terra::window(r) <- extension_del_recorte    # solo si hay polígono
 ```
 
-`NAflag` y `scoff` son para la reflectancia. QA_PIXEL, QA_RADSAT, SR_QA_AEROSOL y SCL solo llevan `window()`: sus ceros son valores reales. El AOT usa 0 como sin dato; la opacidad, −9999.
+En `terra`, el `NAflag` asignado desde R se compara **después** de aplicar `scoff()` (`DN * escala + suma`), mientras que el NoData del encabezado GDAL se aplica antes. Por eso `NAflag(r)` recibe el valor sin dato ya escalado:
+- Reflectancia (DN 0 sin dato): `terra::NAflag(r) <- suma`, con el mismo valor de `suma` que recibe `scoff()`. Así DN 0 da siempre `NA` (tenga o no `NoData = 0` el encabezado del archivo, como en los `.jp2` de Sentinel-2) y los píxeles válidos cuya reflectancia es `0` (por ejemplo, DN 1000 en Sentinel-2 con desplazamiento −1000) conservan `0` en lugar de volverse `NA`.
+- Opacidad atmosférica de TM y ETM+ (−9999 sin dato, escala `0.001`, suma `0`): `terra::NAflag(r) <- -9999 * 0.001`.
+- AOT de Sentinel-2 (0 sin dato, suma `0`): `terra::NAflag(r) <- 0`.
+- QA_PIXEL, QA_RADSAT, SR_QA_AEROSOL y SCL: sin `NAflag` ni `scoff`; solo llevan `window()`, porque sus ceros son valores reales.
 
-Ya se probó con imágenes reales de Landsat 5 y Sentinel-2: da lo mismo que hacer la cuenta a mano. Si en alguna versión de `terra` no coincide, detente y avisa; no lo cambies por otra solución.
+Si en alguna versión futura de `terra` cambia este orden y no coincide con la cuenta a mano, detente y avisa; no lo cambies por otra solución.
 
 ## Qué devuelve
 
