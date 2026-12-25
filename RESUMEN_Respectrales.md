@@ -1,6 +1,6 @@
 # Respectrales: resumen para cualquier IA
 
-Actualizado: 25 de diciembre de 2026. Estado: diseño cerrado, código en desarrollo: esqueleto, `buscar_escenas()`, `leer_poligono()` y `leer_escenas()` listos; siguen `indices()` y `calcular_indices()`.
+Actualizado: 25 de diciembre de 2026. Estado: diseño cerrado, código en desarrollo: esqueleto, `buscar_escenas()`, `leer_poligono()`, `leer_escenas()`, `indices()` y `calcular_indices()` listos; sigue `combinar_bandas()`.
 Las decisiones de este archivo ya están tomadas por Emmanuel. No las cambies ni las vuelvas a discutir; si algo se contradice o falta, pregunta.
 
 ## Qué es
@@ -22,7 +22,8 @@ leer_escenas(escenas, poligono = NULL, guardar = FALSE, carpeta_salida = NULL)
 leer_poligono(archivo, campo_id = NULL)
 indices(familia = "todas")
 calcular_indices(escenas, indices = "todos", nir = "B08", excluir_aerosol = FALSE,
-                 excluir_sin_clasificar = FALSE, conservar_sombras = FALSE)
+                 excluir_sin_clasificar = FALSE, conservar_sombras = FALSE,
+                 carpeta_temporal = NULL)
 combinar_bandas(escenas, combinacion = "todas", ocho_bits = FALSE, guardar = TRUE,
                 carpeta_salida = NULL, sobrescribir = FALSE)
 diagnostico(indices, buffer_interno = 0, min_pixeles_validos = 30, min_porcentaje_valido = 50)
@@ -40,9 +41,10 @@ procesar_interactivo()
 - `leer_escenas()`: una o varias, desde la tabla de `buscar_escenas()` o una ruta. Abre las bandas en reflectancia sin cargarlas en memoria y devuelve una lista de clase `escenas`; detalles en `fichas/03_leer_escenas.md`. Con `guardar = TRUE` escribe la reflectancia sin máscara de nubes y la capa de calidad aparte.
 - `leer_poligono()`: .shp, .kml, .kmz o .gpkg. `campo_id` separa varias zonas; vacío las une. Devuelve el polígono en su propio sistema de coordenadas, con la columna `id_unidad`; `leer_escenas()` lo reproyecta a cada escena.
 - `indices` acepta `"todos"`, una familia (`"agua"`, `"vegetacion"`, `"manglares"`), un nombre (`"NDMI"`) o una lista. `"agua"` incluye NDVI. `"todos"` calcula agua y vegetación, **no manglares**: esos se piden por familia o por nombre (`"MMRI"`, `"MVI"`).
-- `calcular_indices()`: devuelve una lista de clase `indices_calculados` con los índices, un ráster de estado que explica cada píxel excluido y el conteo. Los resultados son temporales hasta usar `resultados()`; detalles en `fichas/04_calcular_indices.md`.
+- `calcular_indices()`: devuelve una lista de clase `indices_calculados` con los índices, un ráster de estado que explica cada píxel excluido y el conteo. Los resultados son temporales hasta usar `resultados()`; detalles en `fichas/04_calcular_indices.md`. `carpeta_temporal` pone los temporales en el disco, en una carpeta `t_XXXX` que se borra al cerrar R con `q()`.
+- `combinar_bandas()`: guarda un GeoTIFF de reflectancia por composición, con su `.qml`; con `ocho_bits = TRUE`, además uno de 8 bits. Detalles en `fichas/05_combinar_bandas.md`.
 - `resultados()`: guarda .tif, .qml, .aux.xml, capa de reflectancia negativa, capa de aerosol, CSV con el diagnóstico y CITA.txt.
-- `procesar_escenas()`: hace todo y siempre guarda. `lotes = TRUE` procesa todas; también acepta número, fecha o nombre de la escena. Con `lotes = FALSE` y varias escenas, muestra la lista y pide elegir. Si una falla, sigue con las demás. Omite las ya terminadas.
+- `procesar_escenas()`: hace todo y siempre guarda. Usa su carpeta de salida como `carpeta_temporal`, sin que el usuario lo pida. `lotes = TRUE` procesa todas; también acepta número, fecha o nombre de la escena. Con `lotes = FALSE` y varias escenas, muestra la lista y pide elegir. Si una falla, sigue con las demás. Omite las ya terminadas.
 - `procesar_multitemp()`: solo Landsat, varios años, con armonización y un CSV de todas las fechas. `meses` acepta números o nombres en español.
 - `procesar_interactivo()`: ventanas para elegir carpeta, polígono, índices y salida. Al final muestra el comando equivalente.
 
