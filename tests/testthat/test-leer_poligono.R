@@ -294,3 +294,69 @@ test_that("lee shapefile antiguo sin .cpg con acentos en Latin-1 en atributos y 
   expect_true(all(validUTF8(ids_reg)))
   expect_setequal(ids_reg, c("P\u00c1NUCO", "M\u00c9XICO"))
 })
+
+test_that("vacios en columnas numericas con decimales (NaN) se nombran unidad_N", {
+  v <- suppressMessages(leer_poligono(ruta_pol("decimales.gpkg"), campo_id = "valor"))
+  expect_equal(nrow(v), 3)
+  expect_identical(names(v), "id_unidad")
+  ids <- as.data.frame(v)$id_unidad
+  expect_false("NaN" %in% ids)
+  expect_setequal(ids, c("1.5", "unidad_2", "2.5"))
+})
+
+test_that("lee KML guardado en Latin-1 (ISO-8859-1) con acentos correctos", {
+  v <- suppressMessages(leer_poligono(ruta_pol("latin1.kml"), campo_id = "name"))
+  expect_equal(nrow(v), 2)
+  ids <- as.data.frame(v)$id_unidad
+  expect_true(all(validUTF8(ids)))
+  expect_setequal(ids, c("P\u00e1nuco", "San Jos\u00e9"))
+})
+
+test_that("KML demasiado grande (300 mil vertices) falla con mensaje claro y sin aviso PCRE", {
+  kml_grande <- tempfile(fileext = ".kml")
+  on.exit(unlink(kml_grande), add = TRUE)
+
+  n <- 300000L
+  ang <- seq(0, 2 * pi, length.out = n)
+  coords <- paste(
+    sprintf("%.6f,%.6f,0", -99.1 + 0.01 * cos(ang), 19.4 + 0.01 * sin(ang)),
+    collapse = " "
+  )
+  writeLines(paste0(
+    '<?xml version="1.0" encoding="UTF-8"?>\n',
+    '<kml xmlns="http://www.opengis.net/kml/2.2"><Document><Placemark>',
+    "<name>Grande</name><Polygon><outerBoundaryIs><LinearRing><coordinates>",
+    coords,
+    "</coordinates></LinearRing></outerBoundaryIs></Polygon></Placemark></Document></kml>\n"
+  ), kml_grande, useBytes = TRUE)
+
+  expect_no_warning(
+    expect_error(
+      leer_poligono(kml_grande),
+      regexp = "demasiado grande.*GeoPackage"
+    )
+  )
+})
+
+test_that("shapefile cortado (.shp incompleto) falla diciendo que esta danado o incompleto", {
+  expect_no_warning(
+    expect_error(
+      leer_poligono(ruta_pol("cortado.shp")),
+      regexp = "da\u00f1ado o incompleto"
+    )
+  )
+})
+
+test_that("nombres de KML convierten entidades XML y conservan literales dentro de CDATA", {
+  v <- suppressMessages(leer_poligono(ruta_pol("entidades.kml"), campo_id = "name"))
+  expect_equal(nrow(v), 3)
+  ids <- as.data.frame(v)$id_unidad
+  expect_setequal(
+    ids,
+    c(
+      "Uno & dos",
+      "<A> \"B\" 'C' &lt;",
+      "Dentro &amp; &lt;CDATA&gt;"
+    )
+  )
+})

@@ -108,9 +108,11 @@ leer_poligono <- function(archivo, campo_id = NULL) {
       )
     }
 
-    valores <- asegurar_utf8(as.character(as.data.frame(v)[[campo_id]]))
+    valores_orig <- as.data.frame(v)[[campo_id]]
+    es_na_orig <- is.na(valores_orig)
+    valores <- asegurar_utf8(as.character(valores_orig))
     ids_u <- trimws(valores)
-    vacios <- is.na(ids_u) | !nzchar(ids_u)
+    vacios <- es_na_orig | is.na(ids_u) | !nzchar(ids_u)
     if (any(vacios)) {
       ids_u[vacios] <- paste0("unidad_", which(vacios))
     }
@@ -249,6 +251,14 @@ kml_a_matriz <- function(texto, devolver_nombres = FALSE) {
     regmatches(x, gregexpr(patron, x, perl = TRUE))[[1L]]
   }
 
+  desescapar_xml <- function(x) {
+    x <- gsub("&lt;", "<", x, fixed = TRUE)
+    x <- gsub("&gt;", ">", x, fixed = TRUE)
+    x <- gsub("&quot;", "\"", x, fixed = TRUE)
+    x <- gsub("&apos;", "'", x, fixed = TRUE)
+    gsub("&amp;", "&", x, fixed = TRUE)
+  }
+
   extraer_nombre <- function(pm) {
     patron <- "(?s)<(\\w+:)?name\\b[^>]*>(.*?)</(\\w+:)?name>"
     m <- regexpr(patron, pm, perl = TRUE)
@@ -263,6 +273,8 @@ kml_a_matriz <- function(texto, devolver_nombres = FALSE) {
       nm <- sub("^<!\\[CDATA\\[", "", nm)
       nm <- sub("\\]\\]>$", "", nm)
       nm <- trimws(nm)
+    } else {
+      nm <- trimws(desescapar_xml(nm))
     }
     if (!nzchar(nm)) NA_character_ else nm
   }
@@ -412,7 +424,7 @@ leer_texto_kml <- function(ruta, tipo) {
 
   lineas <- tryCatch(
     unlist(lapply(archivos_kml, function(f) {
-      readLines(f, warn = FALSE, encoding = "UTF-8")
+      asegurar_utf8(readLines(f, warn = FALSE, encoding = "UTF-8"))
     })),
     error = function(e) {
       detener(
@@ -448,7 +460,17 @@ leer_poligono_kml <- function(ruta, tipo) {
     )
   }
 
-  res_kml <- kml_a_matriz(texto, devolver_nombres = TRUE)
+  res_kml <- withCallingHandlers(
+    kml_a_matriz(texto, devolver_nombres = TRUE),
+    warning = function(w) {
+      if (grepl("match limit|recursion limit|PCRE", conditionMessage(w), ignore.case = TRUE)) {
+        detener(
+          paste0("El archivo ", toupper(tipo), " es demasiado grande para leerlo: ", basename(ruta)),
+          "\u00c1brelo en QGIS y gu\u00e1rdalo como GeoPackage (.gpkg)."
+        )
+      }
+    }
+  )
   m <- res_kml$matriz
 
   hallado <- if (grepl("<(\\w+:)?LineString\\b", texto, perl = TRUE)) {
@@ -546,13 +568,39 @@ leer_poligono_gpkg <- function(ruta) {
 #' @return Lista con `vect` (`SpatVector`) y `hallado`.
 #' @noRd
 leer_poligono_shp <- function(ruta) {
+  error_danado <- function() {
+    detener(
+      paste0("El archivo shapefile est\u00e1 da\u00f1ado o incompleto: ", basename(ruta)),
+      "Vuelve a copiar todos los archivos del shapefile (.shp, .shx, .dbf y .prj) o exp\u00f3rtalo de nuevo desde QGIS."
+    )
+  }
+
+  tam_real <- file.info(ruta)$size
+  if (is.na(tam_real) || tam_real < 100) {
+    error_danado()
+  }
+  encabezado <- tryCatch(readBin(ruta, "raw", n = 100L), error = function(e) raw(0))
+  if (length(encabezado) < 100L) {
+    error_danado()
+  }
+  codigo_shp <- readBin(encabezado[1:4], "integer", n = 1L, size = 4L, endian = "big")
+  tam_esperado <- readBin(encabezado[25:28], "integer", n = 1L, size = 4L, endian = "big") * 2
+  if (is.na(codigo_shp) || codigo_shp != 9994L ||
+      (!is.na(tam_esperado) && tam_esperado >= 100 && tam_real < tam_esperado)) {
+    error_danado()
+  }
+
   v_raw <- tryCatch(
-    terra::vect(ruta),
+    withCallingHandlers(
+      terra::vect(ruta),
+      warning = function(w) {
+        if (grepl("GDAL error|corrupt|fread|unreadable|truncat", conditionMessage(w), ignore.case = TRUE)) {
+          error_danado()
+        }
+      }
+    ),
     error = function(e) {
-      detener(
-        paste0("El archivo shapefile est\u00e1 da\u00f1ado y no se puede leer: ", basename(ruta)),
-        "Vuelve a exportarlo desde QGIS o gu\u00e1rdalo como GeoPackage (.gpkg)."
-      )
+      error_danado()
     }
   )
 
