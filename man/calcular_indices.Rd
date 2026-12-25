@@ -10,7 +10,8 @@ calcular_indices(
   nir = "B08",
   excluir_aerosol = FALSE,
   excluir_sin_clasificar = FALSE,
-  conservar_sombras = FALSE
+  conservar_sombras = FALSE,
+  carpeta_temporal = NULL
 )
 }
 \arguments{
@@ -44,6 +45,14 @@ emite una advertencia y calcula sin ese filtro.}
 \item{conservar_sombras}{Valor lógico. Por defecto es \code{FALSE}. Con \code{TRUE}
 conserva la clase \code{2} (\emph{áreas oscuras / sombras topográficas}) de \code{SCL} en
 Sentinel-2. La clase \code{3} (\emph{sombra de nube}) se excluye siempre.}
+
+\item{carpeta_temporal}{Ruta opcional a una carpeta donde guardar los
+archivos GeoTIFF temporales del cálculo. Por defecto es \code{NULL} (usa la
+carpeta temporal de R). Si se indica una ruta, se crea si no existe y
+dentro de ella se genera una subcarpeta corta \code{t_XXXX} para todos los
+archivos temporales (incluida la máscara del polígono), la cual se borra
+automáticamente al cerrar R sin modificar ningún otro archivo de esa
+carpeta.}
 }
 \value{
 Una lista de clase \code{"indices_calculados"} (siempre lista, nombrada
@@ -131,10 +140,16 @@ El ráster del índice tiene valor numérico únicamente donde \code{estado} es 
 
 \strong{Resultados temporales (no usar \code{saveRDS()}).} Los mapas generados por
 \code{calcular_indices()} se escriben en archivos GeoTIFF temporales para cuidar
-la memoria RAM y \strong{se pierden automáticamente al cerrar R}. No guardes el
-objeto devuelto con \code{saveRDS()}: en otra sesión de R los enlaces a los
-archivos temporales dejan de existir y habrá que volver a llamar a
-\code{\link[=leer_escenas]{leer_escenas()}} y \code{calcular_indices()}.
+la memoria RAM y \strong{se pierden automáticamente al cerrar R}. Con
+\code{carpeta_temporal = NULL} (por defecto) se usa la carpeta temporal de la
+sesión de R; si trabajas con escenas grandes (por ejemplo Sentinel-2 sin
+recortar) y tu disco principal tiene poco espacio, puedes indicar otra
+ubicación en \code{carpeta_temporal} (por ejemplo un disco externo), donde se
+creará una subcarpeta corta \code{t_XXXX} que también se borra sola al cerrar R
+sin tocar ningún otro archivo tuyo. No guardes el objeto devuelto con
+\code{saveRDS()}: en otra sesión de R los enlaces a los archivos temporales dejan
+de existir y habrá que volver a llamar a \code{\link[=leer_escenas]{leer_escenas()}} y
+\code{calcular_indices()}.
 }
 \examples{
 \dontrun{

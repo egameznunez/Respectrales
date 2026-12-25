@@ -55,10 +55,16 @@
 #'
 #' **Resultados temporales (no usar `saveRDS()`).** Los mapas generados por
 #' `calcular_indices()` se escriben en archivos GeoTIFF temporales para cuidar
-#' la memoria RAM y **se pierden automáticamente al cerrar R**. No guardes el
-#' objeto devuelto con `saveRDS()`: en otra sesión de R los enlaces a los
-#' archivos temporales dejan de existir y habrá que volver a llamar a
-#' [leer_escenas()] y `calcular_indices()`.
+#' la memoria RAM y **se pierden automáticamente al cerrar R**. Con
+#' `carpeta_temporal = NULL` (por defecto) se usa la carpeta temporal de la
+#' sesión de R; si trabajas con escenas grandes (por ejemplo Sentinel-2 sin
+#' recortar) y tu disco principal tiene poco espacio, puedes indicar otra
+#' ubicación en `carpeta_temporal` (por ejemplo un disco externo), donde se
+#' creará una subcarpeta corta `t_XXXX` que también se borra sola al cerrar R
+#' sin tocar ningún otro archivo tuyo. No guardes el objeto devuelto con
+#' `saveRDS()`: en otra sesión de R los enlaces a los archivos temporales dejan
+#' de existir y habrá que volver a llamar a [leer_escenas()] y
+#' `calcular_indices()`.
 #'
 #' @param escenas Resultado de [leer_escenas()]: el objeto completo (`todas`),
 #'   un subconjunto con corchetes simples (`todas[1:3]`) o una sola escena
@@ -85,6 +91,13 @@
 #' @param conservar_sombras Valor lógico. Por defecto es `FALSE`. Con `TRUE`
 #'   conserva la clase `2` (*áreas oscuras / sombras topográficas*) de `SCL` en
 #'   Sentinel-2. La clase `3` (*sombra de nube*) se excluye siempre.
+#' @param carpeta_temporal Ruta opcional a una carpeta donde guardar los
+#'   archivos GeoTIFF temporales del cálculo. Por defecto es `NULL` (usa la
+#'   carpeta temporal de R). Si se indica una ruta, se crea si no existe y
+#'   dentro de ella se genera una subcarpeta corta `t_XXXX` para todos los
+#'   archivos temporales (incluida la máscara del polígono), la cual se borra
+#'   automáticamente al cerrar R sin modificar ningún otro archivo de esa
+#'   carpeta.
 #'
 #' @return Una lista de clase `"indices_calculados"` (siempre lista, nombrada
 #'   con el identificador `meta$escena` de cada escena), cuyos elementos son
@@ -135,7 +148,8 @@
 calcular_indices <- function(escenas, indices = "todos", nir = "B08",
                              excluir_aerosol = FALSE,
                              excluir_sin_clasificar = FALSE,
-                             conservar_sombras = FALSE) {
+                             conservar_sombras = FALSE,
+                             carpeta_temporal = NULL) {
   if (missing(escenas)) {
     detener_argumento_obligatorio(
       funcion   = "calcular_indices",
@@ -151,7 +165,158 @@ calcular_indices <- function(escenas, indices = "todos", nir = "B08",
     excluir_aerosol        = excluir_aerosol,
     excluir_sin_clasificar = excluir_sin_clasificar,
     conservar_sombras      = conservar_sombras,
-    max_filas_bloque       = 256L
+    carpeta_temporal       = carpeta_temporal,
+    max_filas_bloque       = 64L
+  )
+}
+
+# Registro en el espacio de nombres del paquete para mantener vivos los tokens
+# de reg.finalizer(..., onexit = TRUE) durante toda la sesion de R (evitando que
+# gc() borre t_XXXX mientras el usuario sigue trabajando) y ejecutar la limpieza
+# unicamente al cerrar R.
+.registro_carpetas_temporales <- new.env(parent = emptyenv())
+
+#' Generar cuatro dígitos hexadecimales sin alterar `.Random.seed`
+#'
+#' @param intento Entero de reintento.
+#' @return Cadena de 4 caracteres en `[0-9a-f]`.
+#' @noRd
+generar_hex4_temporal <- function(intento = 1L) {
+  crudo <- tolower(basename(tempfile(pattern = "", tmpdir = "")))
+  solo_hex <- gsub("[^0-9a-f]", "", crudo)
+  if (nchar(solo_hex) >= 4L) {
+    despl <- (as.integer(intento) - 1L) %% (nchar(solo_hex) - 3L)
+    ini <- despl + 1L
+    return(substr(solo_hex, ini, ini + 3L))
+  }
+  sprintf("%04x", as.integer((as.numeric(Sys.time()) * 1000 + intento) %% 65536))
+}
+
+#' Validar `carpeta_temporal`, crear la subcarpeta corta `t_XXXX` y registrar su borrado al salir de R
+#'
+#' Basado en `crear_temporal_corto()` de los scripts de referencia (sin usar
+#' `/dev/shm`). Verifica escritura real y registra un finalizador con
+#' `onexit = TRUE` que elimina exclusivamente `t_XXXX` al terminar la sesión de R.
+#'
+#' @param carpeta_temporal `NULL` o ruta de texto entregada por el usuario.
+#' @return Lista con `dir_trabajo` (ruta donde escribir temporales), `es_propia`
+#'   (`TRUE` si se creó `t_XXXX`), `dir_propia` (`NULL` o ruta de `t_XXXX`) y
+#'   `token` (entorno registrado en `.registro_carpetas_temporales` o `NULL`).
+#' @noRd
+preparar_carpeta_temporal_calculo <- function(carpeta_temporal) {
+  if (is.null(carpeta_temporal)) {
+    return(list(
+      dir_trabajo = gsub("\\\\", "/", tempdir()),
+      es_propia   = FALSE,
+      dir_propia  = NULL,
+      token       = NULL
+    ))
+  }
+
+  if (!is.character(carpeta_temporal) || length(carpeta_temporal) != 1L ||
+      is.na(carpeta_temporal) || !nzchar(trimws(carpeta_temporal))) {
+    detener(
+      "El argumento 'carpeta_temporal' debe ser NULL o la ruta de una sola carpeta.",
+      "Deja carpeta_temporal = NULL o indica una ruta de carpeta v\u00e1lida, por ejemplo \"D:/temporales\"."
+    )
+  }
+
+  ruta_cruda <- trimws(carpeta_temporal)
+  if (file.exists(ruta_cruda) && !dir.exists(ruta_cruda)) {
+    detener(
+      paste0(
+        "La ruta indicada en 'carpeta_temporal' es un archivo, no una carpeta: ",
+        ruta_cruda, "."
+      ),
+      "Indica la ruta de una carpeta donde se puedan guardar archivos temporales."
+    )
+  }
+
+  if (!dir.exists(ruta_cruda)) {
+    ok_crear <- tryCatch(
+      dir.create(ruta_cruda, recursive = TRUE, showWarnings = FALSE),
+      warning = function(w) FALSE,
+      error   = function(e) FALSE
+    )
+    if (!isTRUE(ok_crear) && !dir.exists(ruta_cruda)) {
+      detener(
+        paste0("No se pudo crear la carpeta indicada en 'carpeta_temporal': ", ruta_cruda, "."),
+        "Verifica que la unidad o carpeta padre exista y tengas permisos de escritura, o elige otra ruta."
+      )
+    }
+  }
+
+  base_norm <- normalizePath(ruta_cruda, winslash = "/", mustWork = TRUE)
+
+  dir_creada <- NULL
+  for (intento in seq_len(200L)) {
+    suf <- generar_hex4_temporal(intento)
+    cand <- file.path(base_norm, paste0("t_", suf), fsep = "/")
+    if (!file.exists(cand) && !dir.exists(cand)) {
+      ok_sub <- tryCatch(
+        dir.create(cand, recursive = FALSE, showWarnings = FALSE),
+        warning = function(w) FALSE,
+        error   = function(e) FALSE
+      )
+      if (isTRUE(ok_sub) && dir.exists(cand)) {
+        dir_creada <- normalizePath(cand, winslash = "/", mustWork = TRUE)
+        break
+      }
+    }
+  }
+
+  if (is.null(dir_creada)) {
+    detener(
+      paste0("No se pudo crear la subcarpeta temporal dentro de: ", base_norm, "."),
+      "Verifica que tengas permisos de escritura y espacio libre en el disco, o indica otra carpeta."
+    )
+  }
+
+  f_prueba <- file.path(dir_creada, ".prueba_escritura", fsep = "/")
+  ok_escr <- tryCatch({
+    con <- file(f_prueba, open = "wb")
+    writeBin(as.raw(1L), con)
+    close(con)
+    TRUE
+  }, warning = function(w) {
+    try(close(con), silent = TRUE)
+    FALSE
+  }, error = function(e) {
+    FALSE
+  })
+  unlink(f_prueba, force = TRUE)
+
+  if (!isTRUE(ok_escr)) {
+    unlink(dir_creada, recursive = TRUE, force = TRUE)
+    detener(
+      paste0("No se puede escribir en la carpeta temporal: ", base_norm, "."),
+      "Revisa los permisos de escritura y el espacio disponible, o elige otra ruta en 'carpeta_temporal'."
+    )
+  }
+
+  # Registrar el finalizador ANTES de crear cualquier SpatRaster en dir_creada:
+  # R ejecuta los finalizadores de salida en orden LIFO, por lo que al cerrar R
+  # primero se destruyen los punteros C++ de terra (liberando bloqueos en Windows)
+  # y despues se borra exclusivamente t_XXXX.
+  tok <- new.env(parent = emptyenv())
+  tok$dir <- dir_creada
+  .registro_carpetas_temporales[[dir_creada]] <- tok
+  reg.finalizer(
+    tok,
+    function(e) {
+      d <- e$dir
+      if (is.character(d) && length(d) == 1L && !is.na(d) && nzchar(d) && dir.exists(d)) {
+        unlink(d, recursive = TRUE, force = TRUE)
+      }
+    },
+    onexit = TRUE
+  )
+
+  list(
+    dir_trabajo = dir_creada,
+    es_propia   = TRUE,
+    dir_propia  = dir_creada,
+    token       = tok
   )
 }
 
@@ -278,6 +443,31 @@ print.indices_calculados <- function(x, ...) {
   }
 
   invisible(x)
+}
+
+#' Extraer un subconjunto de resultados conservando la clase `indices_calculados`
+#'
+#' Permite seleccionar una o varias escenas calculadas con corchetes simples
+#' (por ejemplo `res[1]`, `res[1:3]` o `res["escena"]`) manteniendo la clase
+#' `"indices_calculados"` y su impresión resumida.
+#'
+#' @param x Objeto de clase `"indices_calculados"` devuelto por
+#'   [calcular_indices()].
+#' @param i Índices enteros, lógicos o nombres de las escenas a extraer.
+#'
+#' @return Un objeto de clase `"indices_calculados"` con los elementos
+#'   seleccionados.
+#' @export
+`[.indices_calculados` <- function(x, i) {
+  if (missing(i)) {
+    return(x)
+  }
+  sub <- unclass(x)[i]
+  if (all(vapply(sub, inherits, logical(1), what = "indices_escena"))) {
+    structure(sub, class = "indices_calculados")
+  } else {
+    sub
+  }
 }
 
 #' Detectar si un `SpatRaster` o `SpatVector` proviene de otra sesión de R
@@ -461,11 +651,17 @@ validar_argumentos_calculo <- function(indices, nir, excluir_aerosol,
   }
 
   if (length(desconocidos) > 0L) {
+    desc_unicos <- unique(desconocidos)
     disp_txt <- paste(nombres_cat, collapse = ", ")
+    pref_desc <- if (length(desc_unicos) == 1L) {
+      "No existe el \u00edndice o familia: "
+    } else {
+      "No existen los \u00edndices o familias: "
+    }
     detener(
       paste0(
-        "No existe el \u00edndice o familia: ",
-        paste(paste0("\"", unique(desconocidos), "\""), collapse = ", "),
+        pref_desc,
+        paste(paste0("\"", desc_unicos, "\""), collapse = ", "),
         ". Disponibles: ", disp_txt,
         " (o los grupos \"todos\", \"vegetacion\", \"agua\", \"manglares\")."
       ),
@@ -516,16 +712,17 @@ validar_argumentos_calculo <- function(indices, nir, excluir_aerosol,
 #' Motor interno de `calcular_indices()` con tamaño de bloque configurable para pruebas
 #'
 #' @param max_filas_bloque Entero positivo con el máximo de filas por bloque
-#'   (256 en uso normal; configurable en pruebas unitarias).
+#'   (64 en uso normal; configurable en pruebas unitarias).
 #' @noRd
 ejecutar_calcular_indices <- function(escenas, indices = "todos", nir = "B08",
                                       excluir_aerosol = FALSE,
                                       excluir_sin_clasificar = FALSE,
                                       conservar_sombras = FALSE,
-                                      max_filas_bloque = 256L) {
+                                      carpeta_temporal = NULL,
+                                      max_filas_bloque = 64L) {
   max_filas_bloque <- as.integer(max_filas_bloque)
   if (length(max_filas_bloque) != 1L || is.na(max_filas_bloque) || max_filas_bloque < 1L) {
-    max_filas_bloque <- 256L
+    max_filas_bloque <- 64L
   }
 
   cat_lista <- catalogo_indices()
@@ -538,6 +735,8 @@ ejecutar_calcular_indices <- function(escenas, indices = "todos", nir = "B08",
     conservar_sombras      = conservar_sombras,
     cat                    = cat_lista
   )
+  cfg_tmp <- preparar_carpeta_temporal_calculo(carpeta_temporal)
+  args$carpeta_temporal <- cfg_tmp$dir_propia
 
   # Seguimiento global para limpiar temporales ya terminados si el usuario
   # interrumpe con Esc en medio de un lote o si fallan todas las escenas
@@ -550,9 +749,22 @@ ejecutar_calcular_indices <- function(escenas, indices = "todos", nir = "B08",
     if (!isTRUE(lote_io$exito_total)) {
       lote_io$salidas <- list()
       archivos_pend <- unique(lote_io$archivos[nzchar(lote_io$archivos)])
-      if (length(archivos_pend) > 0L) {
+      if (length(archivos_pend) > 0L || isTRUE(cfg_tmp$es_propia)) {
         gc(verbose = FALSE)
+      }
+      if (length(archivos_pend) > 0L) {
         unlink(archivos_pend, force = TRUE)
+      }
+      if (isTRUE(cfg_tmp$es_propia) && !is.null(cfg_tmp$dir_propia)) {
+        if (!is.null(cfg_tmp$token)) {
+          cfg_tmp$token$dir <- ""
+        }
+        if (exists(cfg_tmp$dir_propia, envir = .registro_carpetas_temporales, inherits = FALSE)) {
+          rm(list = cfg_tmp$dir_propia, envir = .registro_carpetas_temporales)
+        }
+        if (dir.exists(cfg_tmp$dir_propia)) {
+          unlink(cfg_tmp$dir_propia, recursive = TRUE, force = TRUE)
+        }
       }
     }
   }, add = TRUE)
@@ -568,10 +780,15 @@ ejecutar_calcular_indices <- function(escenas, indices = "todos", nir = "B08",
       if (isTRUE(args$conservar_sombras)) "conservar_sombras = TRUE"
     )
     if (length(cambiados_s2) > 0L) {
+      verbo_s2 <- if (length(cambiados_s2) == 1L) {
+        " solo aplica a Sentinel-2 y no tiene efecto."
+      } else {
+        " solo aplican a Sentinel-2 y no tienen efecto."
+      }
       informar(
         "Ninguna escena es Sentinel-2; ",
         paste(cambiados_s2, collapse = ", "),
-        " solo aplica a Sentinel-2 y no tiene efecto."
+        verbo_s2
       )
     }
   }
@@ -583,7 +800,13 @@ ejecutar_calcular_indices <- function(escenas, indices = "todos", nir = "B08",
   indices_para_landsat <- setdiff(args$seleccionados, solo_s2)
 
   if (hay_landsat) {
-    if (length(s2_por_grupo) > 0L) {
+    if (length(s2_por_grupo) == 1L) {
+      informar(
+        "En escenas Landsat se omite ",
+        s2_por_grupo,
+        " porque solo existe para Sentinel-2."
+      )
+    } else if (length(s2_por_grupo) > 1L) {
       informar(
         "En escenas Landsat se omiten ",
         paste(s2_por_grupo, collapse = " y "),
@@ -591,11 +814,17 @@ ejecutar_calcular_indices <- function(escenas, indices = "todos", nir = "B08",
       )
     }
     if (length(s2_por_nombre) > 0L && length(indices_para_landsat) > 0L) {
-      avisar(
-        "Los \u00edndices ",
-        paste(s2_por_nombre, collapse = " y "),
-        " solo se pueden calcular con Sentinel-2; se omiten en Landsat y se calcula lo dem\u00e1s."
-      )
+      if (length(s2_por_nombre) == 1L) {
+        avisar(
+          s2_por_nombre,
+          " solo est\u00e1 disponible para Sentinel-2; se omite en Landsat y se calcula lo dem\u00e1s."
+        )
+      } else {
+        avisar(
+          paste(s2_por_nombre, collapse = " y "),
+          " solo est\u00e1n disponibles para Sentinel-2; se omiten en Landsat y se calcula lo dem\u00e1s."
+        )
+      }
     }
   }
 
@@ -618,12 +847,16 @@ ejecutar_calcular_indices <- function(escenas, indices = "todos", nir = "B08",
 
     ejecutar_una <- function() {
       if (length(idx_escena) == 0L) {
+        detalle_s2 <- if (length(s2_por_nombre) == 1L) {
+          paste0(s2_por_nombre, " solo est\u00e1 disponible para Sentinel-2")
+        } else {
+          paste0(paste(s2_por_nombre, collapse = " y "), " solo est\u00e1n disponibles para Sentinel-2")
+        }
         detener(
           paste0(
             "En la escena ", id_esc, " (", esc$meta$mision,
             ") no queda ning\u00fan \u00edndice compatible por calcular (",
-            paste(s2_por_nombre, collapse = " y "),
-            " solo est\u00e1n disponibles para Sentinel-2)."
+            detalle_s2, ")."
           ),
           "Indica al menos un \u00edndice disponible para Landsat; consulta indices()."
         )
@@ -634,6 +867,7 @@ ejecutar_calcular_indices <- function(escenas, indices = "todos", nir = "B08",
         args             = args,
         cat              = cat_lista,
         max_filas_bloque = max_filas_bloque,
+        dir_temporal     = cfg_tmp$dir_trabajo,
         lote_io          = lote_io
       )
     }
@@ -663,6 +897,13 @@ ejecutar_calcular_indices <- function(escenas, indices = "todos", nir = "B08",
     detener(
       "Fallaron todas las escenas solicitadas y no se pudo calcular ning\u00fan \u00edndice.",
       "Revisa los avisos anteriores para corregir las escenas o los argumentos."
+    )
+  }
+
+  if (isTRUE(cfg_tmp$es_propia) && !is.null(cfg_tmp$dir_propia)) {
+    informar(
+      "Archivos temporales en: ", cfg_tmp$dir_propia,
+      " (se borran autom\u00e1ticamente al cerrar R)."
     )
   }
 
@@ -891,7 +1132,7 @@ leer_bloque_20_en_10 <- function(r20, r10, f0, nf, c20_ini, c20_nc, c20_idx) {
 #'
 #' @noRd
 calcular_una_escena <- function(esc, indices_esc, args, cat, max_filas_bloque,
-                                lote_io) {
+                                dir_temporal, lote_io) {
   estado_io <- new.env(parent = emptyenv())
   estado_io$escrituras <- list()
   estado_io$lecturas <- list()
@@ -1115,7 +1356,11 @@ calcular_una_escena <- function(esc, indices_esc, args, cat, max_filas_bloque,
       f_masc <- gsub(
         "\\\\",
         "/",
-        tempfile(pattern = paste0("resp_masc_", res_m, "m_"), fileext = ".tif")
+        tempfile(
+          pattern = paste0("resp_masc_", res_m, "m_"),
+          tmpdir  = dir_temporal,
+          fileext = ".tif"
+        )
       )
       estado_io$archivos_masc <- c(estado_io$archivos_masc, f_masc)
       masc_r <- tryCatch(
@@ -1139,9 +1384,21 @@ calcular_una_escena <- function(esc, indices_esc, args, cat, max_filas_bloque,
       estado_io$mascaras_obj[[rk]] <- masc_r
     }
 
-    f_ind <- gsub("\\\\", "/", tempfile(pattern = paste0("resp_ind_", res_m, "m_"), fileext = ".tif"))
-    f_est <- gsub("\\\\", "/", tempfile(pattern = paste0("resp_est_", res_m, "m_"), fileext = ".tif"))
-    f_neg <- gsub("\\\\", "/", tempfile(pattern = paste0("resp_neg_", res_m, "m_"), fileext = ".tif"))
+    f_ind <- gsub(
+      "\\\\",
+      "/",
+      tempfile(pattern = paste0("resp_ind_", res_m, "m_"), tmpdir = dir_temporal, fileext = ".tif")
+    )
+    f_est <- gsub(
+      "\\\\",
+      "/",
+      tempfile(pattern = paste0("resp_est_", res_m, "m_"), tmpdir = dir_temporal, fileext = ".tif")
+    )
+    f_neg <- gsub(
+      "\\\\",
+      "/",
+      tempfile(pattern = paste0("resp_neg_", res_m, "m_"), tmpdir = dir_temporal, fileext = ".tif")
+    )
     nuevos_tmp <- c(f_ind, f_est, f_neg)
     estado_io$archivos_res <- c(estado_io$archivos_res, nuevos_tmp)
     lote_io$archivos <- c(lote_io$archivos, nuevos_tmp)
@@ -1457,11 +1714,16 @@ calcular_una_escena <- function(esc, indices_esc, args, cat, max_filas_bloque,
     dentro_res <- sum(as.numeric(sub_prim$pixeles[sub_prim$codigo != 0L]))
 
     if (dentro_res == 0 && !is.null(esc$poligono)) {
+      cierre_res <- if (length(idx_res) == 1L) {
+        paste0("; el \u00edndice ", idx_res[1L], " de ", res_m, " m qued\u00f3 con c\u00f3digo 0 en todo.")
+      } else {
+        paste0("; los \u00edndices de ", res_m, " m quedaron con c\u00f3digo 0 en todo.")
+      }
       avisar(
         "En la escena ", id_esc,
         ", el pol\u00edgono es demasiado peque\u00f1o para la resoluci\u00f3n de ",
         res_m, " m (no contiene el centro de ning\u00fan p\u00edxel de ", res_m,
-        " m); los \u00edndices de ", res_m, " m quedaron con c\u00f3digo 0 en todo."
+        " m)", cierre_res
       )
       next
     }
@@ -1494,6 +1756,7 @@ calcular_una_escena <- function(esc, indices_esc, args, cat, max_filas_bloque,
     excluir_aerosol        = args$excluir_aerosol,
     excluir_sin_clasificar = args$excluir_sin_clasificar,
     conservar_sombras      = args$conservar_sombras,
+    carpeta_temporal       = args$carpeta_temporal,
     denominador_minimo     = denominador_minimo,
     l_savi                 = l_savi,
     resolucion             = resolucion_usada,

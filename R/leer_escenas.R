@@ -249,6 +249,29 @@ print.escenas <- function(x, ...) {
   invisible(x)
 }
 
+#' Extraer un subconjunto de escenas conservando la clase `escenas`
+#'
+#' Permite seleccionar una o varias escenas abiertas con corchetes simples
+#' (por ejemplo `todas[1:3]`, `todas[-1]` o `todas["escena"]`) manteniendo la
+#' clase `"escenas"` y su impresión resumida.
+#'
+#' @param x Objeto de clase `"escenas"` devuelto por [leer_escenas()].
+#' @param i Índices enteros, lógicos o nombres de las escenas a extraer.
+#'
+#' @return Un objeto de clase `"escenas"` con los elementos seleccionados.
+#' @export
+`[.escenas` <- function(x, i) {
+  if (missing(i)) {
+    return(x)
+  }
+  sub <- unclass(x)[i]
+  if (all(vapply(sub, inherits, logical(1), what = "escena"))) {
+    structure(sub, class = "escenas")
+  } else {
+    sub
+  }
+}
+
 #' Validar los argumentos `guardar` y `carpeta_salida`
 #'
 #' @param guardar Lógico.

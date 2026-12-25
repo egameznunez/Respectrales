@@ -386,7 +386,7 @@ test_that("MMRI y MVI dan codigo 22 en cada denominador casi cero y MVI no tiene
   expect_identical(unname(est[5L, "MVI"]),  22)
 })
 
-test_that("Sentinel-2: mascaras SCL/AOT, SCL a 10 m alineada y desfasada 10 m, nir = B8A y bloques de 7 vs 256 filas", {
+test_that("Sentinel-2: mascaras SCL/AOT, SCL a 10 m alineada y desfasada 10 m, nir = B8A y bloques de 7 vs 64 filas", {
   tmp <- tempfile("s2_mascaras_")
   dir.create(tmp, recursive = TRUE)
   on.exit(unlink(tmp, recursive = TRUE, force = TRUE), add = TRUE)
@@ -466,9 +466,11 @@ test_that("Sentinel-2: mascaras SCL/AOT, SCL a 10 m alineada y desfasada 10 m, n
   pol_alin <- crear_poligono_utm(rect_coords(e_s2$xmin + 20, e_s2$xmax - 20, e_s2$ymin + 20, e_s2$ymax - 20))
   pol_desf <- crear_poligono_utm(rect_coords(e_s2$xmin + 10, e_s2$xmax - 10, e_s2$ymin + 10, e_s2$ymax - 10))
 
+  expect_identical(as.integer(formals(ejecutar_calcular_indices)$max_filas_bloque), 64L)
+
   for (pol_prueba in list(pol_alin, pol_desf)) {
     esc_p <- suppressMessages(leer_escenas(s2_dir, poligono = pol_prueba))
-    res_256 <- suppressMessages(
+    res_64 <- suppressMessages(
       calcular_indices(esc_p, indices = c("NDVI", "NDMI"), excluir_aerosol = TRUE)
     )[[1L]]
     res_7 <- suppressMessages(
@@ -480,15 +482,15 @@ test_that("Sentinel-2: mascaras SCL/AOT, SCL a 10 m alineada y desfasada 10 m, n
       )
     )[[1L]]
 
-    # Bloques de 7 filas vs 256 filas dan exactamente el mismo resultado
-    expect_identical(terra::values(res_7$estado$r10),  terra::values(res_256$estado$r10))
-    expect_identical(terra::values(res_7$estado$r20),  terra::values(res_256$estado$r20))
-    expect_identical(terra::values(res_7$negativa$r10), terra::values(res_256$negativa$r10))
-    expect_equal(terra::values(res_7$indices$r10), terra::values(res_256$indices$r10), tolerance = 1e-12)
-    expect_identical(res_7$conteo, res_256$conteo)
+    # Bloques de 7 filas vs 64 filas dan exactamente el mismo resultado
+    expect_identical(terra::values(res_7$estado$r10),   terra::values(res_64$estado$r10))
+    expect_identical(terra::values(res_7$estado$r20),   terra::values(res_64$estado$r20))
+    expect_identical(terra::values(res_7$negativa$r10), terra::values(res_64$negativa$r10))
+    expect_equal(terra::values(res_7$indices$r10), terra::values(res_64$indices$r10), tolerance = 1e-12)
+    expect_identical(res_7$conteo, res_64$conteo)
 
     # Cuenta hecha por coordenadas directas (xmin=500000, ymax=2100400, paso=20 m)
-    r10_out <- res_256$estado$r10
+    r10_out <- res_64$estado$r10
     xy_10 <- terra::xyFromCell(r10_out, seq_len(terra::ncell(r10_out)))
     col_20_mano <- as.integer(floor((xy_10[, 1L] - 500000) / 20)) + 1L
     fila_20_mano <- as.integer(floor((2100400 - xy_10[, 2L]) / 20)) + 1L
@@ -517,6 +519,49 @@ test_that("Sentinel-2: mascaras SCL/AOT, SCL a 10 m alineada y desfasada 10 m, n
   expect_equal(unname(terra::values(res_b8a$indices$r20, mat = TRUE)[6L, "NDVI"]), 0.5, tolerance = 1e-6)
   expect_identical(res_b8a$meta$calculo$resolucion, c(NDVI = 20L, NDMI = 20L, NDTI = 20L))
   expect_identical(res_b8a$meta$calculo$bandas$NDVI, c(nir_estrecho = "B8A", rojo = "B04"))
+
+  # 4. Escena sintetica de 80 filas (> 64) para partir en varios bloques tanto con 64 como con 7 filas
+  oli_80 <- copiar_dir(ruta_esc("oli"), tmp, "oli_80_filas")
+  tifs_80 <- list.files(oli_80, pattern = "\\.TIF$", full.names = TRUE)
+  set.seed(42)
+  vals_b4 <- sample(c(0L, 6000L, 10000L, 14000L), 800L, replace = TRUE)
+  vals_b5 <- sample(c(0L, 8000L, 16000L, 22000L), 800L, replace = TRUE)
+  vals_qa <- sample(c(0L, 1L, 8L), 800L, replace = TRUE, prob = c(0.8, 0.1, 0.1))
+  for (f80 in tifs_80) {
+    r80 <- terra::rast(
+      nrows = 80L, ncols = 10L,
+      xmin = 500000, xmax = 500300, ymin = 2100000, ymax = 2102400,
+      crs = "EPSG:32614"
+    )
+    nm80 <- basename(f80)
+    dt80 <- if (grepl("AEROSOL", nm80)) "INT1U" else "INT2U"
+    terra::values(r80) <- if (grepl("_SR_B4\\.TIF$", nm80)) {
+      vals_b4
+    } else if (grepl("_SR_B5\\.TIF$", nm80)) {
+      vals_b5
+    } else if (grepl("_QA_PIXEL\\.TIF$", nm80)) {
+      vals_qa
+    } else if (grepl("_QA_RADSAT\\.TIF$", nm80)) {
+      rep(0L, 800L)
+    } else if (grepl("AEROSOL", nm80)) {
+      rep(64L, 800L)
+    } else {
+      rep(10000L, 800L)
+    }
+    f80_tmp <- paste0(f80, ".tmp.tif")
+    terra::writeRaster(r80, f80_tmp, overwrite = TRUE, wopt = list(datatype = dt80, progress = 0))
+    unlink(f80)
+    file.rename(f80_tmp, f80)
+  }
+  esc_80 <- suppressMessages(leer_escenas(oli_80))
+  res_80_64 <- suppressMessages(calcular_indices(esc_80, indices = c("NDVI", "SAVI")))[[1L]]
+  res_80_7 <- suppressMessages(
+    ejecutar_calcular_indices(esc_80, indices = c("NDVI", "SAVI"), max_filas_bloque = 7L)
+  )[[1L]]
+  expect_identical(terra::values(res_80_7$estado$r30),   terra::values(res_80_64$estado$r30))
+  expect_identical(terra::values(res_80_7$negativa$r30), terra::values(res_80_64$negativa$r30))
+  expect_equal(terra::values(res_80_7$indices$r30), terra::values(res_80_64$indices$r30), tolerance = 1e-12)
+  expect_identical(res_80_7$conteo, res_80_64$conteo)
 })
 
 test_that("Punto A: tolerancia de 1e-9 en denominador minimo valida todas las parejas S2 05.11 que suman 2050 y excluye 2049", {
@@ -602,7 +647,7 @@ test_that("seleccion de indices, NDRE/NDCI en Landsat, conteo exacto, temporales
     regexp = "NBR.*indices\\(\\)"
   )
 
-  # 2. NDRE y NDCI con Landsat: por "todos" (informa 1 vez), por nombre con otro (avisa), solos (error)
+  # 2. NDRE y NDCI con Landsat en plural y en singular
   msgs_l <- character(0)
   expect_no_warning(
     res_l_todos <- withCallingHandlers(
@@ -613,22 +658,68 @@ test_that("seleccion de indices, NDRE/NDCI en Landsat, conteo exacto, temporales
       }
     )
   )
-  expect_identical(sum(grepl("NDRE.*NDCI", msgs_l)), 1L)
+  expect_identical(
+    sum(grepl("se omiten NDRE y NDCI porque solo existen para Sentinel-2", msgs_l)),
+    1L
+  )
   expect_identical(
     res_l_todos[[1L]]$meta$calculo$indices,
     c("NDVI", "GNDVI", "SAVI", "EVI", "NDMI", "NDWI", "MNDWI", "NDTI", "FAI")
   )
   expect_true(is.na(res_l_todos[[1L]]$meta$calculo$nir))
 
+  # Singular por familia ("vegetacion" -> solo NDRE; "agua" -> solo NDCI)
+  msgs_veg <- character(0)
+  expect_no_warning(
+    withCallingHandlers(
+      calcular_indices(esc_oli, indices = "vegetacion"),
+      message = function(m) {
+        msgs_veg <<- c(msgs_veg, conditionMessage(m))
+        invokeRestart("muffleMessage")
+      }
+    )
+  )
+  expect_identical(
+    sum(grepl("se omite NDRE porque solo existe para Sentinel-2", msgs_veg)),
+    1L
+  )
+
+  msgs_agua_l <- character(0)
+  expect_no_warning(
+    withCallingHandlers(
+      calcular_indices(esc_oli, indices = "agua"),
+      message = function(m) {
+        msgs_agua_l <<- c(msgs_agua_l, conditionMessage(m))
+        invokeRestart("muffleMessage")
+      }
+    )
+  )
+  expect_identical(
+    sum(grepl("se omite NDCI porque solo existe para Sentinel-2", msgs_agua_l)),
+    1L
+  )
+
+  # Por nombre junto con otro: singular y plural
+  expect_warning(
+    res_l_mix_1 <- suppressMessages(calcular_indices(esc_oli, indices = c("NDVI", "NDRE"))),
+    regexp = "NDRE solo est\u00e1 disponible para Sentinel-2; se omite"
+  )
+  expect_identical(res_l_mix_1[[1L]]$meta$calculo$indices, "NDVI")
+
   expect_warning(
     res_l_mix <- suppressMessages(calcular_indices(esc_oli, indices = c("NDVI", "NDRE", "NDCI"))),
-    regexp = "NDRE.*NDCI.*Sentinel-2"
+    regexp = "NDRE y NDCI solo est\u00e1n disponibles para Sentinel-2; se omiten"
   )
   expect_identical(res_l_mix[[1L]]$meta$calculo$indices, "NDVI")
 
+  # Por nombre solos: singular y plural
+  expect_error(
+    suppressMessages(calcular_indices(esc_oli, indices = "NDRE")),
+    regexp = "NDRE solo est\u00e1 disponible para Sentinel-2"
+  )
   expect_error(
     suppressMessages(calcular_indices(esc_oli, indices = c("NDRE", "NDCI"))),
-    regexp = "Sentinel-2"
+    regexp = "NDRE y NDCI solo est\u00e1n disponibles para Sentinel-2"
   )
 
   # Argumentos exclusivos de S2 en Landsat informan que no tienen efecto
@@ -673,7 +764,40 @@ test_that("seleccion de indices, NDRE/NDCI en Landsat, conteo exacto, temporales
     }
   }
 
-  # 4. Dos sensores distintos, todas[1], todas[[1]], Punto E (sin nombres y repetidas)
+  # 4. Dos/tres sensores distintos, [.escenas, [.indices_calculados, todas[1:2], todas[[1]], Punto E
+  todas_3 <- suppressMessages(
+    leer_escenas(c(ruta_esc("tm"), ruta_esc("oli.tar"), ruta_esc("s2_0511.zip")))
+  )
+  expect_s3_class(todas_3, "escenas")
+  expect_s3_class(todas_3[1:2], "escenas")
+  expect_s3_class(todas_3[1L], "escenas")
+  expect_s3_class(todas_3[-1L], "escenas")
+  expect_s3_class(todas_3[names(todas_3)[2L]], "escenas")
+  expect_identical(todas_3[], todas_3)
+
+  txt_sub_esc <- paste(utils::capture.output(print(todas_3[1:2])), collapse = "\n")
+  expect_match(txt_sub_esc, "^2 escenas abiertas:")
+  expect_false(grepl("\\$refl|\\$meta", txt_sub_esc))
+
+  # calcular_indices() sigue aceptando todas[1:2] (clase "escenas") y listas simples de "escena"
+  res_3 <- suppressMessages(calcular_indices(todas_3, indices = "NDVI"))
+  res_sub_12 <- suppressMessages(calcular_indices(todas_3[1:2], indices = "NDVI"))
+  res_lista_12 <- suppressMessages(calcular_indices(unclass(todas_3)[1:2], indices = "NDVI"))
+  expect_s3_class(res_sub_12, "indices_calculados")
+  expect_identical(names(res_sub_12), names(todas_3)[1:2])
+  expect_identical(names(res_lista_12), names(todas_3)[1:2])
+
+  # [.indices_calculados conserva clase e impresion resumida (con terra::plot ajustado al subconjunto)
+  expect_s3_class(res_3[1L], "indices_calculados")
+  expect_s3_class(res_3[2:3], "indices_calculados")
+  expect_s3_class(res_3[names(res_3)[3L]], "indices_calculados")
+  expect_identical(res_3[], res_3)
+
+  txt_sub_res <- paste(utils::capture.output(print(res_3[3L])), collapse = "\n")
+  expect_match(txt_sub_res, "^1 escena con \u00edndices calculados:")
+  expect_match(txt_sub_res, "terra::plot\\(x\\[\\[1\\]\\]\\$indices\\$r10\\$NDVI\\)")
+  expect_false(grepl("\\$conteo|\\$calidad", txt_sub_res))
+
   ambas <- c(unclass(esc_oli), unclass(esc_s2))
   res_ambas <- suppressMessages(calcular_indices(unname(ambas), indices = "NDVI"))
   expect_s3_class(res_ambas, "indices_calculados")
@@ -839,4 +963,163 @@ test_that("seleccion de indices, NDRE/NDCI en Landsat, conteo exacto, temporales
 
   # Las imagenes de entrada permanecen intactas
   expect_identical(tools::md5sum(archivos_oli_orig), md5_antes)
+})
+
+test_that("carpeta_temporal crea t_XXXX, acepta espacios y acentos, da los mismos valores que NULL, limpia al fallar y desaparece al cerrar otro proceso de R sin tocar archivos del usuario", {
+  raiz <- tempfile("carp_tmp_prueba_")
+  dir.create(raiz, recursive = TRUE)
+  on.exit(unlink(raiz, recursive = TRUE, force = TRUE), add = TRUE)
+
+  # Ruta que aun NO existe, con espacios y acentos, para comprobar que la crea
+  dir_usr <- file.path(raiz, "Disco externo \u00e1rea", "temporales c\u00e1lculo 2026")
+  expect_false(dir.exists(dir_usr))
+
+  pol <- crear_poligono_utm(rect_coords(500060, 500360, 2100060, 2100360))
+  esc_oli <- suppressMessages(leer_escenas(ruta_esc("oli"), poligono = pol))
+
+  # 1. Con carpeta_temporal: crea dir_usr y t_XXXX, informa una vez y deja los .tif ahi (ninguno nuevo en tempdir())
+  antes_sys_tmp <- sort(list.files(tempdir(), pattern = "^resp_(ind|est|neg|masc)_"))
+  msgs_ct <- character(0)
+  res_ct <- withCallingHandlers(
+    calcular_indices(esc_oli, indices = c("NDVI", "MNDWI"), carpeta_temporal = dir_usr),
+    message = function(m) {
+      msgs_ct <<- c(msgs_ct, conditionMessage(m))
+      invokeRestart("muffleMessage")
+    }
+  )
+  despues_sys_tmp <- sort(list.files(tempdir(), pattern = "^resp_(ind|est|neg|masc)_"))
+  expect_identical(despues_sys_tmp, antes_sys_tmp)
+  expect_true(dir.exists(dir_usr))
+
+  subdirs_t <- list.dirs(dir_usr, recursive = FALSE, full.names = TRUE)
+  expect_length(subdirs_t, 1L)
+  expect_match(basename(subdirs_t[1L]), "^t_[0-9a-f]{4}$")
+
+  # Informa exactamente una vez donde quedaron los temporales y que se borran al cerrar R
+  msgs_ubic <- msgs_ct[grepl("Archivos temporales.*cerrar R", msgs_ct)]
+  expect_length(msgs_ubic, 1L)
+  expect_true(grepl(basename(subdirs_t[1L]), msgs_ubic[1L], fixed = TRUE))
+
+  # Los 3 GeoTIFF (indices, estado, negativa) estan dentro de t_XXXX y la mascara del poligono ya se borro
+  tifs_en_t <- list.files(subdirs_t[1L], full.names = TRUE)
+  expect_length(tifs_en_t, 3L)
+  expect_false(any(grepl("^resp_masc_", basename(tifs_en_t))))
+  fuentes_ct <- normalizePath(
+    unique(c(
+      terra::sources(res_ct[[1L]]$indices$r30),
+      terra::sources(res_ct[[1L]]$estado$r30),
+      terra::sources(res_ct[[1L]]$negativa$r30)
+    )),
+    winslash = "/",
+    mustWork = TRUE
+  )
+  expect_setequal(fuentes_ct, normalizePath(tifs_en_t, winslash = "/", mustWork = TRUE))
+
+  # Valores identicos a carpeta_temporal = NULL
+  res_null <- suppressMessages(
+    calcular_indices(esc_oli, indices = c("NDVI", "MNDWI"), carpeta_temporal = NULL)
+  )
+  expect_equal(
+    terra::values(res_ct[[1L]]$indices$r30),
+    terra::values(res_null[[1L]]$indices$r30),
+    tolerance = 1e-12
+  )
+  expect_identical(
+    terra::values(res_ct[[1L]]$estado$r30),
+    terra::values(res_null[[1L]]$estado$r30)
+  )
+  expect_identical(
+    terra::values(res_ct[[1L]]$negativa$r30),
+    terra::values(res_null[[1L]]$negativa$r30)
+  )
+  expect_identical(res_ct[[1L]]$conteo, res_null[[1L]]$conteo)
+
+  # 2. Colocar archivos propios del usuario en dir_usr y provocar un fallo: no queda ninguna nueva t_XXXX
+  archivo_usuario <- file.path(dir_usr, "mis_notas_importantes.txt")
+  sub_usuario <- file.path(dir_usr, "t_usuario_no_borrar")
+  dir.create(sub_usuario)
+  archivo_sub_usr <- file.path(sub_usuario, "datos.csv")
+  writeLines("conservar", archivo_usuario)
+  writeLines("id,valor\n1,10", archivo_sub_usr)
+
+  entradas_antes_fallo <- sort(list.files(dir_usr, all.files = TRUE, no.. = TRUE))
+  expect_error(
+    suppressMessages(
+      calcular_indices(esc_oli, indices = "NDRE", carpeta_temporal = dir_usr)
+    ),
+    regexp = "NDRE solo est\u00e1 disponible"
+  )
+  entradas_despues_fallo <- sort(list.files(dir_usr, all.files = TRUE, no.. = TRUE))
+  expect_identical(entradas_despues_fallo, entradas_antes_fallo)
+
+  # Error claro si carpeta_temporal apunta a un archivo existente en vez de carpeta
+  expect_error(
+    calcular_indices(esc_oli, indices = "NDVI", carpeta_temporal = archivo_usuario),
+    regexp = "es un archivo, no una carpeta"
+  )
+
+  # 3. Proceso de R aparte: durante la sesion existe t_XXXX con sus .tif; al terminar R,
+  #    t_XXXX desaparece sola y los demas archivos del usuario en esa carpeta siguen intactos
+  dir_proc <- file.path(raiz, "Carpeta sesi\u00f3n externa")
+  dir.create(dir_proc, recursive = TRUE)
+  f_intacto_1 <- file.path(dir_proc, "tesis_avance.txt")
+  dir_intacto_2 <- file.path(dir_proc, "subcarpeta_usuario")
+  dir.create(dir_intacto_2)
+  f_intacto_2 <- file.path(dir_intacto_2, "tabla.csv")
+  writeLines("texto del usuario", f_intacto_1)
+  writeLines("a,b\n1,2", f_intacto_2)
+
+  f_reporte <- tempfile(pattern = "rep_subproc_", fileext = ".txt")
+  f_script <- tempfile(pattern = "run_subproc_", fileext = ".R")
+  on.exit(unlink(c(f_reporte, f_script), force = TRUE), add = TRUE)
+
+  es_instalado <- nzchar(system.file("Meta", "package.rds", package = "Respectrales"))
+  dir_codigo_r <- normalizePath(
+    system.file("R", package = "Respectrales"),
+    winslash = "/",
+    mustWork = TRUE
+  )
+  ruta_oli_abs <- normalizePath(ruta_esc("oli"), winslash = "/", mustWork = TRUE)
+  dir_proc_abs <- normalizePath(dir_proc, winslash = "/", mustWork = TRUE)
+  f_rep_abs <- gsub("\\\\", "/", f_reporte)
+  libs_txt <- paste(deparse(.libPaths()), collapse = " ")
+
+  lineas_script <- c(
+    paste0(".libPaths(", libs_txt, ")"),
+    if (es_instalado) {
+      "library(Respectrales)"
+    } else {
+      c(
+        paste0("archivos_r <- list.files(", deparse(dir_codigo_r), ", pattern = '\\\\.[Rr]$', full.names = TRUE)"),
+        "for (f in archivos_r) source(f, encoding = 'UTF-8')"
+      )
+    },
+    paste0("esc <- suppressMessages(leer_escenas(", deparse(ruta_oli_abs), "))"),
+    paste0("res <- suppressMessages(calcular_indices(esc, indices = 'NDVI', carpeta_temporal = ", deparse(dir_proc_abs), "))"),
+    "f_tif <- terra::sources(res[[1L]]$indices$r30)[1L]",
+    "dir_t <- normalizePath(dirname(f_tif), winslash = '/', mustWork = TRUE)",
+    "gc()",
+    "stopifnot(dir.exists(dir_t), file.exists(f_tif), grepl('^t_[0-9a-f]{4}$', basename(dir_t)))",
+    paste0("writeLines(dir_t, ", deparse(f_rep_abs), ")")
+  )
+  writeLines(lineas_script, f_script, useBytes = TRUE)
+
+  rscript_bin <- file.path(
+    R.home("bin"),
+    if (.Platform$OS.type == "windows") "Rscript.exe" else "Rscript"
+  )
+  estado_sub <- system2(rscript_bin, shQuote(f_script), stdout = TRUE, stderr = TRUE)
+  cod_salida <- attr(estado_sub, "status")
+  expect_true(is.null(cod_salida) || identical(as.integer(cod_salida), 0L))
+  expect_true(file.exists(f_reporte))
+
+  dir_t_hijo <- readLines(f_reporte, warn = FALSE, encoding = "UTF-8")[1L]
+  expect_match(basename(dir_t_hijo), "^t_[0-9a-f]{4}$")
+  # Al cerrarse el proceso hijo de R, t_XXXX desaparecio:
+  expect_false(dir.exists(dir_t_hijo))
+  # Y los archivos y subcarpetas del usuario siguen intactos:
+  expect_true(file.exists(f_intacto_1))
+  expect_identical(readLines(f_intacto_1, warn = FALSE), "texto del usuario")
+  expect_true(file.exists(f_intacto_2))
+  expect_identical(readLines(f_intacto_2, warn = FALSE), c("a,b", "1,2"))
 })

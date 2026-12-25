@@ -10,7 +10,8 @@ Van juntas porque usan la misma tabla interna de índices. `indices()` es la con
 ```r
 indices(familia = "todas")
 calcular_indices(escenas, indices = "todos", nir = "B08", excluir_aerosol = FALSE,
-                 excluir_sin_clasificar = FALSE, conservar_sombras = FALSE)
+                 excluir_sin_clasificar = FALSE, conservar_sombras = FALSE,
+                 carpeta_temporal = NULL)
 ```
 
 ## Tabla interna de índices
@@ -78,12 +79,13 @@ Antes de terminar, abre los DOI de GNDVI, EVI, NDMI y NDRE en doi.org y confirma
 
 | Argumento | Acepta |
 | --- | --- |
-| `escenas` | El resultado de `leer_escenas()`, completo o una parte: `todas`, `todas[1:3]` o `todas[[1]]`. Al usar `[`, R quita la clase `escenas`; por eso se acepta cualquier lista cuyos elementos sean todos de clase `escena`. Una ruta o la tabla de `buscar_escenas()` es un error que pide usar antes `leer_escenas()` |
+| `escenas` | El resultado de `leer_escenas()`, completo o una parte: `todas`, `todas[1:3]` o `todas[[1]]`. Los métodos `[.escenas` y `[.indices_calculados` conservan la clase y la impresión corta al usar `[`; además, `calcular_indices()` acepta cualquier lista cuyos elementos sean todos de clase `escena`. Una ruta o la tabla de `buscar_escenas()` es un error que pide usar antes `leer_escenas()` |
 | `indices` | `"todos"`, familias, nombres o una mezcla, sin distinguir mayúsculas ni acentos. `"todos"` es agua y vegetación, **sin manglares**. Los repetidos se quitan. Un nombre que no existe es un error que muestra los disponibles y menciona `indices()` |
 | `nir` | `"B08"` o `"B8A"`. Solo cambia Sentinel-2 |
 | `excluir_aerosol` | `TRUE` quita los píxeles con aerosol alto |
 | `excluir_sin_clasificar` | `TRUE` quita la clase 7 de la SCL. Solo Sentinel-2 |
 | `conservar_sombras` | `TRUE` conserva la clase 2 de la SCL. Solo Sentinel-2. La clase 3, sombra de nube, se excluye siempre |
+| `carpeta_temporal` | `NULL` usa la carpeta temporal de R. Con una ruta, la crea si no existe, genera dentro una subcarpeta corta `t_XXXX` para todos los temporales (incluida la máscara del polígono), informa una vez dónde quedaron y la borra al cerrar R con `reg.finalizer(..., onexit = TRUE)` sin tocar nada más de la carpeta del usuario (o al salir de la función si no se calcula ninguna escena) |
 
 - **NDRE y NDCI con Landsat:** si llegaron por `"todos"` o por familia, se omiten y se informa una vez. Si se pidieron por nombre, se avisa y se calcula lo demás. Si no queda ningún índice para una escena, es un error de esa escena.
 - **`nir = "B8A"`:** los índices de 10 m se calculan a 20 m con las bandas de 20 m del producto; `nir_estrecho` ocupa el lugar de `nir`. Incluye NDTI, aunque no use NIR, para que todos queden a la misma resolución.
@@ -161,10 +163,10 @@ Bits de `negativa`, iguales en todos los sensores: azul 1, verde 2, rojo 4, nir 
 
 ## Memoria, archivos y avance
 
-- Se lee y calcula por bloques de 256 filas como máximo. Se lee cada banda una sola vez por bloque y solo las bandas necesarias.
+- Se lee y calcula por bloques de 64 filas como máximo. Se lee cada banda una sola vez por bloque y solo las bandas necesarias.
 - Los resultados se escriben en archivos temporales, no en memoria: un GeoTIFF por resolución para `indices` (`FLT4S`, sin dato −9999), otro para `estado` (`INT1U`) y otro para `negativa` (`INT1U`, sin dato 255). Opciones: `COMPRESS=DEFLATE`, `ZLEVEL=1`, `TILED=YES`, `BIGTIFF=IF_SAFER`, `progress = 0`.
 - `estado` se escribe sin `NAflag` que choque con sus códigos: el 0 es un valor real.
-- Esos temporales deben seguir existiendo mientras se use el objeto, así que **no** se borran al salir de la función: se borran solos al cerrar R. Es la única excepción a la regla del `on.exit()`. Si el cálculo falla, los de esa escena sí se borran. La máscara del polígono se borra siempre.
+- Esos temporales deben seguir existiendo mientras se use el objeto, así que **no** se borran al salir de la función: se borran solos al cerrar R (`tempdir()` con `carpeta_temporal = NULL`, o `reg.finalizer(..., onexit = TRUE)` sobre `t_XXXX` cuando se indica `carpeta_temporal`). Es la única excepción a la regla del `on.exit()`. Si el cálculo falla, los de esa escena sí se borran (y si no se calcula ninguna escena con `carpeta_temporal`, se borra `t_XXXX` al salir). La máscara del polígono se borra siempre.
 - La máscara del polígono se hace con `terra::rasterize(touches = FALSE)`, escrita en un temporal `INT1U`, una por resolución.
 - Avance: `Calculando 2 de 8 (25 %): nombre` y, dentro de cada escena, `Índices a 10 m: 30 %`, cada 10 % aproximadamente.
 - Con una escena Sentinel-2 sin polígono, informar que tardará más y ocupará espacio temporal, y que conviene usar un polígono.
@@ -239,7 +241,8 @@ Cuentas hechas a mano con azul 0.05, verde 0.08, rojo 0.10, nir y nir_estrecho 0
 - [ ] NDRE y NDCI con Landsat: por `"todos"`, por nombre junto con otro y por nombre solos.
 - [ ] La suma de `conteo` por índice es igual al número de celdas, y coincide con contar `estado`.
 - [ ] El índice tiene valor exactamente donde `estado` es 1, 2 o 3.
-- [ ] El resultado es idéntico con bloques de 7 filas y de 256.
+- [ ] El resultado es idéntico con bloques de 7 filas y de 64.
+- [ ] `[.escenas` y `[.indices_calculados` conservan su clase y resumen corto en `print()`, y `calcular_indices()` sigue aceptando `todas[1:3]` y listas simples de objetos `escena`.
 - [ ] Los resultados no están en memoria; los temporales siguen ahí después de calcular y no queda la máscara; si falla, no queda nada.
 - [ ] Dos escenas de sensores distintos; una dañada entre dos; `todas[1]` y `todas[[1]]`.
 - [ ] Errores claros: sin argumento, con la tabla de `buscar_escenas()`, con una ruta, y archivo de origen borrado.
@@ -251,6 +254,7 @@ Cuentas hechas a mano con azul 0.05, verde 0.08, rojo 0.10, nir y nir_estrecho 0
 - [ ] Nombres del resultado tomados de `meta$escena` incluso con entrada sin nombres, y escena repetida calculada una sola vez informando.
 - [ ] Polígono con centros de 10 m y ninguno de 20 m: índices de 20 m con código 0 en todo, aviso claro y `print()` sin división entre cero.
 - [ ] Limpieza de lecturas, escrituras, máscaras y temporales ante fallo o interrupción (`on.exit()`).
+- [ ] `carpeta_temporal`: archivos escritos dentro de `t_XXXX` (incluida la máscara del polígono), valores idénticos a `NULL`, rutas con espacios y acentos, creación automática si no existe, error claro si no se puede crear o escribir, sin carpeta `t_XXXX` residual si falla, y al terminar un proceso de R aparte `t_XXXX` desaparece conservando intactos los demás archivos del usuario.
 
 El tamaño del bloque se puede cambiar solo en una función interna, para la prueba; no es un argumento de la función exportada.
 
