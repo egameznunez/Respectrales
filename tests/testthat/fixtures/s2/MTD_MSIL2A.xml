@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<n1:Level-2A_User_Product xmlns:n1="https://psd-14.sentinel2.eo.esa.int/PSD/User_Product_Level-2A.xsd">
+  <n1:General_Info>
+    <Product_Info>
+      <PRODUCT_START_TIME>2024-04-01T17:19:01.024Z</PRODUCT_START_TIME>
+      <PRODUCT_URI>S2A_MSIL2A_20240401T171901_N0510_R012_T14QMG_20240401T215412.SAFE</PRODUCT_URI>
+      <PROCESSING_LEVEL>Level-2A</PROCESSING_LEVEL>
+      <Datatake>
+        <SPACECRAFT_NAME>Sentinel-2A</SPACECRAFT_NAME>
+      </Datatake>
+    </Product_Info>
+  </n1:General_Info>
+</n1:Level-2A_User_Product>
