@@ -1,6 +1,6 @@
 # Respectrales: resumen para cualquier IA
 
-Actualizado: 24 de diciembre de 2026. Estado: diseño cerrado, código por empezar.
+Actualizado: 24 de diciembre de 2026. Estado: diseño cerrado, código en desarrollo: esqueleto y `buscar_escenas()` listos; sigue `leer_poligono()`.
 Las decisiones de este archivo ya están tomadas por Emmanuel. No las cambies ni las vuelvas a discutir; si algo se contradice o falta, pregunta.
 
 ## Qué es
@@ -38,7 +38,7 @@ procesar_interactivo()
 
 - `buscar_escenas()`: tabla numerada de escenas. Quita duplicados: gana la carpeta descomprimida, luego .tar o .zip, luego .tar.gz.
 - `leer_escenas()`: una o varias. Con `guardar = TRUE` escribe la reflectancia sin máscara de nubes y la capa de calidad aparte.
-- `leer_poligono()`: .shp, .kml, .kmz o .gpkg. `campo_id` separa varias zonas; vacío las une.
+- `leer_poligono()`: .shp, .kml, .kmz o .gpkg. `campo_id` separa varias zonas; vacío las une. Devuelve el polígono en su propio sistema de coordenadas, con la columna `id_unidad`; `leer_escenas()` lo reproyecta a cada escena.
 - `indices` acepta `"todos"`, una familia (`"agua"`, `"vegetacion"`, `"manglares"`), un nombre (`"NDMI"`) o una lista. `"agua"` incluye NDVI. `"todos"` calcula agua y vegetación, **no manglares**: esos se piden por familia o por nombre (`"MMRI"`, `"MVI"`).
 - `resultados()`: guarda .tif, .qml, .aux.xml, capa de reflectancia negativa, capa de aerosol, CSV con el diagnóstico y CITA.txt.
 - `procesar_escenas()`: hace todo y siempre guarda. `lotes = TRUE` procesa todas; también acepta número, fecha o nombre de la escena. Con `lotes = FALSE` y varias escenas, muestra la lista y pide elegir. Si una falla, sigue con las demás. Omite las ya terminadas.
@@ -114,6 +114,10 @@ En reflectancia, sin máscara de calidad (para no borrar humo ni fuego). Los 8 b
 ## Bases técnicas
 
 R puro con `terra`, `roxygen2`, `testthat` y `devtools::check()`. Funciona en Windows, con rutas de salida de hasta 240 caracteres. Un núcleo por defecto. Ayuda y mensajes en español; nombres de funciones sin acentos ni ñ.
+
+**Avance en porcentaje.** Todo lo que tarde muestra su avance, como en los scripts originales: al buscar o procesar varias imágenes, cuál va y el porcentaje (`Leyendo 3 de 15 (20 %): nombre.tar`); al leer o calcular una imagen por bloques, el porcentaje de filas, cada 10 % aproximadamente. Usa `message()`, para que `suppressMessages()` lo pueda callar.
+
+**Sin pruebas estadísticas.** El paquete no incluye pruebas de hipótesis ni tendencias.
 
 ## Quién hace qué
 
