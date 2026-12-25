@@ -83,8 +83,16 @@
 #' }
 leer_escenas <- function(escenas, poligono = NULL, guardar = FALSE,
                          carpeta_salida = NULL) {
+  if (missing(escenas)) {
+    detener_argumento_obligatorio(
+      funcion   = "leer_escenas",
+      que_falta = "Falta indicar 'escenas' (la tabla de buscar_escenas() o la ruta a las im\u00e1genes).",
+      ejemplo   = "leer_escenas(\"C:/imagenes\")"
+    )
+  }
+
   prev_gzip <- unname(terra::getGDALconfig("CPL_VSIL_GZIP_WRITE_PROPERTIES"))[1L]
-  se_abrio_tar_gz <- is.character(escenas) && any(!is.na(escenas) & es_tar_gz(trimws(escenas)))
+  se_abrio_tar_gz <- FALSE
   terra::setGDALconfig("CPL_VSIL_GZIP_WRITE_PROPERTIES", "NO")
   on.exit({
     # Si se abrio algun .tar.gz o .tgz, CPL_VSIL_GZIP_WRITE_PROPERTIES se deja
@@ -96,6 +104,10 @@ leer_escenas <- function(escenas, poligono = NULL, guardar = FALSE,
       terra::setGDALconfig("CPL_VSIL_GZIP_WRITE_PROPERTIES", prev_gzip)
     }
   }, add = TRUE)
+
+  if (is.character(escenas) && any(!is.na(escenas) & es_tar_gz(trimws(escenas)))) {
+    se_abrio_tar_gz <- TRUE
+  }
 
   validar_argumentos_guardar(guardar = guardar, carpeta_salida = carpeta_salida)
   pol_info <- resolver_poligono_entrada(poligono)

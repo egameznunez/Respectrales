@@ -798,3 +798,36 @@ test_that("funciona con espacios y acentos en rutas externas e internas de .tar 
   expect_identical(tools::md5sum(c(tar_acento, zip_acento)), md5_comp_antes)
   expect_identical(tools::md5sum(archivos_fx), md5_inicial)
 })
+
+test_that("leer_escenas() sin argumento obligatorio muestra las 4 lineas de ayuda en espanol", {
+  cond <- tryCatch(
+    leer_escenas(),
+    error = function(e) e
+  )
+
+  expect_s3_class(cond, "error")
+  expect_null(conditionCall(cond))
+
+  lineas <- strsplit(conditionMessage(cond), "\n", fixed = TRUE)[[1L]]
+  expect_length(lineas, 4L)
+  expect_match(lineas[1L], "escenas")
+  expect_identical(
+    lineas[2L],
+    "Estructura: leer_escenas(escenas, poligono = NULL, guardar = FALSE, carpeta_salida = NULL)"
+  )
+  expect_match(lineas[3L], "^Ejemplo: leer_escenas\\(")
+  expect_identical(lineas[4L], "Para ver la ayuda completa: ?leer_escenas")
+
+  # Tambien cuando se pasan solo argumentos opcionales
+  cond2 <- tryCatch(
+    leer_escenas(guardar = FALSE),
+    error = function(e) e
+  )
+  expect_identical(conditionMessage(cond2), conditionMessage(cond))
+
+  # Los demas errores (por ejemplo escenas = NULL) no cambian
+  expect_error(
+    leer_escenas(NULL),
+    regexp = "Debes indicar qu\u00e9 escenas deseas abrir"
+  )
+})
