@@ -43,6 +43,14 @@
 #' )
 #' }
 leer_poligono <- function(archivo, campo_id = NULL) {
+  if (missing(archivo)) {
+    detener_argumento_obligatorio(
+      funcion   = "leer_poligono",
+      que_falta = "Falta indicar 'archivo' (la ruta al pol\u00edgono .shp, .kml, .kmz o .gpkg).",
+      ejemplo   = "leer_poligono(\"C:/proyecto/area_estudio.gpkg\")"
+    )
+  }
+
   args <- validar_argumentos_poligono(archivo = archivo, campo_id = campo_id)
   ruta <- args$ruta
   tipo <- args$tipo

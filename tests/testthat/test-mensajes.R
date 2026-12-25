@@ -66,3 +66,30 @@ test_that("detener() funciona cuando solucion es NULL o vacia", {
     "^No se pudo leer el archivo\\.$"
   )
 })
+
+test_that("detener_argumento_obligatorio() genera 4 lineas con formals() y call. = FALSE", {
+  fn_prueba <- function(datos, opcion = "todos", vacio = "", activo = FALSE, ...) {}
+
+  cond <- tryCatch(
+    detener_argumento_obligatorio(
+      funcion   = "fn_prueba",
+      que_falta = "Falta indicar 'datos'",
+      ejemplo   = "fn_prueba(mis_datos)",
+      fn        = fn_prueba
+    ),
+    error = function(e) e
+  )
+
+  expect_s3_class(cond, "error")
+  expect_null(conditionCall(cond))
+
+  lineas <- strsplit(conditionMessage(cond), "\n", fixed = TRUE)[[1L]]
+  expect_length(lineas, 4L)
+  expect_identical(lineas[1L], "Falta indicar 'datos'.")
+  expect_identical(
+    lineas[2L],
+    "Estructura: fn_prueba(datos, opcion = \"todos\", vacio = \"\", activo = FALSE, ...)"
+  )
+  expect_identical(lineas[3L], "Ejemplo: fn_prueba(mis_datos)")
+  expect_identical(lineas[4L], "Para ver la ayuda completa: ?fn_prueba")
+})

@@ -360,3 +360,40 @@ test_that("nombres de KML convierten entidades XML y conservan literales dentro 
     )
   )
 })
+
+test_that("leer_poligono() sin argumento obligatorio muestra las 4 lineas de ayuda en espanol", {
+  cond <- tryCatch(
+    leer_poligono(),
+    error = function(e) e
+  )
+
+  expect_s3_class(cond, "error")
+  expect_null(conditionCall(cond))
+
+  lineas <- strsplit(conditionMessage(cond), "\n", fixed = TRUE)[[1L]]
+  expect_length(lineas, 4L)
+  expect_match(lineas[1L], "archivo")
+  expect_identical(
+    lineas[2L],
+    "Estructura: leer_poligono(archivo, campo_id = NULL)"
+  )
+  expect_match(lineas[3L], "^Ejemplo: leer_poligono\\(")
+  expect_identical(lineas[4L], "Para ver la ayuda completa: ?leer_poligono")
+
+  # Tambien cuando solo se pasa campo_id
+  cond2 <- tryCatch(
+    leer_poligono(campo_id = "name"),
+    error = function(e) e
+  )
+  expect_identical(conditionMessage(cond2), conditionMessage(cond))
+
+  # Los demas errores (por ejemplo archivo = NULL o vacio) no cambian
+  expect_error(
+    leer_poligono(NULL),
+    regexp = "Debes indicar la ruta de un solo archivo de pol\u00edgono"
+  )
+  expect_error(
+    leer_poligono(""),
+    regexp = "Debes indicar la ruta de un solo archivo de pol\u00edgono"
+  )
+})

@@ -46,6 +46,8 @@ El usuario no programa. Cada error dice qué pasó y qué hacer, sin tecnicismos
 
 Usar `message()` para informar, `warning()` para algo que afecta el resultado y `stop(..., call. = FALSE)` para detener.
 
+Cuando a una función exportada con argumento obligatorio se la llame sin ese argumento, detenerse con la función interna de `R/mensajes.R` (`call. = FALSE`) mostrando cuatro líneas que enseñen a usarla: qué falta, `Estructura:` con la función y sus valores por defecto generada con `formals()`, `Ejemplo:` y `Para ver la ayuda completa: ?funcion`.
+
 ## Documentación y pruebas
 
 - Toda función exportada lleva ayuda en español: título, descripción, cada argumento con su valor por defecto, qué devuelve y un ejemplo.

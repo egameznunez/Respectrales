@@ -56,3 +56,56 @@ detener <- function(problema, solucion = NULL) {
 
   stop(mensaje, call. = FALSE)
 }
+
+#' Detener la ejecución enseñando a usar la función cuando falta un argumento obligatorio
+#'
+#' Genera automáticamente la firma de la función con [base::formals()] e
+#' interrumpe la ejecución con `stop(..., call. = FALSE)` mostrando cuatro
+#' líneas: qué argumento falta, `"Estructura:"` con sus valores por defecto,
+#' `"Ejemplo:"` y `"Para ver la ayuda completa: ?funcion"`.
+#'
+#' @param funcion Nombre de la función exportada (cadena de texto, por ejemplo
+#'   `"leer_escenas"`).
+#' @param que_falta Cadena de texto sencilla que indica qué argumento falta.
+#' @param ejemplo Cadena de texto con un ejemplo breve de llamada.
+#' @param fn Objeto función opcional; por defecto se busca `funcion` desde el
+#'   entorno que invoca.
+#'
+#' @return No devuelve valor; interrumpe la ejecución con un error.
+#' @noRd
+detener_argumento_obligatorio <- function(funcion, que_falta, ejemplo,
+                                          fn = NULL) {
+  if (is.null(fn)) {
+    fn <- get(funcion, mode = "function", envir = parent.frame())
+  }
+
+  fmls <- formals(fn)
+  nombres <- names(fmls)
+  partes <- character(length(fmls))
+
+  for (i in seq_along(fmls)) {
+    val_txt <- paste(deparse(fmls[[i]], width.cutoff = 500L), collapse = " ")
+    if (!nzchar(val_txt)) {
+      partes[i] <- nombres[i]
+    } else {
+      partes[i] <- paste0(nombres[i], " = ", val_txt)
+    }
+  }
+
+  estructura <- paste0(funcion, "(", paste(partes, collapse = ", "), ")")
+
+  que_falta <- trimws(paste0(que_falta, collapse = " "))
+  if (nzchar(que_falta) && !grepl("[.!?:]$", que_falta)) {
+    que_falta <- paste0(que_falta, ".")
+  }
+  ejemplo <- trimws(paste0(ejemplo, collapse = " "))
+
+  lineas <- c(
+    que_falta,
+    paste0("Estructura: ", estructura),
+    paste0("Ejemplo: ", ejemplo),
+    paste0("Para ver la ayuda completa: ?", funcion)
+  )
+
+  stop(paste(lineas, collapse = "\n"), call. = FALSE)
+}
