@@ -140,7 +140,7 @@ Si todas son Sentinel-2, el final es "Usa procesar_escenas()."
 
 | Cuándo | Cómo | Texto |
 | --- | --- | --- |
-| Hay Landsat 7, `metodo` no es `"ninguno"` | `informar()` | "Landsat 7 se ajusta con "jensen2026" en: NDVI, GNDVI, SAVI, EVI, NDMI. Sin ajuste: NDWI, MNDWI, NDTI, FAI." Omite la parte que quede vacía. La lista sale de `plan_armonizacion()`. |
+| Hay Landsat 7, `metodo` no es `"ninguno"` | `informar()` | "Landsat 7 se ajusta con "jensen2026" en: NDVI, GNDVI, SAVI, EVI, NDMI. Sin ajuste: NDWI, MNDWI, NDTI, FAI." Si todos se ajustan, omite la segunda parte; si ninguno se ajusta, di "Landsat 7 se calcula sin ajuste en: MVI." La lista sale de `plan_armonizacion()`. |
 | Hay Landsat 4 o 5, `metodo` no es `"ninguno"` | `avisar()` | "Landsat 4 y 5 se calculan sin ajuste. Al compararlos con otros Landsat, parte de la diferencia puede venir del sensor y no del terreno." |
 | `metodo = "ninguno"` y hay más de un grupo de sensores | `avisar()` | "Con metodo = "ninguno" no se ajusta ninguna imagen. Al comparar satélites distintos, parte de la diferencia puede venir del sensor y no del terreno." |
 | Se ajustó al menos un índice de agua | `avisar()` | "ATENCIÓN: activaste un ajuste experimental de los índices de agua de Landsat 7. Estos coeficientes no se hicieron para agua: en una imagen real, los píxeles de agua con NDWI mayor que 0 bajaron de 54 % a 10 % (de 54 % a 1 % con "roy2016"). No uses estos mapas para medir agua ni para reportar resultados. Compáralos siempre con los que no tienen ajuste. Si encuentras una forma mejor de ajustarlos, compártela en la página del proyecto." |
@@ -190,7 +190,7 @@ Los ejemplos van en `\dontrun{}`: una carpeta con polígono y dos meses, y uno c
 - `leer_escenas()` y `calcular_indices()` devuelven una lista de escenas: la primera es `[[1L]]`.
 - `unlist(columnas_resumen())` se usa para exigir columnas en `leer_resumen()`. Si agregas ahí las nuevas sin separarlas, las tablas de `procesar_escenas()` dejan de leerse y todo se vuelve a calcular.
 - `armonizado` puede ser todo `FALSE` y `coeficientes_armonizacion` todo `NA`: al leer el CSV deben seguir siendo lógico y texto, o la tabla repetida no será igual.
-- `indices = "MVI"` no ajusta nada en Landsat 7: el mensaje solo lleva la parte "Sin ajuste".
+- `indices = "MVI"` no ajusta nada en Landsat 7: el mensaje es "Landsat 7 se calcula sin ajuste en: MVI."
 - `indices` puede traer NDRE o NDCI, que en Landsat no existen. Quítalos antes de llamar a `plan_armonizacion()`, que se detiene con ellos; si no queda ninguno, no des el mensaje de Landsat 7; el mensaje sobre ellos ya lo da `informar_alcance_indices()`.
 - `etm` es una imagen casi uniforme, sin nubes ni negativos: sirve para comparar cuentas, no para probar máscaras.
 - Para otra fecha u otra zona, copia un fixture en una carpeta temporal y cambia la fecha (`20180720` y `2018-07-20`) o la zona (`026047` y `WRS_PATH`) en los nombres y en el `_MTL.txt`. No agregues fixtures al repositorio.
