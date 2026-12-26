@@ -177,12 +177,20 @@ detener_si_mezcla_sensores <- function(tabla) {
   opciones <- vapply(presentes, function(g) {
     paste0("  ", nombres[[g]], ": lotes = ", texto_numeros(tabla$n[tabla$grupo == g]))
   }, character(1))
+  n_landsat <- sum(presentes %in% c("TM", "ETM", "OLI"))
+  lineas <- c(
+    "Procesa cada grupo por separado:",
+    opciones,
+    if (n_landsat >= 2L) {
+      "Para comparar varias fechas de Landsat con Landsat 7 ajustado, usa procesar_multitemp()."
+    }
+  )
   detener(
     paste0(
       "Hay im\u00e1genes de sensores distintos y sus valores no se deben comparar sin armonizarlos. ",
       "No se proces\u00f3 ninguna."
     ),
-    paste(c("Procesa cada grupo por separado:", opciones), collapse = "\n")
+    paste(lineas, collapse = "\n")
   )
 }
 
@@ -230,24 +238,91 @@ informar_antes_de_procesar <- function(tabla, plan) {
   invisible(NULL)
 }
 
+#' Procesar una tabla de escenas ya elegida y validada
+#'
+#' @param tabla Tabla de escenas preparada.
+#' @param plan Lista de `validar_argumentos_procesar()` con `zona`.
+#' @param escenas Argumento original recibido por la función exportada.
+#' @param carpeta_salida Ruta de salida o `NULL`.
+#' @param sobrescribir Lógico (`TRUE` o `FALSE`).
+#' @param raiz Nombre de la carpeta raíz de índices (`"RES_INDICES"` o
+#'   `"RES_MULTITEMP"`).
+#' @return De forma invisible, una lista con `resumen` y `estado`.
+#' @noRd
+procesar_tabla <- function(tabla, plan, escenas, carpeta_salida, sobrescribir,
+                           raiz = "RES_INDICES") {
+  grupo <- tabla$grupo[1L]
+  alcance <- informar_alcance_indices(plan$calculo, catalogo_indices(), tabla$grupo)
+  plan$indices <- if (grupo == "S2") plan$calculo$seleccionados else alcance$indices_landsat
+  if (!length(plan$indices)) {
+    detener(
+      paste0(paste(alcance$s2_por_nombre, collapse = " y "), " solo existe para Sentinel-2 y tus im\u00e1genes son Landsat."),
+      "Indica al menos un \u00edndice disponible para Landsat; consulta indices()."
+    )
+  }
+  informar_antes_de_procesar(tabla, plan)
+
+  carpeta_nueva <- !is.null(carpeta_salida) && !dir.exists(trimws(carpeta_salida))
+  if (!is.null(carpeta_salida)) {
+    # Primero se crea: normalizePath() deja relativa una carpeta que no existe
+    crear_carpeta_salida(trimws(carpeta_salida))
+    carpeta_salida <- normalizePath(trimws(carpeta_salida), winslash = "/", mustWork = TRUE)
+  }
+  tareas <- preparar_tareas(tabla, plan$zona$sufijo, carpeta_salida, raiz = raiz)
+  bases <- unique(vapply(tareas, `[[`, character(1), "base"))
+  informar_restos_de_otra_sesion(tareas)
+
+  on.exit(quitar_carpetas_vacias(c(
+    file.path(bases, raiz), file.path(bases, "RES_COMPOSICIONES"),
+    if (carpeta_nueva) carpeta_salida
+  )), add = TRUE)
+
+  hechas <- ejecutar_tareas(tareas, plan)
+  estados <- vapply(hechas, `[[`, character(1), "estado")
+  n_total <- length(tareas)
+
+  if (all(estados == "error")) {
+    if (n_total == 1L) detener(hechas[[1L]]$detalle)
+    detener(
+      paste0("No se pudo procesar ninguna de las ", n_total, " im\u00e1genes. La primera fall\u00f3 por esto:"),
+      hechas[[1L]]$detalle
+    )
+  }
+
+  resumen <- unir_resumenes(lapply(hechas, `[[`, "tabla"))
+  estado <- tabla_de_estado(tareas, hechas)
+  if (n_total > 1L) {
+    guardar_tablas_lote(resumen, estado, carpeta_del_lote(bases, tareas, escenas, raiz = raiz))
+    informar(texto_cierre_lote(estados))
+  }
+  informar_confianza_baja(resumen)
+  avisar_pendientes(tareas, hechas, sobrescribir)
+
+  class(resumen) <- c("diagnostico", "data.frame")
+  invisible(list(resumen = resumen, estado = estado))
+}
+
 #' Preparar una tarea por imagen, con sus carpetas de salida
 #'
 #' @param tabla Imágenes elegidas.
 #' @param sufijo Final del nombre de las carpetas, según el polígono.
 #' @param carpeta_salida Ruta normalizada o `NULL`.
+#' @param raiz Nombre de la carpeta raíz de índices.
 #' @return Lista de tareas. Las que repiten carpeta llevan `error`.
 #' @noRd
-preparar_tareas <- function(tabla, sufijo, carpeta_salida) {
+preparar_tareas <- function(tabla, sufijo, carpeta_salida, raiz = "RES_INDICES") {
   usadas <- character(0)
   lapply(seq_len(nrow(tabla)), function(i) {
     fila <- tabla[i, , drop = FALSE]
     base <- if (is.null(carpeta_salida)) dirname(fila$ruta) else carpeta_salida
     nombres <- nombres_salida_escena(fila, sufijo)
+    dir_raiz <- file.path(base, raiz, fsep = "/")
     tarea <- list(
       fila    = fila,
       base    = base,
+      raiz    = dir_raiz,
       prefijo = nombres$prefijo,
-      indices = file.path(base, "RES_INDICES", nombres$subcarpeta, fsep = "/"),
+      indices = file.path(dir_raiz, nombres$subcarpeta, fsep = "/"),
       color   = file.path(base, "RES_COMPOSICIONES", nombres$subcarpeta, fsep = "/")
     )
     if (tarea$indices %in% usadas) {
@@ -266,7 +341,7 @@ preparar_tareas <- function(tabla, sufijo, carpeta_salida) {
 #'
 #' @noRd
 informar_restos_de_otra_sesion <- function(tareas) {
-  for (d in unique(file.path(vapply(tareas, `[[`, character(1), "base"), "RES_INDICES", fsep = "/"))) {
+  for (d in unique(vapply(tareas, `[[`, character(1), "raiz"))) {
     avisar_temporales_olvidados(d)
   }
   for (tarea in tareas) {
@@ -527,8 +602,9 @@ hacer_tarea <- function(tarea, plan) {
 #' @return Tabla de `guardar_resultados_escena()`.
 #' @noRd
 calcular_y_guardar <- function(esc, tarea, plan) {
-  crear_carpeta_salida(file.path(tarea$base, "RES_INDICES"))
-  temporal <- preparar_carpeta_temporal_calculo(file.path(tarea$base, "RES_INDICES"), avisar = FALSE)
+  dir_raiz <- if (!is.null(tarea$raiz)) tarea$raiz else file.path(tarea$base, "RES_INDICES", fsep = "/")
+  crear_carpeta_salida(dir_raiz)
+  temporal <- preparar_carpeta_temporal_calculo(dir_raiz, avisar = FALSE)
   calculado <- NULL
   on.exit({
     # En Windows hay que soltar los mapas antes de borrar sus archivos
@@ -802,15 +878,16 @@ tabla_de_estado <- function(tareas, hechas) {
 #'
 #' @param bases Carpetas base distintas de las tareas.
 #' @param escenas Argumento original.
-#' @return Ruta de una carpeta `RES_INDICES`, nunca dentro de una escena.
+#' @param raiz Nombre de la carpeta raíz de índices.
+#' @return Ruta de la carpeta raíz (`RES_INDICES` o `RES_MULTITEMP`), nunca dentro de una escena.
 #' @noRd
-carpeta_del_lote <- function(bases, tareas, escenas) {
+carpeta_del_lote <- function(bases, tareas, escenas, raiz = "RES_INDICES") {
   base <- bases[1L]
   if (length(bases) > 1L && is.character(escenas) && length(escenas) == 1L && dir.exists(trimws(escenas))) {
     dada <- normalizePath(trimws(escenas), winslash = "/", mustWork = TRUE)
     if (!dada %in% vapply(tareas, function(t) t$fila$ruta, character(1))) base <- dada
   }
-  file.path(base, "RES_INDICES", fsep = "/")
+  file.path(base, raiz, fsep = "/")
 }
 
 #' Guardar la tabla con todas las fechas y la de estado
