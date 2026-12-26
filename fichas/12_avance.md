@@ -1,12 +1,14 @@
 # Avance de la ficha 12
 
 - [x] Etapa 1. Las ventanas
-- [ ] Etapa 2. Las preguntas y la instrucción
+- [x] Etapa 2. Las preguntas y la instrucción
 - [ ] Etapa 3. La función, su ayuda y la revisión completa
 
 ## Notas para quien continúe
 
 Decisiones confirmadas por Emmanuel (26 de diciembre de 2026):
+
+- En `args` conservar `poligono` y `carpeta_salida` aunque sean `NULL` (usando `list(poligono = NULL, ...)`). `lotes` solo se agrega cuando no son todas las imágenes.
 
 - Cancelar en el selector de archivo (paso 4) o en el selector de carpeta de salida (paso 6) cancela todo el asistente y devuelve `NULL`. Solo se regresa a la lista cuando el archivo de polígono elegido no sirve.
 - Si se eligen juntas las familias `vegetacion` y `agua` sin marcar `todos`, se conservan como `c("vegetacion", "agua")` (no se reemplazan por `"todos"`).
