@@ -1251,6 +1251,17 @@ calcular_una_escena <- function(esc, indices_esc, args, cat, max_filas_bloque,
     )
   }
 
+  armo_esc <- if (is.null(args$armonizacion)) {
+    NULL
+  } else {
+    preparar_armonizacion_escena(
+      cfg_armo    = args$armonizacion,
+      grupo       = grupo,
+      indices_esc = indices_esc,
+      cat         = cat
+    )
+  }
+
   if (isTRUE(args$excluir_aerosol) && is.null(esc$aerosol)) {
     avisar(
       "En la escena ", id_esc,
@@ -1702,6 +1713,41 @@ calcular_una_escena <- function(esc, indices_esc, args, cat, max_filas_bloque,
               denominador_minimo = denominador_minimo,
               l_savi             = l_savi
             )
+            if (!is.null(armo_esc)) {
+              forma_k <- armo_esc$formas[[nm_k]]
+              if (!identical(forma_k, "ninguna")) {
+                pos_val <- which(ev$estado %in% c(1L, 2L, 3L))
+                if (length(pos_val) > 0L) {
+                  if (identical(forma_k, "indice")) {
+                    ev$valor[pos_val] <- ajustar_indice(
+                      ev$valor[pos_val],
+                      armo_esc$coef_todos$indice[[nm_k]]
+                    )
+                  } else if (identical(forma_k, "banda")) {
+                    b_val <- lapply(b_cand, `[`, pos_val)
+                    b_aj <- ajustar_bandas(
+                      b_p      = b_val,
+                      metodo   = armo_esc$metodo,
+                      recortar = recortar_bandas_indice(nm_k)
+                    )
+                    ev2 <- evaluar_formula_candidatos(
+                      nombre             = nm_k,
+                      b_p                = b_aj,
+                      longitudes         = armo_esc$long_oli,
+                      denominador_minimo = denominador_minimo,
+                      l_savi             = l_savi
+                    )
+                    ev$valor[pos_val] <- ev2$valor
+                    cayo_22_23 <- ev2$estado %in% c(22L, 23L)
+                    if (any(cayo_22_23)) {
+                      pos_cayo <- pos_val[cayo_22_23]
+                      ev$valor[pos_cayo] <- NA_real_
+                      ev$estado[pos_cayo] <- ev2$estado[cayo_22_23]
+                    }
+                  }
+                }
+              }
+            }
             mat_ind[idx_p, k] <- ev$valor
             est_k[idx_p] <- ev$estado
           }
@@ -1824,6 +1870,9 @@ calcular_una_escena <- function(esc, indices_esc, args, cat, max_filas_bloque,
     resolucion             = resolucion_usada,
     bandas                 = bandas_cod_idx
   )
+  if (!is.null(armo_esc)) {
+    meta_out$calculo$armonizacion <- armo_esc$meta
+  }
 
   estado_io$exito <- TRUE
 

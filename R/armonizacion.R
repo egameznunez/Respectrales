@@ -303,7 +303,7 @@ resolver_indices_plan_armonizacion <- function(indices, cat) {
 #' recibido y la jerarquía de reglas de la armonización de Landsat.
 #'
 #' @param grupo Grupo de sensor Landsat: `"ETM"`, `"OLI"` o `"TM"`. Con
-#'   Sentinel-2 se detiene con [detener()].
+#'   Sentinel-2 se detiene con `detener()`.
 #' @param indices Vector de caracteres con siglas de índices (o familias).
 #' @param metodo Cadena con el método: `"jensen2026"`, `"roy2016"` o
 #'   `"ninguno"`.
@@ -411,5 +411,76 @@ plan_armonizacion <- function(grupo, indices, metodo, armonizar_agua) {
     armonizado = armonizado,
     motivo = motivo,
     stringsAsFactors = FALSE
+  )
+}
+
+#' Preparar el plan y los coeficientes usados para armonizar una escena
+#'
+#' Valida `args$armonizacion`, construye la tabla de decisión con
+#' `plan_armonizacion()` y filtra los coeficientes efectivamente empleados por
+#' los índices que se armonizan en la escena.
+#'
+#' @param cfg_armo Lista con `metodo` y `armonizar_agua`.
+#' @param grupo Grupo de sensor de la escena (`"ETM"`, `"OLI"`, `"TM"` o `"S2"`).
+#' @param indices_esc Vector de siglas de índices a calcular en la escena.
+#' @param cat Catálogo devuelto por `catalogo_indices()`.
+#'
+#' @return Lista interna con `metodo`, `armonizar_agua`, `formas`, `coef_todos`,
+#'   `long_oli` y `meta` (para guardar en `meta$calculo$armonizacion`).
+#' @noRd
+preparar_armonizacion_escena <- function(cfg_armo, grupo, indices_esc, cat) {
+  if (!is.list(cfg_armo)) {
+    detener(
+      "La opci\u00f3n 'armonizacion' debe ser NULL o una lista con 'metodo' y 'armonizar_agua'."
+    )
+  }
+
+  metodo <- cfg_armo$metodo
+  armonizar_agua <- cfg_armo$armonizar_agua
+
+  tabla_plan <- plan_armonizacion(
+    grupo          = grupo,
+    indices        = indices_esc,
+    metodo         = metodo,
+    armonizar_agua = armonizar_agua
+  )
+
+  coef_todos <- coeficientes_armonizacion(metodo)
+
+  idx_por_indice <- tabla_plan$indice[tabla_plan$armonizado & tabla_plan$forma == "indice"]
+  idx_por_banda  <- tabla_plan$indice[tabla_plan$armonizado & tabla_plan$forma == "banda"]
+
+  coef_indice_usados <- if (length(idx_por_indice) > 0L) {
+    coef_todos$indice[idx_por_indice]
+  } else {
+    list()
+  }
+
+  coef_banda_usados <- if (length(idx_por_banda) > 0L) {
+    bandas_usadas <- unique(unlist(
+      lapply(idx_por_banda, function(nm) cat[[nm]]$bandas_landsat),
+      use.names = FALSE
+    ))
+    orden_bandas <- names(coef_todos$banda)[names(coef_todos$banda) %in% bandas_usadas]
+    coef_todos$banda[orden_bandas]
+  } else {
+    list()
+  }
+
+  list(
+    metodo         = metodo,
+    armonizar_agua = armonizar_agua,
+    formas         = stats::setNames(tabla_plan$forma, tabla_plan$indice),
+    coef_todos     = coef_todos,
+    long_oli       = longitudes_landsat("OLI"),
+    meta           = list(
+      metodo         = metodo,
+      armonizar_agua = armonizar_agua,
+      plan           = tabla_plan,
+      coeficientes   = list(
+        indice = coef_indice_usados,
+        banda  = coef_banda_usados
+      )
+    )
   )
 }

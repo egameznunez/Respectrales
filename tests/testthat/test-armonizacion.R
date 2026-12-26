@@ -356,3 +356,447 @@ test_that("Etapa 3: plan_armonizacion se detiene con Sentinel-2 o metodo descono
     "No reconozco el m\u00e9todo"
   )
 })
+
+# Ayudas locales para las pruebas de la Etapa 4 (sin modificar test-calcular_indices.R ni fixtures)
+ruta_esc_armo <- function(...) {
+  testthat::test_path("fixtures", "esc", ...)
+}
+
+copiar_dir_armo <- function(origen, destino_padre, nombre = basename(origen)) {
+  dest <- file.path(destino_padre, nombre)
+  dir.create(dest, recursive = TRUE, showWarnings = FALSE)
+  archivos <- list.files(origen, full.names = TRUE)
+  file.copy(archivos, dest, recursive = TRUE)
+  dest
+}
+
+reescribir_tif_armo <- function(ruta, valores, datatype = "INT2U") {
+  r <- terra::rast(ruta) * 1
+  if (length(valores) == 1L) {
+    terra::values(r) <- rep(valores, terra::ncell(r))
+  } else {
+    vals_actuales <- as.vector(terra::values(r))
+    vals_actuales[seq_along(valores)] <- valores
+    terra::values(r) <- vals_actuales
+  }
+  f_tmp <- paste0(ruta, ".tmp.tif")
+  terra::writeRaster(
+    r,
+    f_tmp,
+    overwrite = TRUE,
+    wopt = list(datatype = datatype, gdal = "COMPRESS=DEFLATE", progress = 0)
+  )
+  unlink(ruta)
+  file.rename(f_tmp, ruta)
+  invisible(ruta)
+}
+
+configurar_mtl_decimal_armo <- function(dir_landsat) {
+  mtl <- list.files(dir_landsat, pattern = "_MTL\\.txt$", full.names = TRUE)[1L]
+  lin <- readLines(mtl, warn = FALSE, encoding = "UTF-8")
+  lin <- gsub(
+    "(REFLECTANCE_MULT_BAND_[0-9]+\\s*=\\s*)[0-9.Ee+-]+",
+    "\\10.0001",
+    lin
+  )
+  lin <- gsub(
+    "(REFLECTANCE_ADD_BAND_[0-9]+\\s*=\\s*)[0-9.Ee+-]+",
+    "\\1-0.1",
+    lin
+  )
+  writeLines(lin, mtl, useBytes = TRUE)
+  invisible(mtl)
+}
+
+dn_desde_refl_armo <- function(refl) {
+  ifelse(is.na(refl), 0L, as.integer(round((refl + 0.1) * 10000)))
+}
+
+calcular_escena_armo <- function(esc, indices_esc, armonizacion = NULL,
+                                 max_filas_bloque = 64L, dir_padre = tempdir()) {
+  dir_trabajo <- tempfile("armo_io_", tmpdir = dir_padre)
+  dir.create(dir_trabajo, recursive = TRUE, showWarnings = FALSE)
+  lote_io <- new.env(parent = emptyenv())
+  lote_io$archivos <- character(0)
+  args <- list(
+    nir                    = "B08",
+    excluir_aerosol        = FALSE,
+    excluir_sin_clasificar = FALSE,
+    conservar_sombras      = FALSE,
+    carpeta_temporal       = NULL
+  )
+  if (!is.null(armonizacion)) {
+    args$armonizacion <- armonizacion
+  }
+  suppressMessages(
+    calcular_una_escena(
+      esc              = esc,
+      indices_esc      = indices_esc,
+      args             = args,
+      cat              = catalogo_indices(),
+      max_filas_bloque = as.integer(max_filas_bloque),
+      dir_temporal     = dir_trabajo,
+      lote_io          = lote_io
+    )
+  )
+}
+
+test_that("Etapa 4.1: sin la opcion de armonizar, calcular_una_escena coincide con calcular_indices en etm, oli, tm y s2", {
+  tmp <- tempfile("armo_41_")
+  dir.create(tmp, recursive = TRUE)
+  on.exit({
+    gc(verbose = FALSE)
+    unlink(tmp, recursive = TRUE, force = TRUE)
+  }, add = TRUE)
+
+  rutas <- list(
+    etm = ruta_esc_armo("etm"),
+    oli = ruta_esc_armo("oli"),
+    tm  = ruta_esc_armo("tm"),
+    s2  = ruta_esc_armo("s2_511.SAFE")
+  )
+
+  for (nm in names(rutas)) {
+    esc <- suppressMessages(leer_escenas(rutas[[nm]]))[[1L]]
+    idx_ped <- if (nm == "s2") c("NDVI", "NDRE", "NDWI") else c("NDVI", "GNDVI", "NDWI")
+    ref <- suppressMessages(calcular_indices(esc, indices = idx_ped))[[1L]]
+    dir_sub <- calcular_escena_armo(esc, idx_ped, armonizacion = NULL, dir_padre = tmp)
+
+    expect_false("armonizacion" %in% names(dir_sub$meta$calculo))
+    expect_null(dir_sub$meta$calculo$armonizacion)
+    expect_identical(dir_sub$conteo, ref$conteo)
+    expect_identical(dir_sub$meta$calculo, ref$meta$calculo)
+
+    for (rk in names(ref$indices)) {
+      expect_equal(
+        as.matrix(terra::values(dir_sub$indices[[rk]])),
+        as.matrix(terra::values(ref$indices[[rk]])),
+        tolerance = 1e-6
+      )
+      expect_identical(
+        as.matrix(terra::values(dir_sub$estado[[rk]])),
+        as.matrix(terra::values(ref$estado[[rk]]))
+      )
+      expect_identical(
+        as.vector(terra::values(dir_sub$negativa[[rk]])),
+        as.vector(terra::values(ref$negativa[[rk]]))
+      )
+    }
+  }
+})
+
+test_that("Etapa 4.2 y 4.5: en etm con Jensen, NDVI y GNDVI coinciden con cuentas desde DN y dan igual con bloques de 7 y 64 filas", {
+  tmp <- tempfile("armo_42_")
+  dir.create(tmp, recursive = TRUE)
+  on.exit({
+    gc(verbose = FALSE)
+    unlink(tmp, recursive = TRUE, force = TRUE)
+  }, add = TRUE)
+
+  etm_dir <- copiar_dir_armo(ruta_esc_armo("etm"), tmp, "etm_dn")
+  b2_tif <- file.path(etm_dir, "LE07_026047_20180720_SR_B2.TIF")
+  b3_tif <- file.path(etm_dir, "LE07_026047_20180720_SR_B3.TIF")
+  b4_tif <- file.path(etm_dir, "LE07_026047_20180720_SR_B4.TIF")
+  qa_tif <- file.path(etm_dir, "LE07_026047_20180720_QA_PIXEL.TIF")
+  rs_tif <- file.path(etm_dir, "LE07_026047_20180720_QA_RADSAT.TIF")
+
+  n_cel <- terra::ncell(terra::rast(b2_tif))
+  seq_cel <- seq_len(n_cel) - 1L
+  dn_b2 <- as.integer(9500L + (seq_cel %% 120L) * 25L)
+  dn_b3 <- as.integer(9000L + (seq_cel %% 110L) * 20L)
+  dn_b4 <- as.integer(16000L + (seq_cel %% 130L) * 40L)
+
+  reescribir_tif_armo(b2_tif, dn_b2)
+  reescribir_tif_armo(b3_tif, dn_b3)
+  reescribir_tif_armo(b4_tif, dn_b4)
+  reescribir_tif_armo(qa_tif, 21824L)
+  reescribir_tif_armo(rs_tif, 0L)
+
+  # Cuentas directas desde los DN con MULT = 2.75e-05 y ADD = -0.2 del MTL
+  r_verde <- dn_b2 * 2.75e-05 - 0.2
+  r_rojo  <- dn_b3 * 2.75e-05 - 0.2
+  r_nir   <- dn_b4 * 2.75e-05 - 0.2
+
+  ndvi_orig <- (r_nir - r_rojo) / (r_nir + r_rojo)
+  ndvi_esp <- 0.0054707061849370575 +
+    1.2289337840639405 * ndvi_orig -
+    0.3196664815824306 * (ndvi_orig^2) +
+    0.05754890717804528 * (ndvi_orig^3)
+
+  verde_j <- 0.005391496327775858 + 0.9138923526235012 * r_verde
+  nir_j   <- 0.026380730396490026 + 0.9407437632945115 * r_nir
+  gndvi_esp <- (nir_j - verde_j) / (nir_j + verde_j)
+
+  esc <- suppressMessages(leer_escenas(etm_dir))[[1L]]
+  sin_armo <- suppressMessages(calcular_indices(esc, indices = c("NDVI", "GNDVI")))[[1L]]
+
+  cfg_j <- list(metodo = "jensen2026", armonizar_agua = FALSE)
+  res_64 <- calcular_escena_armo(esc, c("NDVI", "GNDVI"), armonizacion = cfg_j, max_filas_bloque = 64L, dir_padre = tmp)
+  res_7  <- calcular_escena_armo(esc, c("NDVI", "GNDVI"), armonizacion = cfg_j, max_filas_bloque = 7L,  dir_padre = tmp)
+
+  vals_64 <- terra::values(res_64$indices$r30)
+  vals_7  <- terra::values(res_7$indices$r30)
+
+  expect_equal(as.vector(vals_64[, "NDVI"]),  ndvi_esp,  tolerance = 1e-6)
+  expect_equal(as.vector(vals_64[, "GNDVI"]), gndvi_esp, tolerance = 1e-6)
+
+  # Bloques de 7 y 64 filas dan exactamente el mismo resultado
+  expect_equal(vals_7, vals_64, tolerance = 1e-6)
+  expect_identical(terra::values(res_7$estado$r30), terra::values(res_64$estado$r30))
+  expect_identical(terra::values(res_7$negativa$r30), terra::values(res_64$negativa$r30))
+  expect_identical(res_7$conteo, res_64$conteo)
+
+  # Estado, negativa y conteo no cambian respecto a sin armonizar
+  expect_identical(terra::values(res_64$estado$r30), terra::values(sin_armo$estado$r30))
+  expect_identical(terra::values(res_64$negativa$r30), terra::values(sin_armo$negativa$r30))
+  expect_identical(res_64$conteo, sin_armo$conteo)
+
+  # Metadatos de armonizacion guardados
+  meta_a <- res_64$meta$calculo$armonizacion
+  expect_identical(meta_a$metodo, "jensen2026")
+  expect_false(meta_a$armonizar_agua)
+  expect_identical(meta_a$plan$indice, c("NDVI", "GNDVI"))
+  expect_named(meta_a$coeficientes$indice, "NDVI")
+  expect_named(meta_a$coeficientes$banda, c("verde", "nir"))
+})
+
+test_that("Etapa 4.3 y 4.4: oli, tm y ninguno no cambian; agua cambia solo con armonizar_agua = TRUE; manglares nunca cambian", {
+  tmp <- tempfile("armo_43_")
+  dir.create(tmp, recursive = TRUE)
+  on.exit({
+    gc(verbose = FALSE)
+    unlink(tmp, recursive = TRUE, force = TRUE)
+  }, add = TRUE)
+
+  idx_todos <- c("NDVI", "GNDVI", "SAVI", "EVI", "NDMI", "NDWI", "MNDWI", "NDTI", "FAI", "MMRI", "MVI")
+
+  # OLI y TM no cambian aunque se pida Jensen y armonizar_agua = TRUE
+  for (g in c("oli", "tm")) {
+    esc_g <- suppressMessages(leer_escenas(ruta_esc_armo(g)))[[1L]]
+    ref_g <- suppressMessages(calcular_indices(esc_g, indices = idx_todos))[[1L]]
+    arm_g <- calcular_escena_armo(
+      esc_g,
+      idx_todos,
+      armonizacion = list(metodo = "jensen2026", armonizar_agua = TRUE),
+      dir_padre = tmp
+    )
+    expect_equal(terra::values(arm_g$indices$r30), terra::values(ref_g$indices$r30), tolerance = 1e-6)
+    expect_identical(terra::values(arm_g$estado$r30), terra::values(ref_g$estado$r30))
+    expect_identical(arm_g$conteo, ref_g$conteo)
+    expect_false(any(arm_g$meta$calculo$armonizacion$plan$armonizado))
+    expect_length(arm_g$meta$calculo$armonizacion$coeficientes$indice, 0L)
+    expect_length(arm_g$meta$calculo$armonizacion$coeficientes$banda, 0L)
+  }
+
+  # ETM con "ninguno" no cambia nada
+  esc_etm <- suppressMessages(leer_escenas(ruta_esc_armo("etm")))[[1L]]
+  ref_etm <- suppressMessages(calcular_indices(esc_etm, indices = idx_todos))[[1L]]
+  arm_ninguno <- calcular_escena_armo(
+    esc_etm,
+    idx_todos,
+    armonizacion = list(metodo = "ninguno", armonizar_agua = TRUE),
+    dir_padre = tmp
+  )
+  expect_equal(terra::values(arm_ninguno$indices$r30), terra::values(ref_etm$indices$r30), tolerance = 1e-6)
+  expect_identical(arm_ninguno$conteo, ref_etm$conteo)
+
+  # ETM con armonizar_agua = FALSE vs TRUE
+  arm_agua_no <- calcular_escena_armo(
+    esc_etm,
+    idx_todos,
+    armonizacion = list(metodo = "jensen2026", armonizar_agua = FALSE),
+    dir_padre = tmp
+  )
+  arm_agua_si <- calcular_escena_armo(
+    esc_etm,
+    idx_todos,
+    armonizacion = list(metodo = "jensen2026", armonizar_agua = TRUE),
+    dir_padre = tmp
+  )
+
+  v_ref <- terra::values(ref_etm$indices$r30)
+  v_no  <- terra::values(arm_agua_no$indices$r30)
+  v_si  <- terra::values(arm_agua_si$indices$r30)
+
+  for (ag in c("NDWI", "MNDWI", "NDTI", "FAI")) {
+    expect_equal(v_no[, ag], v_ref[, ag], tolerance = 1e-6, label = paste(ag, "agua=FALSE"))
+    expect_gt(max(abs(v_si[, ag] - v_ref[, ag]), na.rm = TRUE), 1e-4, label = paste(ag, "agua=TRUE"))
+  }
+
+  # MMRI y MVI no cambian nunca (ni con Jensen ni con Roy ni con armonizar_agua = TRUE)
+  arm_roy_si <- calcular_escena_armo(
+    esc_etm,
+    c("MMRI", "MVI"),
+    armonizacion = list(metodo = "roy2016", armonizar_agua = TRUE),
+    dir_padre = tmp
+  )
+  v_roy_m <- terra::values(arm_roy_si$indices$r30)
+  for (mg in c("MMRI", "MVI")) {
+    expect_equal(v_no[, mg], v_ref[, mg], tolerance = 1e-6)
+    expect_equal(v_si[, mg], v_ref[, mg], tolerance = 1e-6)
+    expect_equal(v_roy_m[, mg], v_ref[, mg], tolerance = 1e-6)
+  }
+
+  # Sentinel-2 se detiene con detener() si se pasa armonizacion
+  esc_s2 <- suppressMessages(leer_escenas(ruta_esc_armo("s2_511.SAFE")))[[1L]]
+  expect_error(
+    calcular_escena_armo(
+      esc_s2,
+      "NDVI",
+      armonizacion = list(metodo = "jensen2026", armonizar_agua = FALSE),
+      dir_padre = tmp
+    ),
+    "Sentinel-2 no se armoniza"
+  )
+})
+
+test_that("Etapa 4.6 y 4.7: pixeles con indice negativo, banda negativa, saturacion, nube y EVI fuera de rango con Roy", {
+  tmp <- tempfile("armo_46_")
+  dir.create(tmp, recursive = TRUE)
+  on.exit({
+    gc(verbose = FALSE)
+    unlink(tmp, recursive = TRUE, force = TRUE)
+  }, add = TRUE)
+
+  etm_dir <- copiar_dir_armo(ruta_esc_armo("etm"), tmp, "etm_casos")
+  configurar_mtl_decimal_armo(etm_dir)
+
+  b1_tif <- file.path(etm_dir, "LE07_026047_20180720_SR_B1.TIF") # azul
+  b2_tif <- file.path(etm_dir, "LE07_026047_20180720_SR_B2.TIF") # verde
+  b3_tif <- file.path(etm_dir, "LE07_026047_20180720_SR_B3.TIF") # rojo
+  b4_tif <- file.path(etm_dir, "LE07_026047_20180720_SR_B4.TIF") # nir
+  b5_tif <- file.path(etm_dir, "LE07_026047_20180720_SR_B5.TIF") # swir1
+  qa_tif <- file.path(etm_dir, "LE07_026047_20180720_QA_PIXEL.TIF")
+  rs_tif <- file.path(etm_dir, "LE07_026047_20180720_QA_RADSAT.TIF")
+
+  n_cel <- terra::ncell(terra::rast(b1_tif))
+  r_azul  <- rep(0.04, n_cel)
+  r_verde <- rep(0.07, n_cel)
+  r_rojo  <- rep(0.06, n_cel)
+  r_nir   <- rep(0.30, n_cel)
+  r_swir1 <- rep(0.18, n_cel)
+  qa_vals <- rep(21824L, n_cel)
+  rs_vals <- rep(0L, n_cel)
+
+  # Pixel 2: indice NDVI negativo (nir = 0.05, rojo = 0.25 -> NDVI = -2/3)
+  r_nir[2]  <- 0.05
+  r_rojo[2] <- 0.25
+
+  # Pixel 3: una banda negativa (rojo = -0.01, nir = 0.30 -> SAVI Jensen 0.569232552270, estado 2)
+  r_rojo[3] <- -0.01
+  r_nir[3]  <- 0.30
+
+  # Pixel 4: saturado en banda 3 / rojo (QA_RADSAT bit 2 = 4L -> estado 13 en NDVI/SAVI/EVI, valido en GNDVI)
+  rs_vals[4] <- 4L
+
+  # Pixel 5: nube en QA_PIXEL (bit 3 = 8L -> 21832L -> estado 12 y NA en todo)
+  qa_vals[5] <- 21832L
+
+  # Pixel 6: EVI con azul = 0.25, nir = 0.10, rojo = 0.05 (-0.263157894737 sin armonizar y con Jensen; codigo 23 con Roy)
+  r_azul[6] <- 0.25
+  r_nir[6]  <- 0.10
+  r_rojo[6] <- 0.05
+
+  reescribir_tif_armo(b1_tif, dn_desde_refl_armo(r_azul))
+  reescribir_tif_armo(b2_tif, dn_desde_refl_armo(r_verde))
+  reescribir_tif_armo(b3_tif, dn_desde_refl_armo(r_rojo))
+  reescribir_tif_armo(b4_tif, dn_desde_refl_armo(r_nir))
+  reescribir_tif_armo(b5_tif, dn_desde_refl_armo(r_swir1))
+  reescribir_tif_armo(qa_tif, qa_vals)
+  reescribir_tif_armo(rs_tif, rs_vals)
+
+  esc <- suppressMessages(leer_escenas(etm_dir))[[1L]]
+  idx_sel <- c("NDVI", "GNDVI", "SAVI", "EVI", "FAI")
+
+  ref <- suppressMessages(calcular_indices(esc, indices = idx_sel))[[1L]]
+  jen <- calcular_escena_armo(
+    esc,
+    idx_sel,
+    armonizacion = list(metodo = "jensen2026", armonizar_agua = TRUE),
+    max_filas_bloque = 7L,
+    dir_padre = tmp
+  )
+  roy <- calcular_escena_armo(
+    esc,
+    idx_sel,
+    armonizacion = list(metodo = "roy2016", armonizar_agua = TRUE),
+    max_filas_bloque = 7L,
+    dir_padre = tmp
+  )
+
+  v_ref <- terra::values(ref$indices$r30)
+  v_jen <- terra::values(jen$indices$r30)
+  v_roy <- terra::values(roy$indices$r30)
+  e_ref <- terra::values(ref$estado$r30)
+  e_jen <- terra::values(jen$estado$r30)
+  e_roy <- terra::values(roy$estado$r30)
+  n_ref <- as.vector(terra::values(ref$negativa$r30))
+  n_jen <- as.vector(terra::values(jen$negativa$r30))
+  n_roy <- as.vector(terra::values(roy$negativa$r30))
+
+  # REFL_NEGATIVA nunca cambia con armonizacion
+  expect_identical(n_jen, n_ref)
+  expect_identical(n_roy, n_ref)
+  expect_identical(as.integer(n_jen[3]), 4L) # bit de rojo negativo
+  expect_true(is.na(n_jen[5]))   # nube queda NA en REFL_NEGATIVA
+
+  # Pixel 1 (normal: 0.04, 0.07, 0.06, 0.30, 0.18) regresa a su mismo pixel con valores de Etapa 2
+  expect_equal(unname(v_jen[1, "NDVI"]),  0.699737431799, tolerance = 1e-6)
+  expect_equal(unname(v_jen[1, "GNDVI"]), 0.632963669030, tolerance = 1e-6)
+  expect_equal(unname(v_jen[1, "SAVI"]),  0.434686029418, tolerance = 1e-6)
+  expect_equal(unname(v_jen[1, "EVI"]),   0.464405279893, tolerance = 1e-6)
+  expect_equal(unname(v_jen[1, "FAI"]),   0.223269817823, tolerance = 1e-6)
+  expect_equal(unname(v_roy[1, "FAI"]),   0.206967685535, tolerance = 1e-6)
+
+  # Pixel 2: NDVI negativo no se modifica con Jensen y conserva estado 1
+  expect_equal(unname(v_ref[2, "NDVI"]), -2 / 3, tolerance = 1e-6)
+  expect_equal(unname(v_jen[2, "NDVI"]), -2 / 3, tolerance = 1e-6)
+  expect_identical(as.integer(e_jen[2, "NDVI"]), 1L)
+
+  # Pixel 3: banda rojo negativa (-0.01) conserva estado 2 en SAVI/NDVI y 3 en EVI/FAI
+  expect_equal(unname(v_jen[3, "SAVI"]), 0.569232552270, tolerance = 1e-6)
+  expect_identical(as.integer(e_jen[3, "SAVI"]), 2L)
+  expect_identical(as.integer(e_roy[3, "SAVI"]), 2L)
+  expect_identical(as.integer(e_jen[3, "FAI"]),  3L)
+  expect_identical(as.integer(e_roy[3, "EVI"]),  3L)
+
+  # Pixel 4: saturado en rojo -> estado 13 y NA en NDVI/SAVI/EVI/FAI, pero valido en GNDVI
+  for (nm_rojo in c("NDVI", "SAVI", "EVI", "FAI")) {
+    expect_true(is.na(v_jen[4, nm_rojo]))
+    expect_true(is.na(v_roy[4, nm_rojo]))
+    expect_identical(as.integer(e_jen[4, nm_rojo]), 13L)
+    expect_identical(as.integer(e_roy[4, nm_rojo]), 13L)
+  }
+  expect_equal(unname(v_jen[4, "GNDVI"]), 0.632963669030, tolerance = 1e-6)
+  expect_identical(as.integer(e_jen[4, "GNDVI"]), 1L)
+
+  # Pixel 5: nube -> estado 12 y NA en todos los indices
+  expect_true(all(is.na(v_jen[5, ])))
+  expect_true(all(is.na(v_roy[5, ])))
+  expect_identical(as.integer(e_jen[5, ]), rep(12L, length(idx_sel)))
+  expect_identical(as.integer(e_roy[5, ]), rep(12L, length(idx_sel)))
+
+  # Pixel 6 (Punto 7): EVI con azul 0.25, nir 0.10 y rojo 0.05
+  expect_equal(unname(v_ref[6, "EVI"]), -0.263157894737, tolerance = 1e-6)
+  expect_identical(as.integer(e_ref[6, "EVI"]), 1L)
+
+  # Con Jensen conserva -0.263157894737 y estado 1
+  expect_equal(unname(v_jen[6, "EVI"]), -0.263157894737, tolerance = 1e-6)
+  expect_identical(as.integer(e_jen[6, "EVI"]), 1L)
+  expect_identical(e_jen, e_ref)
+  expect_identical(jen$conteo, ref$conteo)
+
+  # Con Roy cae en -1.18 (< -1), queda NA con estado 23 y el conteo refleja el estado final
+  expect_true(is.na(v_roy[6, "EVI"]))
+  expect_identical(as.integer(e_roy[6, "EVI"]), 23L)
+  cnt_ref_evi <- ref$conteo[ref$conteo$indice == "EVI", ]
+  cnt_roy_evi <- roy$conteo[roy$conteo$indice == "EVI", ]
+  expect_identical(
+    cnt_roy_evi$pixeles[cnt_roy_evi$codigo == 23L],
+    cnt_ref_evi$pixeles[cnt_ref_evi$codigo == 23L] + 1L
+  )
+  expect_identical(
+    cnt_roy_evi$pixeles[cnt_roy_evi$codigo == 1L],
+    cnt_ref_evi$pixeles[cnt_ref_evi$codigo == 1L] - 1L
+  )
+})

@@ -1,5 +1,6 @@
 # Respectrales 0.0.0.9000
 
+* Armonización interna de índices de Landsat 7 (ETM+) hacia Landsat 8 y 9 (OLI) con los coeficientes de Jensen et al. (2026) y Roy et al. (2016), como primera parte de `procesar_multitemp()`.
 * Nueva función `procesar_escenas()` que hace todo con una instrucción sobre una o muchas imágenes: busca, recorta, calcula, revisa, guarda y crea la imagen de color. Una imagen dañada no detiene a las demás, al repetir solo se hacen las que faltan, no mezcla sensores distintos y junta todas las fechas en una sola tabla.
 * La tabla de `resultados()` incluye el área del polígono y los límites con los que se decidió la confianza.
 * Nueva función `resultados()` que guarda en `RES_INDICES/` un mapa por índice con sus colores para QGIS, las capas de reflectancia negativa y de aerosol, la tabla de `diagnostico()` en CSV y las citas.
