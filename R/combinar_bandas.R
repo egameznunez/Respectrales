@@ -369,15 +369,12 @@ crear_composicion <- function(esc, nombre, bandas, obtener_mascara, ocho_bits,
                               dir_destino, prefijo, sobrescribir, filas_bloque) {
   plan <- bandas_de_combinacion(bandas, esc)
   r <- esc$refl[[plan$clave]][[plan$bandas]]
-  codigos <- sub("^SR_", "", plan$tabla$codigo)
-  nombres_capas <- paste0(plan$bandas, "_", codigos)
+  nombres_capas <- nombres_capas_composicion(plan)
 
-  tallo <- file.path(
-    dir_destino, paste0(prefijo, "_", nombre, "_", plan$resolucion, "m"), fsep = "/"
-  )
-  ruta_refl <- paste0(tallo, ".tif")
-  ruta_qml <- paste0(tallo, ".qml")
-  ruta_8 <- paste0(tallo, "_8bits.tif")
+  rutas <- rutas_composicion(dir_destino, prefijo, nombre, plan$resolucion)
+  ruta_refl <- rutas[["reflectancia"]]
+  ruta_qml <- rutas[["estilo"]]
+  ruta_8 <- rutas[["ocho_bits"]]
   validar_largo_rutas(c(ruta_refl, ruta_qml, if (ocho_bits) ruta_8))
 
   archivos <- list()
@@ -535,6 +532,51 @@ crear_composicion <- function(esc, nombre, bandas, obtener_mascara, ocho_bits,
   salida
 }
 
+#' Rutas de los archivos de una combinación
+#'
+#' @return Vector nombrado: `reflectancia`, `estilo` y `ocho_bits`.
+#' @noRd
+rutas_composicion <- function(dir_destino, prefijo, nombre, resolucion) {
+  tallo <- file.path(
+    dir_destino, paste0(prefijo, "_", nombre, "_", resolucion, "m"), fsep = "/"
+  )
+  c(
+    reflectancia = paste0(tallo, ".tif"),
+    estilo       = paste0(tallo, ".qml"),
+    ocho_bits    = paste0(tallo, "_8bits.tif")
+  )
+}
+
+#' Nombres de las tres capas de una combinación
+#'
+#' @param plan Lista de `bandas_de_combinacion()`.
+#' @noRd
+nombres_capas_composicion <- function(plan) {
+  paste0(plan$bandas, "_", sub("^SR_", "", plan$tabla$codigo))
+}
+
+#' Abrir una composición existente si es de la misma zona y de las mismas bandas
+#'
+#' @return `SpatRaster`, o `NULL` si no coincide. No avisa.
+#' @noRd
+abrir_si_coincide <- function(ruta, r_ref, nombres_capas) {
+  previo <- tryCatch(suppressWarnings(terra::rast(ruta)), error = function(e) NULL)
+  coincide <- !is.null(previo) && identical(names(previo), nombres_capas) &&
+    misma_cuadricula(previo, r_ref)
+  if (coincide) previo else NULL
+}
+
+#' ¿Dos rásters tienen la misma cuadrícula, extensión y sistema de coordenadas?
+#'
+#' @noRd
+misma_cuadricula <- function(a, b) {
+  isTRUE(tryCatch(
+    suppressWarnings(terra::compareGeom(a, b, lyrs = FALSE, crs = TRUE, ext = TRUE,
+      rowcol = TRUE, res = TRUE, stopOnError = FALSE)),
+    error = function(e) FALSE
+  ))
+}
+
 #' Abrir una composición que ya existía si corresponde a la misma zona y bandas
 #'
 #' @param ruta GeoTIFF existente.
@@ -543,14 +585,8 @@ crear_composicion <- function(esc, nombre, bandas, obtener_mascara, ocho_bits,
 #' @return `SpatRaster`, o `NULL` si no coincide. Siempre avisa.
 #' @noRd
 abrir_composicion_existente <- function(ruta, r_ref, nombres_capas) {
-  previo <- tryCatch(suppressWarnings(terra::rast(ruta)), error = function(e) NULL)
-  coincide <- !is.null(previo) && identical(names(previo), nombres_capas) &&
-    isTRUE(tryCatch(
-      suppressWarnings(terra::compareGeom(previo, r_ref, lyrs = FALSE, crs = TRUE, ext = TRUE,
-        rowcol = TRUE, res = TRUE, stopOnError = FALSE)),
-      error = function(e) FALSE
-    ))
-  if (coincide) {
+  previo <- abrir_si_coincide(ruta, r_ref, nombres_capas)
+  if (!is.null(previo)) {
     avisar(
       "El archivo ya existe y no se sobrescribi\u00f3: ", ruta,
       ". Usa sobrescribir = TRUE si deseas generarlo de nuevo."

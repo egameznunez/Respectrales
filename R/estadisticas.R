@@ -485,7 +485,7 @@ agregar_confianza <- function(tabla, min_pixeles, min_porcentaje) {
     } else {
       if (f$pixeles_media < min_pixeles) {
         baja <- c(baja, paste0(
-          "la media usa ", f$pixeles_media, " p\u00edxeles (m\u00ednimo ", min_pixeles, ")",
+          "la media usa ", f$pixeles_media, if (f$pixeles_media == 1) " p\u00edxel" else " p\u00edxeles", " (m\u00ednimo ", min_pixeles, ")",
           if (f$pixeles_ajustados > 0) paste0("; otros ", f$pixeles_ajustados, " se ajustaron por reflectancia negativa")
         ))
       }
@@ -525,9 +525,10 @@ agregar_confianza <- function(tabla, min_pixeles, min_porcentaje) {
     }
 
     if (length(baja)) tabla$confianza[i] <- "baja"
-    texto <- paste(c(baja, notas), collapse = ". ")
-    if (nzchar(texto)) {
-      tabla$aviso[i] <- paste0(toupper(substr(texto, 1L, 1L)), substring(texto, 2L), ".")
+    frases <- c(baja, notas)
+    if (length(frases)) {
+      frases <- paste0(toupper(substr(frases, 1L, 1L)), substring(frases, 2L), ".")
+      tabla$aviso[i] <- paste(frases, collapse = " ")
     }
   }
   tabla$aerosol_constante <- NULL

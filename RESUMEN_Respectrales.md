@@ -127,9 +127,9 @@ R puro con `terra`, `roxygen2`, `testthat` y `devtools::check()`. Funciona en Wi
 
 No programar todavía.
 
-- **MVI por región (nota de Emmanuel, 25 de diciembre de 2026; para una versión posterior).** Ejemplo de variabilidad regional en México: en el sistema lagunar Teacapán–Agua Brava (Marismas Nacionales), Berlanga-Robles et al. evaluaron el MVI con Landsat 5 TM y obtuvieron en manglares valores de 0.91 a 15.7 (mediana 3.4, media 4.4, desviación estándar 3.5); lagunas, marismas y otras coberturas se concentraron entre 0 y 2.3. Conviene ajustar el umbral mínimo con puntos de entrenamiento locales o con el método de Otsu, en lugar de aplicar 4.5 o 4.6 de forma rígida.
-  Por verificar: las cifras y la referencia. El artículo que parece corresponder es "Trends in Mangrove Canopy and Cover in the Teacapan-Agua Brava Lagoon System (Marismas Nacionales) in Mexico: An Approach Using Open-Access Geospatial Data", DOI 10.1007/s13157-024-01877-6; no se pudo abrir el texto para confirmarlo.
-  Otros datos en el mismo sentido: mínimos de 2.7 a 5.0 según el sitio (DOI 10.5194/isprs-archives-XLVIII-4-W6-2022-391-2023); en Filipinas, Otsu dio 8.6 donde el mapa usó 3.5 (DOI 10.5194/isprs-archives-XLVI-4-W6-2021-235-2021), así que Otsu también hay que revisarlo.
+- **MVI por región (nota de Emmanuel, 25 de diciembre de 2026; para una versión posterior).** El umbral del MVI cambia según el lugar, así que conviene ajustarlo con puntos de calibración locales en vez de aplicar 4.5 o 4.6 (Baloloy et al. 2020) de forma rígida. Ejemplo en México: en el sistema lagunar Teacapán–Agua Brava (Marismas Nacionales), Berlanga-Robles (2024) usó Landsat 5 TM de 2005 y obtuvo en manglar valores de 0.91 a 15.7 (50 puntos; mediana 3.4, media 4.4, desviación estándar 3.5) y de 0 a 2.3 en lagunas, marismas y otras coberturas (150 puntos; mediana 0.52, media 0.8, desviación 0.53). Su umbral fue 1.8, con 92 % de exactitud global y kappa de 0.93.
+  Cifras verificadas en la versión preliminar (DOI 10.21203/rs.3.rs-3783054/v1); falta compararlas con la publicada en la revista (DOI 10.1007/s13157-024-01877-6).
+  El método de Otsu es otra opción para elegir el umbral, propuesta por Emmanuel; ese artículo no lo usa. En Filipinas, Otsu dio 8.6 donde el mapa usó 3.5 (DOI 10.5194/isprs-archives-XLVI-4-W6-2021-235-2021), así que también hay que revisarlo. Otros mínimos reportados: de 2.7 a 5.0 según el sitio (DOI 10.5194/isprs-archives-XLVIII-4-W6-2022-391-2023).
 
 ## Quién hace qué
 

@@ -202,9 +202,12 @@ generar_hex4_temporal <- function(intento = 1L) {
 #' que contienen únicamente archivos creados por [calcular_indices()].
 #'
 #' @param base Ruta normalizada de la carpeta indicada por el usuario.
+#' @param patron Expresión que deben cumplir todos los archivos de `t_XXXX` para
+#'   reconocerla como propia del paquete.
 #' @return `NULL` de forma invisible.
 #' @noRd
-avisar_temporales_olvidados <- function(base) {
+avisar_temporales_olvidados <- function(base,
+                                        patron = "^resp_(ind|est|neg|masc)_[0-9]+m_.*\\.tif$") {
   dirs <- list.files(base, pattern = "^t_[0-9a-f]{4}$", full.names = TRUE)
   dirs <- dirs[dir.exists(dirs)]
   propias <- ls(.registro_carpetas_temporales, all.names = TRUE)
@@ -213,7 +216,7 @@ avisar_temporales_olvidados <- function(base) {
   bytes <- vapply(dirs, function(d) {
     f <- list.files(d, all.files = TRUE, no.. = TRUE, full.names = TRUE)
     if (length(f) == 0L ||
-        !all(grepl("^resp_(ind|est|neg|masc)_[0-9]+m_.*\\.tif$", basename(f)))) {
+        !all(grepl(patron, basename(f)))) {
       return(NA_real_)
     }
     sum(file.size(f), na.rm = TRUE)
@@ -239,11 +242,12 @@ avisar_temporales_olvidados <- function(base) {
 #' `onexit = TRUE` que elimina exclusivamente `t_XXXX` al terminar la sesión de R.
 #'
 #' @param carpeta_temporal `NULL` o ruta de texto entregada por el usuario.
+#' @param avisar Con `FALSE` no informa de carpetas `t_XXXX` de otras sesiones.
 #' @return Lista con `dir_trabajo` (ruta donde escribir temporales), `es_propia`
 #'   (`TRUE` si se creó `t_XXXX`), `dir_propia` (`NULL` o ruta de `t_XXXX`) y
 #'   `token` (entorno registrado en `.registro_carpetas_temporales` o `NULL`).
 #' @noRd
-preparar_carpeta_temporal_calculo <- function(carpeta_temporal) {
+preparar_carpeta_temporal_calculo <- function(carpeta_temporal, avisar = TRUE) {
   if (is.null(carpeta_temporal)) {
     return(list(
       dir_trabajo = gsub("\\\\", "/", tempdir()),
@@ -287,7 +291,7 @@ preparar_carpeta_temporal_calculo <- function(carpeta_temporal) {
   }
 
   base_norm <- normalizePath(ruta_cruda, winslash = "/", mustWork = TRUE)
-  avisar_temporales_olvidados(base_norm)
+  if (avisar) avisar_temporales_olvidados(base_norm)
 
   dir_creada <- NULL
   for (intento in seq_len(200L)) {
@@ -752,6 +756,76 @@ validar_argumentos_calculo <- function(indices, nir, excluir_aerosol,
   )
 }
 
+#' Informar una sola vez qué parte de lo pedido no aplica a los sensores
+#'
+#' @param args Lista de `validar_argumentos_calculo()`.
+#' @param cat_lista Catálogo de índices.
+#' @param grupos Grupo de sensores de cada escena.
+#' @return Lista con `indices_landsat` (los pedidos que existen en Landsat) y
+#'   `s2_por_nombre` (los exclusivos de Sentinel-2 pedidos por su nombre).
+#' @noRd
+informar_alcance_indices <- function(args, cat_lista, grupos) {
+  hay_s2 <- any(grupos == "S2")
+  hay_landsat <- any(grupos %in% c("TM", "ETM", "OLI"))
+
+  if (!hay_s2) {
+    cambiados_s2 <- c(
+      if (!identical(args$nir, "B08")) paste0("nir = \"", args$nir, "\""),
+      if (isTRUE(args$excluir_sin_clasificar)) "excluir_sin_clasificar = TRUE",
+      if (isTRUE(args$conservar_sombras)) "conservar_sombras = TRUE"
+    )
+    if (length(cambiados_s2) > 0L) {
+      verbo_s2 <- if (length(cambiados_s2) == 1L) {
+        " solo aplica a Sentinel-2 y no tiene efecto."
+      } else {
+        " solo aplican a Sentinel-2 y no tienen efecto."
+      }
+      informar(
+        "Ninguna escena es Sentinel-2; ",
+        paste(cambiados_s2, collapse = ", "),
+        verbo_s2
+      )
+    }
+  }
+
+  solo_s2 <- names(cat_lista)[vapply(cat_lista, function(it) is.null(it$bandas_landsat), logical(1))]
+  s2_en_sel <- intersect(solo_s2, args$seleccionados)
+  s2_por_nombre <- intersect(s2_en_sel, args$pedidos_nombre)
+  s2_por_grupo <- setdiff(s2_en_sel, s2_por_nombre)
+  indices_para_landsat <- setdiff(args$seleccionados, solo_s2)
+
+  if (hay_landsat) {
+    if (length(s2_por_grupo) == 1L) {
+      informar(
+        "En escenas Landsat se omite ",
+        s2_por_grupo,
+        " porque solo existe para Sentinel-2."
+      )
+    } else if (length(s2_por_grupo) > 1L) {
+      informar(
+        "En escenas Landsat se omiten ",
+        paste(s2_por_grupo, collapse = " y "),
+        " porque solo existen para Sentinel-2."
+      )
+    }
+    if (length(s2_por_nombre) > 0L && length(indices_para_landsat) > 0L) {
+      if (length(s2_por_nombre) == 1L) {
+        avisar(
+          s2_por_nombre,
+          " solo est\u00e1 disponible para Sentinel-2; se omite en Landsat y se calcula lo dem\u00e1s."
+        )
+      } else {
+        avisar(
+          paste(s2_por_nombre, collapse = " y "),
+          " solo est\u00e1n disponibles para Sentinel-2; se omiten en Landsat y se calcula lo dem\u00e1s."
+        )
+      }
+    }
+  }
+
+  list(indices_landsat = indices_para_landsat, s2_por_nombre = s2_por_nombre)
+}
+
 #' Motor interno de `calcular_indices()` con tamaño de bloque configurable para pruebas
 #'
 #' @param max_filas_bloque Entero positivo con el máximo de filas por bloque
@@ -813,63 +887,9 @@ ejecutar_calcular_indices <- function(escenas, indices = "todos", nir = "B08",
   }, add = TRUE)
 
   grupos <- vapply(lista_esc, function(e) as.character(e$meta$grupo[1L]), character(1))
-  hay_s2 <- any(grupos == "S2")
-  hay_landsat <- any(grupos %in% c("TM", "ETM", "OLI"))
-
-  if (!hay_s2) {
-    cambiados_s2 <- c(
-      if (!identical(args$nir, "B08")) paste0("nir = \"", args$nir, "\""),
-      if (isTRUE(args$excluir_sin_clasificar)) "excluir_sin_clasificar = TRUE",
-      if (isTRUE(args$conservar_sombras)) "conservar_sombras = TRUE"
-    )
-    if (length(cambiados_s2) > 0L) {
-      verbo_s2 <- if (length(cambiados_s2) == 1L) {
-        " solo aplica a Sentinel-2 y no tiene efecto."
-      } else {
-        " solo aplican a Sentinel-2 y no tienen efecto."
-      }
-      informar(
-        "Ninguna escena es Sentinel-2; ",
-        paste(cambiados_s2, collapse = ", "),
-        verbo_s2
-      )
-    }
-  }
-
-  solo_s2 <- names(cat_lista)[vapply(cat_lista, function(it) is.null(it$bandas_landsat), logical(1))]
-  s2_en_sel <- intersect(solo_s2, args$seleccionados)
-  s2_por_nombre <- intersect(s2_en_sel, args$pedidos_nombre)
-  s2_por_grupo <- setdiff(s2_en_sel, s2_por_nombre)
-  indices_para_landsat <- setdiff(args$seleccionados, solo_s2)
-
-  if (hay_landsat) {
-    if (length(s2_por_grupo) == 1L) {
-      informar(
-        "En escenas Landsat se omite ",
-        s2_por_grupo,
-        " porque solo existe para Sentinel-2."
-      )
-    } else if (length(s2_por_grupo) > 1L) {
-      informar(
-        "En escenas Landsat se omiten ",
-        paste(s2_por_grupo, collapse = " y "),
-        " porque solo existen para Sentinel-2."
-      )
-    }
-    if (length(s2_por_nombre) > 0L && length(indices_para_landsat) > 0L) {
-      if (length(s2_por_nombre) == 1L) {
-        avisar(
-          s2_por_nombre,
-          " solo est\u00e1 disponible para Sentinel-2; se omite en Landsat y se calcula lo dem\u00e1s."
-        )
-      } else {
-        avisar(
-          paste(s2_por_nombre, collapse = " y "),
-          " solo est\u00e1n disponibles para Sentinel-2; se omiten en Landsat y se calcula lo dem\u00e1s."
-        )
-      }
-    }
-  }
+  alcance <- informar_alcance_indices(args, cat_lista, grupos)
+  s2_por_nombre <- alcance$s2_por_nombre
+  indices_para_landsat <- alcance$indices_landsat
 
   n_total <- length(lista_esc)
   es_lote <- n_total > 1L
