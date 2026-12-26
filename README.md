@@ -30,10 +30,12 @@ disponibles:
   QGIS, con una versión opcional de 8 bits para documentos.
 * `diagnostico()` para revisar cada resultado: estadísticas por fecha y zona,
   píxeles excluidos por motivo y avisos de confianza.
+* `resultados()` para guardar los mapas con sus colores para QGIS, la tabla en CSV
+  y las citas.
 * `citar_datos()` para citar las imágenes, los índices y el paquete.
 
-El resto de las funciones de exportación y series multitemporales
-se irán incorporando de forma gradual.
+El procesamiento en un solo paso y las series multitemporales se irán
+incorporando de forma gradual.
 
 ## Instalación
 
