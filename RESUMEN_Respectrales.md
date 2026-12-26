@@ -32,7 +32,7 @@ citar_datos(escenas = NULL)
 procesar_escenas(escenas = getwd(), poligono = NULL, indices = "todos", combinacion = "color_verdadero",
                  lotes = TRUE, nucleos = 1, carpeta_salida = NULL, sobrescribir = FALSE, ...)
 procesar_multitemp(escenas = getwd(), poligono = NULL, indices = "todos", meses = NULL,
-                   metodo = "jensen2026", armonizar_agua = FALSE, carpeta_salida = NULL,
+                   metodo = "jensen2026", carpeta_salida = NULL,
                    sobrescribir = FALSE, ...)
 procesar_interactivo()
 ```
@@ -106,10 +106,10 @@ En reflectancia, sin máscara de calidad (para no borrar humo ni fuego). Los 8 b
 
 - Landsat 7 se ajusta hacia 8 y 9, que van juntos y sin transformar. Landsat 4 y 5 se calculan, pero no se armonizan y quedan marcados.
 - **Jensen et al. 2026** por defecto (DOI 10.1088/1748-9326/aec6b3); Roy et al. 2016 como opción, siempre por banda y con la regresión OLS de su tabla 2.
-- La reflectancia original decide qué píxeles son válidos; la armonización solo cambia el valor del índice. Si se ajusta el FAI, usa las longitudes de onda de Landsat 8 y 9. Detalles en `fichas/10_armonizacion.md`.
+- La reflectancia original decide qué píxeles son válidos; la armonización solo cambia el valor del índice. Detalles en `fichas/10_armonizacion.md`.
 - NDVI y EVI: polinomio sobre el índice (b0, b1, b2, b3). NDVI 0.0055, 1.2289, −0.3197, 0.0575. EVI 0.0174, 1.0812, −0.1660, 0.0271. Los valores negativos no se modifican.
 - GNDVI, SAVI y NDMI: recta por banda (b0, b1), con la nota "sin validación publicada". Azul 0.0018, 0.8837; verde 0.0054, 0.9139; rojo 0.0013, 0.9387; NIR 0.0264, 0.9407; SWIR1 0.0167, 0.9271; SWIR2 0.0111, 0.9384.
-- Índices de agua: no se armonizan, salvo `armonizar_agua = TRUE`, con aviso.
+- Índices de agua: no se armonizan en la v0.1. En una escena real de Landsat 7, el ajuste por banda bajó los píxeles de agua con NDWI mayor que 0 de 54 % a 10 % con Jensen y a 1 % con Roy. Por lo mismo, GNDVI, SAVI y NDMI armonizados no deben usarse sobre agua.
 - Índices de manglares: no se armonizan en la v0.1 y quedan marcados así en el CSV.
 - Nunca usar el polinomio por banda: falla en superficies brillantes.
 - En el código van los coeficientes de precisión completa publicados en landsat-harmonization.earth.
