@@ -15,7 +15,7 @@
 #' deben comparar sin armonizarlos. Landsat 4 y 5 van juntos, Landsat 8 y 9
 #' también; Landsat 7 y Sentinel-2 van aparte. Si la carpeta los mezcla, la
 #' función se detiene antes de calcular y te dice qué escribir en `lotes` para
-#' cada grupo.
+#' cada grupo. Para comparar varios años de Landsat, usa [procesar_multitemp()].
 #'
 #' **Imágenes vecinas.** No las une: si tu zona cae en dos imágenes del mismo día,
 #' cada una da sus propios resultados con la parte que cubre.
@@ -80,8 +80,9 @@
 #'
 #'   Con `lotes = FALSE` y varias imágenes, la lista de imágenes.
 #'
-#' @seealso [buscar_escenas()] para ver qué imágenes hay y [resultados()] para
-#'   conocer cada archivo.
+#' @seealso [buscar_escenas()] para ver qué imágenes hay, [resultados()] para
+#'   conocer cada archivo y [procesar_multitemp()] para comparar varias fechas de
+#'   Landsat.
 #'
 #' @export
 #'
@@ -124,53 +125,5 @@ procesar_escenas <- function(escenas = getwd(), poligono = NULL,
   tabla <- elegir_lotes(tabla, lotes)
   detener_si_mezcla_sensores(tabla)
 
-  grupo <- tabla$grupo[1L]
-  alcance <- informar_alcance_indices(plan$calculo, catalogo_indices(), tabla$grupo)
-  plan$indices <- if (grupo == "S2") plan$calculo$seleccionados else alcance$indices_landsat
-  if (!length(plan$indices)) {
-    detener(
-      paste0(paste(alcance$s2_por_nombre, collapse = " y "), " solo existe para Sentinel-2 y tus im\u00e1genes son Landsat."),
-      "Indica al menos un \u00edndice disponible para Landsat; consulta indices()."
-    )
-  }
-  informar_antes_de_procesar(tabla, plan)
-
-  carpeta_nueva <- !is.null(carpeta_salida) && !dir.exists(trimws(carpeta_salida))
-  if (!is.null(carpeta_salida)) {
-    # Primero se crea: normalizePath() deja relativa una carpeta que no existe
-    crear_carpeta_salida(trimws(carpeta_salida))
-    carpeta_salida <- normalizePath(trimws(carpeta_salida), winslash = "/", mustWork = TRUE)
-  }
-  tareas <- preparar_tareas(tabla, plan$zona$sufijo, carpeta_salida)
-  bases <- unique(vapply(tareas, `[[`, character(1), "base"))
-  informar_restos_de_otra_sesion(tareas)
-
-  on.exit(quitar_carpetas_vacias(c(
-    file.path(bases, "RES_INDICES"), file.path(bases, "RES_COMPOSICIONES"),
-    if (carpeta_nueva) carpeta_salida
-  )), add = TRUE)
-
-  hechas <- ejecutar_tareas(tareas, plan)
-  estados <- vapply(hechas, `[[`, character(1), "estado")
-  n_total <- length(tareas)
-
-  if (all(estados == "error")) {
-    if (n_total == 1L) detener(hechas[[1L]]$detalle)
-    detener(
-      paste0("No se pudo procesar ninguna de las ", n_total, " im\u00e1genes. La primera fall\u00f3 por esto:"),
-      hechas[[1L]]$detalle
-    )
-  }
-
-  resumen <- unir_resumenes(lapply(hechas, `[[`, "tabla"))
-  estado <- tabla_de_estado(tareas, hechas)
-  if (n_total > 1L) {
-    guardar_tablas_lote(resumen, estado, carpeta_del_lote(bases, tareas, escenas))
-    informar(texto_cierre_lote(estados))
-  }
-  informar_confianza_baja(resumen)
-  avisar_pendientes(tareas, hechas, sobrescribir)
-
-  class(resumen) <- c("diagnostico", "data.frame")
-  invisible(list(resumen = resumen, estado = estado))
+  procesar_tabla(tabla, plan, escenas, carpeta_salida, sobrescribir)
 }

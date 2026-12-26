@@ -223,6 +223,42 @@ escribir_capa <- function(esc, capa, ruta) {
   )
 }
 
+#' Formatear como texto los coeficientes de armonización de un índice
+#'
+#' Escribe los coeficientes con 15 cifras significativas y punto decimal en el
+#' orden de `bandas_landsat` de `catalogo_indices()`. Devuelve `NA_character_`
+#' si el índice no se ajustó.
+#'
+#' @param armo Lista `meta$calculo$armonizacion`.
+#' @param indice Sigla del índice.
+#' @param cat Catálogo de `catalogo_indices()`.
+#' @return Cadena de texto o `NA_character_`.
+#' @noRd
+texto_coeficientes_armonizacion <- function(armo, indice, cat) {
+  fila <- match(indice, armo$plan$indice)
+  if (is.na(fila) || !isTRUE(armo$plan$armonizado[fila])) {
+    return(NA_character_)
+  }
+  fmt15 <- function(v) {
+    vapply(
+      v,
+      function(x) format(x, digits = 15, scientific = FALSE, trim = TRUE, decimal.mark = "."),
+      character(1)
+    )
+  }
+  forma <- armo$plan$forma[fila]
+  if (identical(forma, "indice")) {
+    ci <- armo$coeficientes$indice[[indice]]
+    return(paste0(names(ci), "=", fmt15(ci), collapse = "; "))
+  }
+  bandas_nm <- cat[[indice]]$bandas_landsat
+  partes <- vapply(bandas_nm, function(bn) {
+    cb <- armo$coeficientes$banda[[bn]]
+    paste0(bn, ": ", paste0(names(cb), "=", fmt15(cb), collapse = " "))
+  }, character(1))
+  paste(partes, collapse = "; ")
+}
+
 #' Datos del cálculo que acompañan a cada fila del CSV
 #'
 #' @noRd
@@ -244,8 +280,11 @@ datos_del_calculo <- function(esc, indices, citas, opciones) {
       collapse = "; "
     )
   }, character(1))
-  lon <- esc$meta$longitudes
-  data.frame(
+  armo <- calculo$armonizacion
+  fai_ajustado <- !is.null(armo) &&
+    any(armo$plan$indice == "FAI" & armo$plan$armonizado)
+  lon <- if (fai_ajustado) longitudes_landsat("OLI") else esc$meta$longitudes
+  salida <- data.frame(
     bandas                  = unname(bandas),
     conversion_reflectancia = unname(conversion),
     longitudes_fai_nm       = ifelse(
@@ -264,6 +303,21 @@ datos_del_calculo <- function(esc, indices, citas, opciones) {
     atribucion              = paste(citas$atribucion, collapse = " "),
     stringsAsFactors = FALSE, row.names = NULL
   )
+  if (is.null(armo)) {
+    return(salida)
+  }
+  cat_idx <- catalogo_indices()
+  coef_plan <- vapply(
+    armo$plan$indice,
+    function(nm) texto_coeficientes_armonizacion(armo, nm, cat_idx),
+    character(1)
+  )
+  pos <- match(indices, armo$plan$indice)
+  salida$metodo_armonizacion <- rep(as.character(armo$metodo), length(indices))
+  salida$armonizado <- as.logical(armo$plan$armonizado[pos])
+  salida$coeficientes_armonizacion <- unname(coef_plan[pos])
+  salida$nota_armonizacion <- as.character(armo$plan$motivo[pos])
+  salida
 }
 
 #' Versión instalada del paquete
@@ -282,6 +336,18 @@ metadatos_capa <- function(esc, capa, citas) {
     b <- m$calculo$bandas[[capa$nombre]]
     paste0(names(b), "=", b, collapse = "; ")
   }
+  armo <- m$calculo$armonizacion
+  armonizacion <- if (capa$tipo == "indice" && !is.null(armo)) {
+    cat_idx <- catalogo_indices()
+    pos <- match(capa$nombre, armo$plan$indice)
+    nota <- armo$plan$motivo[pos]
+    if (isTRUE(armo$plan$armonizado[pos])) {
+      coef_txt <- texto_coeficientes_armonizacion(armo, capa$nombre, cat_idx)
+      paste0(armo$metodo, ". ", nota, ". ", coef_txt)
+    } else {
+      paste0(armo$metodo, ". ", nota, ".")
+    }
+  }
   c(
     AUTOR            = "Emmanuel Jesus Gamez Nu\u00f1ez",
     PROGRAMA         = paste0(
@@ -296,6 +362,7 @@ metadatos_capa <- function(esc, capa, citas) {
     FORMULA          = if (capa$tipo == "indice") catalogo_indices()[[capa$nombre]]$formula,
     BANDAS           = bandas,
     RESOLUCION_M     = as.character(capa$resolucion),
+    ARMONIZACION     = armonizacion,
     CITA_DATOS       = paste(citas$datos, collapse = " "),
     ATRIBUCION       = paste(citas$atribucion, collapse = " "),
     CITA_PAQUETE     = paste(citas$paquete, collapse = " ")

@@ -12,13 +12,12 @@ validar_metodo_armonizacion <- function(metodo) {
   metodos_validos <- c("jensen2026", "roy2016", "ninguno")
   if (!is.character(metodo) || length(metodo) != 1L || is.na(metodo) ||
       !(metodo %in% metodos_validos)) {
-    valor <- if (is.character(metodo) && length(metodo) == 1L && !is.na(metodo)) {
-      paste0("\"", metodo, "\"")
-    } else {
-      "ese valor"
-    }
     detener(
-      paste0("No reconozco el m\u00e9todo de armonizaci\u00f3n ", valor),
+      if (is.character(metodo) && length(metodo) == 1L && !is.na(metodo)) {
+        paste0("No reconozco el m\u00e9todo de armonizaci\u00f3n \"", metodo, "\"")
+      } else {
+        "No reconozco el valor de 'metodo'"
+      },
       "Elige \"jensen2026\", \"roy2016\" o \"ninguno\"."
     )
   }
