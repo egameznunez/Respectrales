@@ -123,6 +123,14 @@ R puro con `terra`, `roxygen2`, `testthat` y `devtools::check()`. Funciona en Wi
 
 **Sin pruebas estadísticas.** El paquete no incluye pruebas de hipótesis ni tendencias.
 
+## Para una versión posterior
+
+No programar todavía.
+
+- **MVI por región (nota de Emmanuel, 25 de diciembre de 2026; para una versión posterior).** Ejemplo de variabilidad regional en México: en el sistema lagunar Teacapán–Agua Brava (Marismas Nacionales), Berlanga-Robles et al. evaluaron el MVI con Landsat 5 TM y obtuvieron en manglares valores de 0.91 a 15.7 (mediana 3.4, media 4.4, desviación estándar 3.5); lagunas, marismas y otras coberturas se concentraron entre 0 y 2.3. Conviene ajustar el umbral mínimo con puntos de entrenamiento locales o con el método de Otsu, en lugar de aplicar 4.5 o 4.6 de forma rígida.
+  Por verificar: las cifras y la referencia. El artículo que parece corresponder es "Trends in Mangrove Canopy and Cover in the Teacapan-Agua Brava Lagoon System (Marismas Nacionales) in Mexico: An Approach Using Open-Access Geospatial Data", DOI 10.1007/s13157-024-01877-6; no se pudo abrir el texto para confirmarlo.
+  Otros datos en el mismo sentido: mínimos de 2.7 a 5.0 según el sitio (DOI 10.5194/isprs-archives-XLVIII-4-W6-2022-391-2023); en Filipinas, Otsu dio 8.6 donde el mapa usó 3.5 (DOI 10.5194/isprs-archives-XLVI-4-W6-2021-235-2021), así que Otsu también hay que revisarlo.
+
 ## Quién hace qué
 
 Claude escribe la ficha de cada función y audita el código. Antigravity programa y corre las pruebas; desde el 25 de diciembre de 2026 Claude programa las funciones sencillas y Antigravity se reserva para la armonización, que va en dos partes: primero la armonización y después el resto de `procesar_multitemp()`. Emmanuel valida con imágenes reales y aprueba. Una función a la vez, cada una en su rama.
