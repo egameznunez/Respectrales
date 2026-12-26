@@ -602,9 +602,8 @@ hacer_tarea <- function(tarea, plan) {
 #' @return Tabla de `guardar_resultados_escena()`.
 #' @noRd
 calcular_y_guardar <- function(esc, tarea, plan) {
-  dir_raiz <- if (!is.null(tarea$raiz)) tarea$raiz else file.path(tarea$base, "RES_INDICES", fsep = "/")
-  crear_carpeta_salida(dir_raiz)
-  temporal <- preparar_carpeta_temporal_calculo(dir_raiz, avisar = FALSE)
+  crear_carpeta_salida(tarea$raiz)
+  temporal <- preparar_carpeta_temporal_calculo(tarea$raiz, avisar = FALSE)
   calculado <- NULL
   on.exit({
     # En Windows hay que soltar los mapas antes de borrar sus archivos
@@ -698,12 +697,23 @@ columnas_resumen <- function() {
   )
 }
 
+#' Columnas opcionales de armonización en el resumen
+#'
+#' @noRd
+columnas_armonizacion_resumen <- function() {
+  list(
+    texto  = c("metodo_armonizacion", "coeficientes_armonizacion", "nota_armonizacion"),
+    logico = "armonizado"
+  )
+}
+
 #' Leer un `_resumen.csv` con los tipos de columna originales
 #'
 #' @return `data.frame`, o `NULL` si no tiene la forma esperada.
 #' @noRd
 leer_resumen <- function(ruta) {
   columnas <- columnas_resumen()
+  armo_cols <- columnas_armonizacion_resumen()
   tabla <- tryCatch(
     suppressWarnings(utils::read.csv(
       ruta, colClasses = "character", na.strings = "", encoding = "UTF-8", check.names = FALSE
@@ -718,14 +728,21 @@ leer_resumen <- function(ruta) {
   if (!all(unlist(columnas) %in% names(tabla))) {
     return(NULL)
   }
-  for (nombre in setdiff(names(tabla), columnas$texto)) {
-    tabla[[nombre]] <- if (nombre %in% columnas$logico) {
+  todas_armo <- c(armo_cols$texto, armo_cols$logico)
+  hay_armo <- todas_armo %in% names(tabla)
+  if (any(hay_armo) && !all(hay_armo)) {
+    return(NULL)
+  }
+  texto_todas <- c(columnas$texto, armo_cols$texto)
+  logico_todas <- c(columnas$logico, if (all(hay_armo)) armo_cols$logico)
+  for (nombre in setdiff(names(tabla), texto_todas)) {
+    tabla[[nombre]] <- if (nombre %in% logico_todas) {
       as.logical(tabla[[nombre]])
     } else {
       suppressWarnings(as.numeric(tabla[[nombre]]))
     }
   }
-  if (anyNA(tabla[columnas$logico]) || anyNA(tabla$resolucion_m)) {
+  if (anyNA(tabla[logico_todas]) || anyNA(tabla$resolucion_m)) {
     return(NULL)
   }
   tabla$resolucion_m <- as.integer(tabla$resolucion_m)
@@ -762,6 +779,22 @@ diferencias_con_lo_pedido <- function(tabla, esc, tarea, plan) {
     r <- as.integer(catalogo_indices()[[nm]]$res_s2)
     if (r == 10L && plan$calculo$nir == "B8A") 20L else r
   }, integer(1))
+  armo_pedida <- plan$calculo$armonizacion
+  tiene_armo <- !is.null(armo_pedida)
+  cols_armo <- unlist(columnas_armonizacion_resumen(), use.names = FALSE)
+  tiene_cols_armo <- tiene_armo && all(cols_armo %in% names(tabla))
+  mismo_metodo <- tiene_cols_armo && igual("metodo_armonizacion", armo_pedida$metodo)
+  mismo_agua <- TRUE
+  if (tiene_cols_armo) {
+    plan_esp <- plan_armonizacion(
+      grupo          = as.character(esc$meta$grupo[1L]),
+      indices        = plan$indices,
+      metodo         = armo_pedida$metodo,
+      armonizar_agua = armo_pedida$armonizar_agua
+    )
+    esp_armo <- plan_esp$armonizado[match(tabla$indice, plan_esp$indice)]
+    mismo_agua <- identical(tabla$armonizado, esp_armo)
+  }
   opciones <- c(
     if (!identical(tabla$resolucion_m, unname(resoluciones))) "nir",
     if (!igual("excluir_aerosol", plan$calculo$excluir_aerosol)) "excluir_aerosol",
@@ -769,7 +802,9 @@ diferencias_con_lo_pedido <- function(tabla, esc, tarea, plan) {
     if (s2 && !igual("conservar_sombras", plan$calculo$conservar_sombras)) "conservar_sombras",
     if (!is.null(esc$poligono) && !igual("buffer_interno", plan$tabla$buffer_interno)) "buffer_interno",
     if (!igual("min_pixeles_validos", plan$tabla$min_pixeles_validos)) "min_pixeles_validos",
-    if (!igual("min_porcentaje_valido", plan$tabla$min_porcentaje_valido)) "min_porcentaje_valido"
+    if (!igual("min_porcentaje_valido", plan$tabla$min_porcentaje_valido)) "min_porcentaje_valido",
+    if (tiene_armo && !mismo_metodo) "metodo",
+    if (tiene_cols_armo && !mismo_agua) "armonizar_agua"
   )
   if (length(opciones)) {
     difiere <- c(difiere, paste0("se calcularon con otro valor de ", paste(opciones, collapse = ", ")))

@@ -228,6 +228,51 @@ indices_para_citar <- function(escenas) {
   intersect(names(catalogo_indices()), usados)
 }
 
+#' Referencia bibliográfica del método de armonización de Landsat 7
+#'
+#' @noRd
+cita_armonizacion <- function(metodo) {
+  switch(
+    metodo,
+    jensen2026 = paste0(
+      "Jensen, E. R., Brooks, A. C., Albano, C. M., McGwire, K. C., Morton, C., ",
+      "Arab, S., Crawford, C. J., & Huntington, J. L. (2026). Cross-sensor differences ",
+      "in Landsat Collection 2 spectral vegetation indices alter environmental inference. ",
+      "Environmental Research Letters, 21, 234033. https://doi.org/10.1088/1748-9326/aec6b3. ",
+      "Coeficientes: https://landsat-harmonization.earth (CC BY 4.0)"
+    ),
+    roy2016 = paste0(
+      "Roy, D. P., Kovalskyy, V., Zhang, H. K., Vermote, E. F., Yan, L., Kumar, S. S., ",
+      "& Egorov, A. (2016). Characterization of Landsat-7 to Landsat-8 reflective ",
+      "wavelength and normalized difference vegetation index continuity. Remote Sensing ",
+      "of Environment, 185, 57\u201370. https://doi.org/10.1016/j.rse.2015.12.024"
+    ),
+    character(0)
+  )
+}
+
+#' Citas de armonización cuando al menos un índice fue ajustado
+#'
+#' @noRd
+armonizacion_para_citar <- function(escenas) {
+  if (is.data.frame(escenas)) {
+    return(character(0))
+  }
+  elementos <- elementos_para_citar(escenas)
+  if (is.null(elementos)) {
+    return(character(0))
+  }
+  metodos <- unlist(lapply(elementos, function(e) {
+    armo <- e$meta$calculo$armonizacion
+    if (!is.null(armo) && is.data.frame(armo$plan) && isTRUE(any(armo$plan$armonizado))) {
+      as.character(armo$metodo)
+    } else {
+      character(0)
+    }
+  }), use.names = FALSE)
+  unlist(lapply(unique(metodos), cita_armonizacion), use.names = FALSE)
+}
+
 #' Armar cita, atribución y crédito de cada misión
 #'
 #' Todas las unidades de Sentinel-2 van juntas.
@@ -336,6 +381,13 @@ texto_de_citas <- function(x, general) {
     lineas <- c(lineas, "", "f) Referencias de los \u00edndices calculados:", con_sangria(unname(x$indices)))
   } else if (general) {
     lineas <- c(lineas, "", "Las referencias de los \u00edndices est\u00e1n en indices()$referencia")
+  }
+  if (length(x$armonizacion)) {
+    lineas <- c(
+      lineas, "",
+      "g) Ajuste de Landsat 7 hacia Landsat 8 y 9:",
+      con_sangria(unname(x$armonizacion))
+    )
   }
   lineas
 }

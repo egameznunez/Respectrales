@@ -52,6 +52,7 @@ citar_datos <- function(escenas = NULL) {
   general <- is.null(escenas)
   tabla <- if (general) tabla_citas_general() else tabla_para_citar(escenas)
   usados <- if (general) character(0) else indices_para_citar(escenas)
+  armo_citas <- if (general) character(0) else armonizacion_para_citar(escenas)
 
   grupos <- agrupar_para_citar(tabla)
   datos <- unique(unlist(lapply(grupos, `[[`, "cita"), use.names = FALSE))
@@ -78,6 +79,9 @@ citar_datos <- function(escenas = NULL) {
     programas  = programas_para_citar(),
     escenas    = if (general) tabla[0L, , drop = FALSE] else tabla
   )
+  if (length(armo_citas)) {
+    salida$armonizacion <- armo_citas
+  }
   salida$texto <- texto_de_citas(salida, general)
   structure(salida, class = "citas")
 }

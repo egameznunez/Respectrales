@@ -3,12 +3,12 @@
 Se actualiza al terminar cada etapa, en el mismo commit. Quien retome el trabajo empieza aquí. Se borra antes de unir la rama a `main`.
 
 - [x] Etapa 1. Compartir las piezas de `procesar_escenas()`
-- [ ] Etapa 2. Que los resultados digan qué se ajustó
+- [x] Etapa 2. Que los resultados digan qué se ajustó
 - [ ] Etapa 3. La función
 - [ ] Etapa 4. Ayuda, documentos y `check()`
 
 **Última IA que trabajó:** Antigravity (Carbon en alto).
-**Qué falta o qué falla:** etapas 2, 3 y 4 pendientes; etapa 1 lista y probada (`[ FAIL 0 | WARN 0 | SKIP 1 | PASS 236 ]`).
+**Qué falta o qué falla:** etapas 3 y 4 pendientes; etapas 1 y 2 listas y probadas (`test-procesar_multitemp.R`, `test-procesar_escenas.R`, `test-resultados.R` y `test-citar_datos.R` con 0 fallos y 0 advertencias).
 **Dudas para Emmanuel:** ninguna.
 
 ## Decisiones confirmadas por Emmanuel (25 de diciembre de 2026)
