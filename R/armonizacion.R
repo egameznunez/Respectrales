@@ -99,3 +99,137 @@ coeficientes_armonizacion <- function(metodo) {
     banda = banda_roy
   )
 }
+
+#' Determinar si las bandas negativas se recortan a cero antes de armonizar
+#'
+#' Devuelve `FALSE` para `"FAI"` y `"EVI"` (que conservan reflectancias
+#' negativas) y `TRUE` para los índices normalizados y `"SAVI"`.
+#'
+#' @param indice Sigla del índice espectral.
+#'
+#' @return Valor lógico escalar (`TRUE` o `FALSE`).
+#' @noRd
+recortar_bandas_indice <- function(indice) {
+  !(indice %in% c("FAI", "EVI"))
+}
+
+#' Ajustar valores de un índice espectral mediante polinomio cúbico
+#'
+#' Aplica `y = b0 + b1*x + b2*x^2 + b3*x^3` únicamente donde `x >= 0`. Los
+#' valores negativos permanecen sin cambio y `NA` sigue siendo `NA`. Extrae los
+#' coeficientes con doble corchete para no heredar sus nombres en el resultado.
+#'
+#' @param x Vector numérico con valores del índice sin armonizar.
+#' @param b Vector numérico nombrado con `b0`, `b1`, `b2` y `b3`.
+#'
+#' @return Vector numérico de la misma longitud que `x`.
+#' @noRd
+ajustar_indice <- function(x, b) {
+  if (!is.numeric(b) || !all(c("b0", "b1", "b2", "b3") %in% names(b))) {
+    detener(
+      "Los coeficientes del polinomio de armonizaci\u00f3n est\u00e1n incompletos.",
+      "Deben incluir b0, b1, b2 y b3."
+    )
+  }
+
+  out <- as.double(x)
+  if (!is.null(names(x))) {
+    names(out) <- names(x)
+  }
+
+  b0 <- b[["b0"]]
+  b1 <- b[["b1"]]
+  b2 <- b[["b2"]]
+  b3 <- b[["b3"]]
+
+  ok <- !is.na(out) & (out >= 0)
+  if (any(ok)) {
+    xk <- out[ok]
+    out[ok] <- b0 + b1 * xk + b2 * (xk^2) + b3 * (xk^3)
+  }
+
+  out
+}
+
+#' Ajustar reflectancias por banda mediante regresión lineal
+#'
+#' Aplica la recta `y = b0 + b1*x` a cada banda de una lista nombrada, buscando
+#' los coeficientes siempre por el nombre de la banda (nunca por posición).
+#' Cuando `recortar = TRUE`, los valores negativos se llevan a `0` antes de
+#' aplicar la recta. Extrae `b0` y `b1` con doble corchete para que sus nombres
+#' no pasen al resultado.
+#'
+#' @param b_p Lista nombrada de vectores numéricos de reflectancia por banda.
+#' @param metodo Cadena con el método: `"jensen2026"`, `"roy2016"` o
+#'   `"ninguno"`.
+#' @param recortar Lógico (`TRUE` o `FALSE`). Si es `TRUE`, lleva valores `< 0`
+#'   a `0` antes de aplicar la recta.
+#'
+#' @return Lista nombrada con la misma estructura y orden que `b_p`.
+#' @noRd
+ajustar_bandas <- function(b_p, metodo, recortar) {
+  validar_metodo_armonizacion(metodo)
+
+  if (!is.logical(recortar) || length(recortar) != 1L || is.na(recortar)) {
+    detener("El argumento 'recortar' debe ser TRUE o FALSE.")
+  }
+
+  if (!is.list(b_p)) {
+    detener("Las bandas a armonizar deben entregarse en una lista con nombres.")
+  }
+
+  if (length(b_p) == 0L) {
+    return(b_p)
+  }
+
+  nombres <- names(b_p)
+  if (is.null(nombres) || any(is.na(nombres)) || any(!nzchar(nombres))) {
+    detener(
+      "Todas las bandas a armonizar deben tener nombre (por ejemplo, \"nir\" o \"rojo\")."
+    )
+  }
+
+  if (metodo == "ninguno") {
+    out_ninguno <- lapply(b_p, function(v) {
+      vd <- as.double(v)
+      if (!is.null(names(v))) {
+        names(vd) <- names(v)
+      }
+      vd
+    })
+    return(out_ninguno)
+  }
+
+  rectas <- coeficientes_armonizacion(metodo)$banda
+  out <- vector("list", length(b_p))
+  names(out) <- nombres
+
+  for (i in seq_along(b_p)) {
+    nm <- nombres[[i]]
+    recta <- rectas[[nm]]
+    if (is.null(recta)) {
+      detener(
+        paste0("No hay coeficientes de armonizaci\u00f3n para la banda \"", nm, "\"."),
+        "Las bandas compatibles son \"azul\", \"verde\", \"rojo\", \"nir\" y \"swir1\"."
+      )
+    }
+
+    v <- as.double(b_p[[i]])
+    if (!is.null(names(b_p[[i]]))) {
+      names(v) <- names(b_p[[i]])
+    }
+
+    if (recortar) {
+      neg <- !is.na(v) & (v < 0)
+      if (any(neg)) {
+        v[neg] <- 0
+      }
+    }
+
+    b0 <- recta[["b0"]]
+    b1 <- recta[["b1"]]
+    out[[i]] <- b0 + b1 * v
+  }
+
+  out
+}
