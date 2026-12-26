@@ -338,7 +338,7 @@ ejecutar_tareas <- function(tareas, plan) {
         for (k in seq_along(tanda)) {
           hechas[[tanda[k]]] <- res[[k]]
           informar("Imagen ", avance(tanda[k]))
-          informar_resultado(res[[k]])
+          informar_resultado(res[[k]], n_total)
         }
         if (roto) {
           if (length(pendientes)) informar("Sigo con una imagen a la vez.")
@@ -351,7 +351,7 @@ ejecutar_tareas <- function(tareas, plan) {
   for (i in pendientes) {
     informar("Procesando ", avance(i))
     hechas[[i]] <- procesar_una_tarea(tareas[[i]], plan)
-    informar_resultado(hechas[[i]])
+    informar_resultado(hechas[[i]], n_total)
   }
   terminado <- TRUE
   hechas
@@ -733,10 +733,17 @@ combinaciones_por_hacer <- function(esc, tarea, plan) {
 
 #' Decir en la consola cómo le fue a una imagen
 #'
+#' Con una sola imagen, el motivo de una falla y los avisos se dan al final como
+#' error o advertencia de R; aquí no se repiten.
+#'
 #' @noRd
-informar_resultado <- function(res) {
-  for (a in res$avisos) {
-    informar("  Aviso: ", a)
+informar_resultado <- function(res, n_total) {
+  unica <- n_total == 1L
+  if (!unica || res$estado == "error") {
+    for (a in res$avisos) informar("  Aviso: ", a)
+  }
+  if (unica && res$estado %in% c("error", "incompleta")) {
+    return(invisible(NULL))
   }
   texto <- switch(res$estado,
     "lista"      = "  Lista.",
@@ -879,7 +886,8 @@ avisar_pendientes <- function(tareas, hechas, sobrescribir) {
   if (any(mal)) {
     fechas <- vapply(tareas[mal], function(t) format(t$fila$fecha, "%Y-%m-%d"), character(1))
     avisar(
-      sum(mal), " de ", length(hechas), " im\u00e1genes no quedaron completas: ", paste(fechas, collapse = ", "),
+      sum(mal), " de ", length(hechas), " im\u00e1genes ",
+      if (sum(mal) == 1L) "no qued\u00f3 completa: " else "no quedaron completas: ", paste(fechas, collapse = ", "),
       ". La tabla de estado dice por qu\u00e9. ", como_continuar(sobrescribir)
     )
   }

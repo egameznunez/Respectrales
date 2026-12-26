@@ -141,7 +141,7 @@ test_that("una imagen da\u00f1ada no detiene a las dem\u00e1s y al repetir solo 
   file.rename(rojo, paste0(rojo, ".bak"))
   expect_warning(
     suppressMessages(res <- procesar_escenas(im, indices = "agua")),
-    "1 de 3 im\u00e1genes no quedaron completas: 2023-09-10"
+    "1 de 3 im\u00e1genes no qued\u00f3 completa: 2023-09-10"
   )
   expect_identical(res$estado$estado, c("lista", "error", "lista"))
   expect_true(nzchar(res$estado$detalle[2]))
@@ -300,6 +300,28 @@ test_that("no quedan temporales ni carpetas vac\u00edas tras un error o una inte
 
   procesar(im, indices = "NDVI")
   expect_length(list.files(file.path(im, "RES_INDICES"), "^t_", recursive = TRUE, include.dirs = TRUE), 0L)
+})
+
+test_that("con una sola imagen no repite los avisos ni el motivo de la falla", {
+  im <- carpeta_con("oli")
+  textos <- function(expr) {
+    juntos <- character(0)
+    tryCatch(
+      withCallingHandlers(expr, message = function(m) {
+        juntos <<- c(juntos, conditionMessage(m))
+        invokeRestart("muffleMessage")
+      }, warning = function(w) {
+        juntos <<- c(juntos, conditionMessage(w))
+        invokeRestart("muffleWarning")
+      }),
+      error = function(e) juntos <<- c(juntos, conditionMessage(e))
+    )
+    juntos
+  }
+  testthat::local_mocked_bindings(calcular_y_guardar = function(...) avisar("ojo con esto"))
+  expect_equal(sum(grepl("ojo con esto", textos(procesar_escenas(im, indices = "NDVI", combinacion = NULL)))), 1L)
+  testthat::local_mocked_bindings(calcular_y_guardar = function(...) detener("no se pudo"))
+  expect_equal(sum(grepl("no se pudo", textos(procesar_escenas(im, indices = "NDVI")), ignore.case = TRUE)), 1L)
 })
 
 test_that("al interrumpir un lote dice c\u00f3mo seguir", {

@@ -1,6 +1,6 @@
 # Respectrales: resumen para cualquier IA
 
-Actualizado: 25 de diciembre de 2026. Estado: diseño cerrado, código en desarrollo: esqueleto, `buscar_escenas()`, `leer_poligono()`, `leer_escenas()`, `indices()`, `calcular_indices()`, `combinar_bandas()`, `citar_datos()`, `diagnostico()` y `resultados()` listos; sigue `procesar_escenas()`.
+Actualizado: 26 de diciembre de 2026. Estado: diseño cerrado, código en desarrollo: esqueleto, `buscar_escenas()`, `leer_poligono()`, `leer_escenas()`, `indices()`, `calcular_indices()`, `combinar_bandas()`, `citar_datos()`, `diagnostico()`, `resultados()` y `procesar_escenas()` listos; sigue la armonización con `procesar_multitemp()`.
 Las decisiones de este archivo ya están tomadas por Emmanuel. No las cambies ni las vuelvas a discutir; si algo se contradice o falta, pregunta.
 
 ## Qué es
@@ -45,7 +45,7 @@ procesar_interactivo()
 - `combinar_bandas()`: guarda un GeoTIFF de reflectancia por composición, con su `.qml`; con `ocho_bits = TRUE`, además uno de 8 bits. Detalles en `fichas/05_combinar_bandas.md`.
 - `citar_datos()`: citas de las imágenes, los índices, el paquete y los programas, desde cualquier objeto del paquete o la tabla de `buscar_escenas()`. Los textos son los que recomiendan USGS y ESA; el DOI de Sentinel-2 solo se usa desde la línea base 05.00. Detalles en `fichas/06_citar_datos.md`.
 - `resultados()`: guarda .tif, .qml, .aux.xml, capa de reflectancia negativa, capa de aerosol, CSV con el diagnóstico y CITA.txt, en `RES_INDICES/<fecha>_<misión>_<zona>`. Los tres puntos son los argumentos de `diagnostico()`. Detalles en `fichas/08_resultados.md`.
-- `procesar_escenas()`: hace todo y siempre guarda. Usa su carpeta de salida como `carpeta_temporal`, sin que el usuario lo pida. `lotes = TRUE` procesa todas; también acepta número, fecha o nombre de la escena. Con `lotes = FALSE` y varias escenas, muestra la lista y pide elegir. Si una falla, sigue con las demás. Omite las ya terminadas.
+- `procesar_escenas()`: hace todo y siempre guarda. Usa su carpeta de salida como `carpeta_temporal`, sin que el usuario lo pida. `lotes = TRUE` procesa todas; también acepta número, fecha o nombre de la escena. Con `lotes = FALSE` y varias escenas, muestra la lista y pide elegir. Si se mezclan sensores que no se deben comparar (TM, ETM+, OLI, Sentinel-2), se detiene antes de calcular y dice qué escribir para cada grupo. Si una falla, sigue con las demás. Omite las ya terminadas solo si lo guardado corresponde a lo pedido. Con dos o más, guarda una tabla de todas las fechas y otra de estado. Los tres puntos son opciones de `calcular_indices()`, `diagnostico()` y `combinar_bandas()`. Detalles en `fichas/09_procesar_escenas.md`.
 - `procesar_multitemp()`: solo Landsat, varios años, con armonización y un CSV de todas las fechas. `meses` acepta números o nombres en español.
 - `procesar_interactivo()`: ventanas para elegir carpeta, polígono, índices y salida. Al final muestra el comando equivalente.
 

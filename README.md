@@ -14,6 +14,8 @@ excluido y entrega resultados listos para abrir en QGIS.
 **En desarrollo.** Por ahora el repositorio es privado (`0.0.0.9000`). Ya están
 disponibles:
 
+* `procesar_escenas()` para hacer todo con una sola instrucción, sobre una o
+  muchas imágenes, y obtener una tabla con todas las fechas.
 * `buscar_escenas()` para descubrir y filtrar escenas Landsat y Sentinel-2
   leyendo únicamente sus metadatos.
 * `leer_poligono()` para validar y preparar polígonos de zonas de estudio en
@@ -34,8 +36,8 @@ disponibles:
   y las citas.
 * `citar_datos()` para citar las imágenes, los índices y el paquete.
 
-El procesamiento en un solo paso y las series multitemporales se irán
-incorporando de forma gradual.
+Las series de varios años de Landsat y el modo con ventanas se irán incorporando
+de forma gradual.
 
 ## Instalación
 

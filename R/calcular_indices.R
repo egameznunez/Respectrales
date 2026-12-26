@@ -924,6 +924,13 @@ ejecutar_calcular_indices <- function(escenas, indices = "todos", nir = "B08",
           "Indica al menos un \u00edndice disponible para Landsat; consulta indices()."
         )
       }
+      if (identical(grupo_i, "S2") && is.null(esc$poligono)) {
+        informar(
+          "La escena Sentinel-2 ", id_esc,
+          " no tiene pol\u00edgono de recorte: el c\u00e1lculo tardar\u00e1 m\u00e1s y ocupar\u00e1 m\u00e1s espacio temporal. ",
+          "Conviene usar un pol\u00edgono."
+        )
+      }
       calcular_una_escena(
         esc              = esc,
         indices_esc      = idx_escena,
@@ -1241,14 +1248,6 @@ calcular_una_escena <- function(esc, indices_esc, args, cat, max_filas_bloque,
     detener(
       paste0("El grupo de sensor \"", grupo, "\" en ", id_esc, " no es compatible."),
       "Abre escenas Landsat (TM, ETM+, OLI) o Sentinel-2 (S2) con leer_escenas()."
-    )
-  }
-
-  if (identical(grupo, "S2") && is.null(esc$poligono)) {
-    informar(
-      "La escena Sentinel-2 ", id_esc,
-      " no tiene pol\u00edgono de recorte: el c\u00e1lculo tardar\u00e1 m\u00e1s y ocupar\u00e1 m\u00e1s espacio temporal. ",
-      "Conviene usar un pol\u00edgono."
     )
   }
 

@@ -45,6 +45,7 @@ La fecha y hora en el nombre evitan reemplazar las tablas anteriores. Devuelve, 
 
 - El `_resumen.csv` de `resultados()` gana `area_poligono_ha`, `min_pixeles_validos` y `min_porcentaje_valido`. Hacen falta para la regla 3 y dejan escrito con qué límites se decidió la confianza.
 - `parallel` se agrega a `Imports`.
+- En `diagnostico()`, cada frase de `aviso` empieza con mayúscula y dice «1 píxel», en singular. Los criterios no cambian.
 
 ## Pendiente para otra ficha
 
