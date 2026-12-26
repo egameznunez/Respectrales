@@ -28,7 +28,7 @@ procesar_escenas(escenas = getwd(), poligono = NULL, indices = "todos",
 4. **Imagen de color.** Se hace después de guardar los índices. Si solo ella falla, la escena queda `incompleta` y al repetir se intenta otra vez solo esa parte.
 5. **Temporales.** Van en una carpeta `t_XXXX` dentro de `RES_INDICES/` y se borran al terminar cada escena, también si falla o se interrumpe con Esc.
 6. **Mismo nombre.** Si dos escenas tienen la misma fecha, misión y zona, se procesa la primera y la otra queda con error.
-7. **Varios núcleos.** `nucleos` mayor que 1 abre procesos de R con `parallel`, que viene con R y funciona en Windows. Las escenas se reparten en tandas para poder informar el avance. Si no se pueden abrir, sigue con uno. Los resultados son iguales.
+7. **Varios núcleos.** `nucleos` mayor que 1 abre procesos de R con `parallel`, que viene con R y funciona en Windows. Las escenas se reparten en tandas para poder informar el avance. Si no se pueden abrir, o si abrirían otra copia instalada del paquete, sigue con uno y lo dice. Los resultados son iguales.
 
 ## Qué guarda
 

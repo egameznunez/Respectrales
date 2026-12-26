@@ -457,3 +457,11 @@ test_that("si no se pueden abrir m\u00e1s procesos o uno se cierra, sigue adelan
     expect_match(res$estado$detalle[1], "nucleos = 1")
   })
 })
+
+test_that("no usa varios n\u00facleos si abrir\u00edan otra copia del paquete", {
+  skip_on_cran()
+  testthat::local_mocked_bindings(carpeta_del_paquete = function() "/otra/copia")
+  textos <- testthat::capture_messages(cluster <- abrir_nucleos(2))
+  expect_null(cluster)
+  expect_match(textos, "Sigo con una imagen a la vez", all = FALSE)
+})

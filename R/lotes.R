@@ -376,18 +376,16 @@ abrir_nucleos <- function(nucleos) {
     # Sin el entorno del paquete: el proceso nuevo todavía no sabe dónde está
     cargar <- function(rutas) {
       .libPaths(rutas)
-      if (requireNamespace("Respectrales", quietly = TRUE)) {
-        as.character(utils::packageVersion("Respectrales"))
-      } else {
-        ""
-      }
+      if (!requireNamespace("Respectrales", quietly = TRUE)) return("")
+      normalizePath(getNamespaceInfo("Respectrales", "path"), winslash = "/", mustWork = FALSE)
     }
     environment(cargar) <- globalenv()
-    versiones <- tryCatch(
+    carpetas <- tryCatch(
       unlist(parallel::clusterCall(cluster, cargar, .libPaths())),
       error = function(e) ""
     )
-    if (all(versiones == citas_version())) {
+    # La carpeta y no solo la versión: puede haber otra copia instalada con el mismo número
+    if (all(carpetas == carpeta_del_paquete())) {
       return(cluster)
     }
     try(parallel::stopCluster(cluster), silent = TRUE)
@@ -395,6 +393,13 @@ abrir_nucleos <- function(nucleos) {
   }
   informar("Sigo con una imagen a la vez: ", motivo, ".")
   NULL
+}
+
+#' Carpeta de la copia del paquete que está en uso
+#'
+#' @noRd
+carpeta_del_paquete <- function() {
+  normalizePath(getNamespaceInfo("Respectrales", "path"), winslash = "/", mustWork = FALSE)
 }
 
 #' Resultado de una tarea
