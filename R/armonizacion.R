@@ -233,3 +233,183 @@ ajustar_bandas <- function(b_p, metodo, recortar) {
 
   out
 }
+
+#' Resolver siglas de índices de Landsat conservando el orden solicitado
+#'
+#' Acepta siglas individuales (como `"NDVI"`, `"NDWI"`) o nombres de familia
+#' (`"todos"`, `"todas"`, `"vegetacion"`, `"agua"`, `"manglares"`) y devuelve
+#' las siglas compatibles con Landsat en el orden recibido.
+#'
+#' @param indices Vector de caracteres con siglas o familias.
+#' @param cat Catálogo devuelto por `catalogo_indices()`.
+#'
+#' @return Vector de caracteres con siglas válidas para Landsat.
+#' @noRd
+resolver_indices_plan_armonizacion <- function(indices, cat) {
+  if (!is.character(indices) || anyNA(indices) || any(!nzchar(trimws(indices)))) {
+    detener(
+      "El argumento 'indices' debe ser un vector de texto con siglas v\u00e1lidas.",
+      "Por ejemplo: c(\"NDVI\", \"GNDVI\")."
+    )
+  }
+
+  if (length(indices) == 0L) {
+    return(character(0))
+  }
+
+  nombres_cat <- names(cat)
+  es_landsat <- vapply(cat, function(it) !is.null(it$bandas_landsat), logical(1))
+  nombres_landsat <- nombres_cat[es_landsat]
+  mapa_siglas <- stats::setNames(nombres_cat, tolower(nombres_cat))
+  familias_validas <- c("todos", "todas", "vegetacion", "agua", "manglares")
+
+  claves <- normalizar_texto_clave(indices)
+  acum <- character(0)
+
+  for (i in seq_along(claves)) {
+    cl <- claves[[i]]
+    if (cl %in% familias_validas) {
+      exp_fam <- indices_por_grupo(cl, cat = cat)
+      exp_fam <- exp_fam[exp_fam %in% nombres_landsat]
+      acum <- c(acum, exp_fam)
+    } else if (cl %in% names(mapa_siglas)) {
+      sigla <- unname(mapa_siglas[[cl]])
+      if (!(sigla %in% nombres_landsat)) {
+        detener(
+          paste0("El \u00edndice \"", sigla, "\" es exclusivo de Sentinel-2."),
+          "La armonizaci\u00f3n solo se aplica a \u00edndices disponibles en Landsat."
+        )
+      }
+      acum <- c(acum, sigla)
+    } else {
+      detener(
+        paste0("No existe el \u00edndice o familia \"", trimws(indices[[i]]), "\"."),
+        "Consulta los \u00edndices disponibles con indices()."
+      )
+    }
+  }
+
+  if (any(claves %in% familias_validas)) {
+    unique(acum)
+  } else {
+    acum
+  }
+}
+
+#' Construir la tabla de decisión de armonización por índice
+#'
+#' Decide para cada índice solicitado si se armoniza, de qué forma (`"indice"`,
+#' `"banda"` o `"ninguna"`) y con qué motivo explicativo, respetando el orden
+#' recibido y la jerarquía de reglas de la armonización de Landsat.
+#'
+#' @param grupo Grupo de sensor Landsat: `"ETM"`, `"OLI"` o `"TM"`. Con
+#'   Sentinel-2 se detiene con [detener()].
+#' @param indices Vector de caracteres con siglas de índices (o familias).
+#' @param metodo Cadena con el método: `"jensen2026"`, `"roy2016"` o
+#'   `"ninguno"`.
+#' @param armonizar_agua Lógico (`TRUE` o `FALSE`) que indica si se activa el
+#'   ajuste experimental por banda de los índices de agua.
+#'
+#' @return Un `data.frame` con las columnas `indice`, `forma`, `armonizado` y
+#'   `motivo`.
+#' @noRd
+plan_armonizacion <- function(grupo, indices, metodo, armonizar_agua) {
+  validar_metodo_armonizacion(metodo)
+
+  if (!is.character(grupo) || length(grupo) != 1L || is.na(grupo) ||
+      !nzchar(trimws(grupo))) {
+    detener(
+      "El argumento 'grupo' debe indicar el grupo de sensor Landsat.",
+      "Usa \"ETM\", \"OLI\" o \"TM\"."
+    )
+  }
+
+  grupo_norm <- toupper(trimws(grupo))
+  if (grupo_norm %in% c("S2", "SENTINEL-2", "SENTINEL2", "MSI")) {
+    detener(
+      "Sentinel-2 no se armoniza.",
+      "La armonizaci\u00f3n solo se aplica a escenas Landsat."
+    )
+  }
+
+  if (!(grupo_norm %in% c("ETM", "OLI", "TM"))) {
+    detener(
+      paste0("El grupo de sensor \"", grupo, "\" no es compatible con la armonizaci\u00f3n."),
+      "Usa escenas Landsat (\"TM\", \"ETM\" u \"OLI\")."
+    )
+  }
+
+  if (!is.logical(armonizar_agua) || length(armonizar_agua) != 1L ||
+      is.na(armonizar_agua)) {
+    detener("El argumento 'armonizar_agua' debe ser TRUE o FALSE.")
+  }
+
+  cat <- catalogo_indices()
+  siglas <- resolver_indices_plan_armonizacion(indices, cat = cat)
+  n <- length(siglas)
+
+  if (n == 0L) {
+    return(data.frame(
+      indice = character(0),
+      forma = character(0),
+      armonizado = logical(0),
+      motivo = character(0),
+      stringsAsFactors = FALSE
+    ))
+  }
+
+  forma <- character(n)
+  armonizado <- logical(n)
+  motivo <- character(n)
+
+  for (i in seq_len(n)) {
+    sigla <- siglas[[i]]
+    familia <- cat[[sigla]]$familia
+
+    if (metodo == "ninguno") {
+      forma[[i]] <- "ninguna"
+      armonizado[[i]] <- FALSE
+      motivo[[i]] <- "No se pidi\u00f3 armonizar"
+    } else if (grupo_norm == "OLI") {
+      forma[[i]] <- "ninguna"
+      armonizado[[i]] <- FALSE
+      motivo[[i]] <- "Landsat 8 y 9 son la referencia"
+    } else if (grupo_norm == "TM") {
+      forma[[i]] <- "ninguna"
+      armonizado[[i]] <- FALSE
+      motivo[[i]] <- "Landsat 4 y 5 no se armonizan"
+    } else if (familia == "manglares") {
+      forma[[i]] <- "ninguna"
+      armonizado[[i]] <- FALSE
+      motivo[[i]] <- "Los \u00edndices de manglares no se armonizan"
+    } else if (familia == "agua" && !armonizar_agua) {
+      forma[[i]] <- "ninguna"
+      armonizado[[i]] <- FALSE
+      motivo[[i]] <- "Los \u00edndices de agua no se armonizan"
+    } else if (familia == "agua" && armonizar_agua) {
+      forma[[i]] <- "banda"
+      armonizado[[i]] <- TRUE
+      motivo[[i]] <- "Ajuste experimental: puede borrar agua del mapa"
+    } else if (sigla %in% c("GNDVI", "SAVI", "NDMI")) {
+      forma[[i]] <- "banda"
+      armonizado[[i]] <- TRUE
+      motivo[[i]] <- "Ajustado por banda; sin validaci\u00f3n publicada"
+    } else if (sigla %in% c("NDVI", "EVI") && metodo == "jensen2026") {
+      forma[[i]] <- "indice"
+      armonizado[[i]] <- TRUE
+      motivo[[i]] <- "Ajustado sobre el \u00edndice"
+    } else {
+      forma[[i]] <- "banda"
+      armonizado[[i]] <- TRUE
+      motivo[[i]] <- "Ajustado por banda"
+    }
+  }
+
+  data.frame(
+    indice = siglas,
+    forma = forma,
+    armonizado = armonizado,
+    motivo = motivo,
+    stringsAsFactors = FALSE
+  )
+}

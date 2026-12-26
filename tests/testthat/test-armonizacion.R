@@ -223,3 +223,136 @@ test_that("Etapa 2: ajustar_bandas busca por nombre, aplica recorte previo y no 
   expect_true(is.na(con_na$nir[2]))
   expect_equal(con_na$nir[3], 0.0412, tolerance = 1e-10)
 })
+
+test_that("Etapa 3: plan_armonizacion cubre los 9 casos en orden de prioridad y respeta el orden recibido", {
+  todos_l7 <- c("MMRI", "MVI", "NDWI", "MNDWI", "NDTI", "FAI", "GNDVI", "SAVI", "NDMI", "NDVI", "EVI")
+
+  # Caso 1: metodo = "ninguno" gana incluso sobre OLI, TM y ETM
+  p_ninguno_oli <- plan_armonizacion("OLI", c("NDVI", "MMRI", "NDWI"), "ninguno", TRUE)
+  expect_identical(p_ninguno_oli$indice, c("NDVI", "MMRI", "NDWI"))
+  expect_identical(p_ninguno_oli$forma, rep("ninguna", 3L))
+  expect_identical(p_ninguno_oli$armonizado, rep(FALSE, 3L))
+  expect_identical(p_ninguno_oli$motivo, rep("No se pidi\u00f3 armonizar", 3L))
+
+  p_ninguno_etm <- plan_armonizacion("ETM", todos_l7, "ninguno", TRUE)
+  expect_identical(p_ninguno_etm$forma, rep("ninguna", length(todos_l7)))
+  expect_identical(p_ninguno_etm$armonizado, rep(FALSE, length(todos_l7)))
+  expect_identical(p_ninguno_etm$motivo, rep("No se pidi\u00f3 armonizar", length(todos_l7)))
+
+  # Caso 2: grupo OLI
+  p_oli <- plan_armonizacion("OLI", todos_l7, "jensen2026", TRUE)
+  expect_identical(p_oli$indice, todos_l7)
+  expect_identical(p_oli$forma, rep("ninguna", length(todos_l7)))
+  expect_identical(p_oli$armonizado, rep(FALSE, length(todos_l7)))
+  expect_identical(p_oli$motivo, rep("Landsat 8 y 9 son la referencia", length(todos_l7)))
+
+  # Caso 3: grupo TM
+  p_tm <- plan_armonizacion("TM", todos_l7, "roy2016", TRUE)
+  expect_identical(p_tm$indice, todos_l7)
+  expect_identical(p_tm$forma, rep("ninguna", length(todos_l7)))
+  expect_identical(p_tm$armonizado, rep(FALSE, length(todos_l7)))
+  expect_identical(p_tm$motivo, rep("Landsat 4 y 5 no se armonizan", length(todos_l7)))
+
+  # Casos 4, 5, 7 y 8 en ETM con Jensen y armonizar_agua = FALSE (orden arbitrario conservado)
+  orden_entrada <- c("FAI", "MVI", "SAVI", "NDVI", "NDWI", "EVI", "GNDVI", "MMRI", "NDMI", "MNDWI", "NDTI")
+  p_etm_j_f <- plan_armonizacion("ETM", orden_entrada, "jensen2026", FALSE)
+  expect_identical(names(p_etm_j_f), c("indice", "forma", "armonizado", "motivo"))
+  expect_identical(p_etm_j_f$indice, orden_entrada)
+
+  expect_identical(
+    p_etm_j_f[p_etm_j_f$indice %in% c("MMRI", "MVI"), "forma"],
+    c("ninguna", "ninguna")
+  )
+  expect_identical(
+    p_etm_j_f[p_etm_j_f$indice %in% c("MMRI", "MVI"), "armonizado"],
+    c(FALSE, FALSE)
+  )
+  expect_identical(
+    p_etm_j_f[p_etm_j_f$indice %in% c("MMRI", "MVI"), "motivo"],
+    rep("Los \u00edndices de manglares no se armonizan", 2L)
+  )
+
+  expect_identical(
+    p_etm_j_f[p_etm_j_f$indice %in% c("FAI", "NDWI", "MNDWI", "NDTI"), "forma"],
+    rep("ninguna", 4L)
+  )
+  expect_identical(
+    p_etm_j_f[p_etm_j_f$indice %in% c("FAI", "NDWI", "MNDWI", "NDTI"), "armonizado"],
+    rep(FALSE, 4L)
+  )
+  expect_identical(
+    p_etm_j_f[p_etm_j_f$indice %in% c("FAI", "NDWI", "MNDWI", "NDTI"), "motivo"],
+    rep("Los \u00edndices de agua no se armonizan", 4L)
+  )
+
+  expect_identical(
+    p_etm_j_f[p_etm_j_f$indice %in% c("SAVI", "GNDVI", "NDMI"), "forma"],
+    rep("banda", 3L)
+  )
+  expect_identical(
+    p_etm_j_f[p_etm_j_f$indice %in% c("SAVI", "GNDVI", "NDMI"), "armonizado"],
+    rep(TRUE, 3L)
+  )
+  expect_identical(
+    p_etm_j_f[p_etm_j_f$indice %in% c("SAVI", "GNDVI", "NDMI"), "motivo"],
+    rep("Ajustado por banda; sin validaci\u00f3n publicada", 3L)
+  )
+
+  expect_identical(
+    p_etm_j_f[p_etm_j_f$indice %in% c("NDVI", "EVI"), "forma"],
+    c("indice", "indice")
+  )
+  expect_identical(
+    p_etm_j_f[p_etm_j_f$indice %in% c("NDVI", "EVI"), "armonizado"],
+    c(TRUE, TRUE)
+  )
+  expect_identical(
+    p_etm_j_f[p_etm_j_f$indice %in% c("NDVI", "EVI"), "motivo"],
+    rep("Ajustado sobre el \u00edndice", 2L)
+  )
+
+  # Caso 6 y Caso 9: ETM con Roy y armonizar_agua = TRUE
+  p_etm_r_t <- plan_armonizacion("ETM", c("NDWI", "MNDWI", "NDTI", "FAI", "NDVI", "EVI", "GNDVI"), "roy2016", TRUE)
+  expect_identical(
+    p_etm_r_t[1:4, "forma"],
+    rep("banda", 4L)
+  )
+  expect_identical(
+    p_etm_r_t[1:4, "armonizado"],
+    rep(TRUE, 4L)
+  )
+  expect_identical(
+    p_etm_r_t[1:4, "motivo"],
+    rep("Ajuste experimental: puede borrar agua del mapa", 4L)
+  )
+  expect_identical(p_etm_r_t[5:6, "forma"], c("banda", "banda"))
+  expect_identical(p_etm_r_t[5:6, "armonizado"], c(TRUE, TRUE))
+  expect_identical(p_etm_r_t[5:6, "motivo"], rep("Ajustado por banda", 2L))
+  expect_identical(p_etm_r_t[7, "motivo"], "Ajustado por banda; sin validaci\u00f3n publicada")
+
+  # NDVI siempre cuenta como vegetacion aunque se pida con la familia "agua"
+  p_fam_agua <- plan_armonizacion("ETM", "agua", "jensen2026", FALSE)
+  expect_identical(p_fam_agua$indice, c("NDVI", "NDWI", "MNDWI", "NDTI", "FAI"))
+  expect_identical(p_fam_agua$forma[p_fam_agua$indice == "NDVI"], "indice")
+  expect_true(p_fam_agua$armonizado[p_fam_agua$indice == "NDVI"])
+  expect_identical(p_fam_agua$motivo[p_fam_agua$indice == "NDVI"], "Ajustado sobre el \u00edndice")
+  expect_identical(
+    p_fam_agua$motivo[p_fam_agua$indice != "NDVI"],
+    rep("Los \u00edndices de agua no se armonizan", 4L)
+  )
+})
+
+test_that("Etapa 3: plan_armonizacion se detiene con Sentinel-2 o metodo desconocido", {
+  expect_error(
+    plan_armonizacion("S2", "NDVI", "jensen2026", FALSE),
+    "Sentinel-2 no se armoniza"
+  )
+  expect_error(
+    plan_armonizacion("Sentinel-2", "NDVI", "ninguno", FALSE),
+    "Sentinel-2 no se armoniza"
+  )
+  expect_error(
+    plan_armonizacion("ETM", "NDVI", "metodo_inexistente", FALSE),
+    "No reconozco el m\u00e9todo"
+  )
+})
