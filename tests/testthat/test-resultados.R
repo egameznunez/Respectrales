@@ -142,6 +142,7 @@ test_that("las paletas siguen a los scripts", {
   expect_equal(paletas_de_escena(c("NDVI", "SAVI", "NDWI"))$NDVI[[1]], c(-0.2, 0, 0.2, 0.4, 0.6, 0.85))
   expect_equal(paletas_de_escena("NDVI")$NDVI[[1]], c(-0.2, 0, 0.2, 0.4, 0.6, 0.85))
   expect_setequal(names(paletas_de_escena("NDVI")), names(catalogo_indices()))
+  expect_equal(range(paletas_de_escena("MVI")$MVI[[1]]), c(0, 16.5))
   for (p in paletas_de_escena("NDVI")) {
     expect_length(p[[2]], length(p[[1]]))
     expect_false(is.unsorted(p[[1]], strictly = TRUE))

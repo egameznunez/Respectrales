@@ -49,8 +49,10 @@ MMRI, MVI y las capas `AEROSOL` no tenían escala en los scripts. Estas son nuev
 | Capa | Cortes | Colores |
 | --- | --- | --- |
 | MMRI | −1, −0.6, −0.3, 0, 1 | verde oscuro, verde, verde claro, gris, café |
-| MVI | 0, 1.5, 3, 4.5, 8 | gris, ocre, verde claro, verde, verde oscuro |
+| MVI | 0, 1.5, 3, 4.5, 10, 16.5 | gris, ocre, verde claro, tres verdes cada vez más oscuros |
 | AEROSOL | 0, 0.1, 0.2, 0.3, 0.6 | crema a café |
+
+El MVI llega a 16.5 porque el manglar se reportó entre 4.5 y 16.5 (Baloloy et al. 2020, citado en DOI 10.5194/isprs-archives-XLVIII-4-W6-2022-391-2023). Es una guía para los colores, no una clasificación.
 
 ## Qué no hace
 

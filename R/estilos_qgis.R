@@ -1,7 +1,8 @@
 #' Colores de cada índice para QGIS
 #'
 #' Son las escalas de los scripts originales. MMRI y MVI no tenían: en ambos el
-#' verde más oscuro queda del lado del manglar. Los cortes ayudan a ver el mapa y
+#' verde más oscuro queda del lado del manglar. El MVI llega a 16.5 porque Baloloy
+#' et al. (2020) hallaron el manglar entre 4.5 y 16.5. Los cortes ayudan a ver el mapa y
 #' no son umbrales de clasificación.
 #'
 #' @param indices Índices calculados en la escena. Si el NDVI va con índices de
@@ -46,8 +47,8 @@ paletas_de_escena <- function(indices) {
       c("#00441b", "#1a9850", "#a6d96a", "#f5f5f5", "#8c510a")
     ),
     MVI   = list(
-      c(0, 1.5, 3, 4.5, 8),
-      c("#d9d9d9", "#d8b365", "#a6d96a", "#1a9850", "#00441b")
+      c(0, 1.5, 3, 4.5, 10, 16.5),
+      c("#d9d9d9", "#d8b365", "#a6d96a", "#41ab5d", "#006837", "#00261a")
     )
   )
   familia <- vapply(catalogo_indices()[indices], `[[`, character(1), "familia")
