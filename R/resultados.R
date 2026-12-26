@@ -47,8 +47,9 @@
 #'   con la columna `archivo` (ruta de cada mapa) y las del cálculo: `bandas`,
 #'   `conversion_reflectancia` (`multiplicador/suma` por banda),
 #'   `longitudes_fai_nm`, `excluir_aerosol`, `excluir_sin_clasificar`,
-#'   `conservar_sombras`, `denominador_minimo`, `linea_base`, `version_paquete`,
-#'   `cita_datos` y `atribucion`.
+#'   `conservar_sombras`, `denominador_minimo`, `min_pixeles_validos`,
+#'   `min_porcentaje_valido`, `area_poligono_ha`, `linea_base`,
+#'   `version_paquete`, `cita_datos` y `atribucion`.
 #'
 #' @seealso [calcular_indices()], [diagnostico()], [citar_datos()] y
 #'   [combinar_bandas()], que guarda sus propias imágenes.

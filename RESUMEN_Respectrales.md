@@ -1,6 +1,6 @@
 # Respectrales: resumen para cualquier IA
 
-Actualizado: 25 de diciembre de 2026. Estado: diseño cerrado, código en desarrollo: esqueleto, `buscar_escenas()`, `leer_poligono()`, `leer_escenas()`, `indices()`, `calcular_indices()`, `combinar_bandas()`, `citar_datos()`, `diagnostico()` y `resultados()` listos; sigue `procesar_escenas()`.
+Actualizado: 26 de diciembre de 2026. Estado: diseño cerrado, código en desarrollo: esqueleto, `buscar_escenas()`, `leer_poligono()`, `leer_escenas()`, `indices()`, `calcular_indices()`, `combinar_bandas()`, `citar_datos()`, `diagnostico()`, `resultados()` y `procesar_escenas()` listos; sigue la armonización con `procesar_multitemp()`.
 Las decisiones de este archivo ya están tomadas por Emmanuel. No las cambies ni las vuelvas a discutir; si algo se contradice o falta, pregunta.
 
 ## Qué es
@@ -45,7 +45,7 @@ procesar_interactivo()
 - `combinar_bandas()`: guarda un GeoTIFF de reflectancia por composición, con su `.qml`; con `ocho_bits = TRUE`, además uno de 8 bits. Detalles en `fichas/05_combinar_bandas.md`.
 - `citar_datos()`: citas de las imágenes, los índices, el paquete y los programas, desde cualquier objeto del paquete o la tabla de `buscar_escenas()`. Los textos son los que recomiendan USGS y ESA; el DOI de Sentinel-2 solo se usa desde la línea base 05.00. Detalles en `fichas/06_citar_datos.md`.
 - `resultados()`: guarda .tif, .qml, .aux.xml, capa de reflectancia negativa, capa de aerosol, CSV con el diagnóstico y CITA.txt, en `RES_INDICES/<fecha>_<misión>_<zona>`. Los tres puntos son los argumentos de `diagnostico()`. Detalles en `fichas/08_resultados.md`.
-- `procesar_escenas()`: hace todo y siempre guarda. Usa su carpeta de salida como `carpeta_temporal`, sin que el usuario lo pida. `lotes = TRUE` procesa todas; también acepta número, fecha o nombre de la escena. Con `lotes = FALSE` y varias escenas, muestra la lista y pide elegir. Si una falla, sigue con las demás. Omite las ya terminadas.
+- `procesar_escenas()`: hace todo y siempre guarda. Usa su carpeta de salida como `carpeta_temporal`, sin que el usuario lo pida. `lotes = TRUE` procesa todas; también acepta número, fecha o nombre de la escena. Con `lotes = FALSE` y varias escenas, muestra la lista y pide elegir. Si se mezclan sensores que no se deben comparar (TM, ETM+, OLI, Sentinel-2), se detiene antes de calcular y dice qué escribir para cada grupo. Si una falla, sigue con las demás. Omite las ya terminadas solo si lo guardado corresponde a lo pedido. Con dos o más, guarda una tabla de todas las fechas y otra de estado. Los tres puntos son opciones de `calcular_indices()`, `diagnostico()` y `combinar_bandas()`. Detalles en `fichas/09_procesar_escenas.md`.
 - `procesar_multitemp()`: solo Landsat, varios años, con armonización y un CSV de todas las fechas. `meses` acepta números o nombres en español.
 - `procesar_interactivo()`: ventanas para elegir carpeta, polígono, índices y salida. Al final muestra el comando equivalente.
 
@@ -122,6 +122,14 @@ R puro con `terra`, `roxygen2`, `testthat` y `devtools::check()`. Funciona en Wi
 **Avance en porcentaje.** Todo lo que tarde muestra su avance, como en los scripts originales: al buscar o procesar varias imágenes, cuál va y el porcentaje (`Leyendo 3 de 15 (20 %): nombre.tar`); al leer o calcular una imagen por bloques, el porcentaje de filas, cada 10 % aproximadamente. Usa `message()`, para que `suppressMessages()` lo pueda callar.
 
 **Sin pruebas estadísticas.** El paquete no incluye pruebas de hipótesis ni tendencias.
+
+## Para una versión posterior
+
+No programar todavía.
+
+- **MVI por región (nota de Emmanuel, 25 de diciembre de 2026; para una versión posterior).** El umbral del MVI cambia según el lugar, así que conviene ajustarlo con puntos de calibración locales en vez de aplicar 4.5 o 4.6 (Baloloy et al. 2020) de forma rígida. Ejemplo en México: en el sistema lagunar Teacapán–Agua Brava (Marismas Nacionales), Berlanga-Robles (2024) usó Landsat 5 TM de 2005 y obtuvo en manglar valores de 0.91 a 15.7 (50 puntos; mediana 3.4, media 4.4, desviación estándar 3.5) y de 0 a 2.3 en lagunas, marismas y otras coberturas (150 puntos; mediana 0.52, media 0.8, desviación 0.53). Su umbral fue 1.8, con 92 % de exactitud global y kappa de 0.93.
+  Cifras verificadas en la versión preliminar (DOI 10.21203/rs.3.rs-3783054/v1); falta compararlas con la publicada en la revista (DOI 10.1007/s13157-024-01877-6).
+  El método de Otsu es otra opción para elegir el umbral, propuesta por Emmanuel; ese artículo no lo usa. En Filipinas, Otsu dio 8.6 donde el mapa usó 3.5 (DOI 10.5194/isprs-archives-XLVI-4-W6-2021-235-2021), así que también hay que revisarlo. Otros mínimos reportados: de 2.7 a 5.0 según el sitio (DOI 10.5194/isprs-archives-XLVIII-4-W6-2022-391-2023).
 
 ## Quién hace qué
 

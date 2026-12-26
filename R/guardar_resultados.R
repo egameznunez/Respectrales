@@ -42,7 +42,7 @@ guardar_resultados_escena <- function(esc, destino, prefijo, sobrescribir, opcio
   tabla <- cbind(
     tabla,
     archivo = nombres_mapa,
-    datos_del_calculo(esc, tabla$indice, citas),
+    datos_del_calculo(esc, tabla$indice, citas, opciones),
     stringsAsFactors = FALSE
   )
 
@@ -226,7 +226,7 @@ escribir_capa <- function(esc, capa, ruta) {
 #' Datos del cálculo que acompañan a cada fila del CSV
 #'
 #' @noRd
-datos_del_calculo <- function(esc, indices, citas) {
+datos_del_calculo <- function(esc, indices, citas, opciones) {
   calculo <- esc$meta$calculo
   tabla_bandas <- esc$meta$bandas
   bandas <- vapply(indices, function(nm) {
@@ -255,6 +255,9 @@ datos_del_calculo <- function(esc, indices, citas) {
     excluir_sin_clasificar  = calculo$excluir_sin_clasificar,
     conservar_sombras       = calculo$conservar_sombras,
     denominador_minimo      = calculo$denominador_minimo,
+    min_pixeles_validos     = opciones$min_pixeles_validos,
+    min_porcentaje_valido   = opciones$min_porcentaje_valido,
+    area_poligono_ha        = if (is.null(esc$poligono)) NA_real_ else esc$meta$area_poligono_ha,
     linea_base              = as.character(esc$meta$linea_base),
     version_paquete         = citas_version(),
     cita_datos              = paste(citas$datos, collapse = " "),

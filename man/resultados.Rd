@@ -24,8 +24,9 @@ De forma invisible, la tabla de \code{\link[=diagnostico]{diagnostico()}} de lo 
 con la columna \code{archivo} (ruta de cada mapa) y las del cálculo: \code{bandas},
 \code{conversion_reflectancia} (\code{multiplicador/suma} por banda),
 \code{longitudes_fai_nm}, \code{excluir_aerosol}, \code{excluir_sin_clasificar},
-\code{conservar_sombras}, \code{denominador_minimo}, \code{linea_base}, \code{version_paquete},
-\code{cita_datos} y \code{atribucion}.
+\code{conservar_sombras}, \code{denominador_minimo}, \code{min_pixeles_validos},
+\code{min_porcentaje_valido}, \code{area_poligono_ha}, \code{linea_base},
+\code{version_paquete}, \code{cita_datos} y \code{atribucion}.
 }
 \description{
 Guarda en tu computadora lo que calculó \code{\link[=calcular_indices]{calcular_indices()}}: un mapa por
