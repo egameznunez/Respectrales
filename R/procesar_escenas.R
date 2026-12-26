@@ -15,7 +15,7 @@
 #' deben comparar sin armonizarlos. Landsat 4 y 5 van juntos, Landsat 8 y 9
 #' también; Landsat 7 y Sentinel-2 van aparte. Si la carpeta los mezcla, la
 #' función se detiene antes de calcular y te dice qué escribir en `lotes` para
-#' cada grupo.
+#' cada grupo. Para comparar varios años de Landsat, usa [procesar_multitemp()].
 #'
 #' **Imágenes vecinas.** No las une: si tu zona cae en dos imágenes del mismo día,
 #' cada una da sus propios resultados con la parte que cubre.
@@ -80,8 +80,9 @@
 #'
 #'   Con `lotes = FALSE` y varias imágenes, la lista de imágenes.
 #'
-#' @seealso [buscar_escenas()] para ver qué imágenes hay y [resultados()] para
-#'   conocer cada archivo.
+#' @seealso [buscar_escenas()] para ver qué imágenes hay, [resultados()] para
+#'   conocer cada archivo y [procesar_multitemp()] para comparar varias fechas de
+#'   Landsat.
 #'
 #' @export
 #'

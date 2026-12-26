@@ -28,6 +28,8 @@
 #'   - `programas`: R y `terra`, con la versión instalada.
 #'   - `escenas`: `data.frame` con `escena`, `mision`, `fecha`, `zona` y
 #'     `linea_base`.
+#'   - `armonizacion`: referencia del ajuste de Landsat 7. Solo existe si algún
+#'     índice se ajustó con [procesar_multitemp()].
 #'   - `texto`: todo lo anterior por renglones, como se ve al imprimir.
 #'
 #' @seealso [indices()] para consultar la referencia de cada índice.

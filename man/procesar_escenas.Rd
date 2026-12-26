@@ -81,7 +81,7 @@ imágenes a la carpeta; la fecha y el nombre, no.
 deben comparar sin armonizarlos. Landsat 4 y 5 van juntos, Landsat 8 y 9
 también; Landsat 7 y Sentinel-2 van aparte. Si la carpeta los mezcla, la
 función se detiene antes de calcular y te dice qué escribir en \code{lotes} para
-cada grupo.
+cada grupo. Para comparar varios años de Landsat, usa \code{\link[=procesar_multitemp]{procesar_multitemp()}}.
 
 \strong{Imágenes vecinas.} No las une: si tu zona cae en dos imágenes del mismo día,
 cada una da sus propios resultados con la parte que cubre.
@@ -131,6 +131,7 @@ res$resumen
 }
 }
 \seealso{
-\code{\link[=buscar_escenas]{buscar_escenas()}} para ver qué imágenes hay y \code{\link[=resultados]{resultados()}} para
-conocer cada archivo.
+\code{\link[=buscar_escenas]{buscar_escenas()}} para ver qué imágenes hay, \code{\link[=resultados]{resultados()}} para
+conocer cada archivo y \code{\link[=procesar_multitemp]{procesar_multitemp()}} para comparar varias fechas de
+Landsat.
 }

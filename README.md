@@ -16,6 +16,8 @@ disponibles:
 
 * `procesar_escenas()` para hacer todo con una sola instrucción, sobre una o
   muchas imágenes, y obtener una tabla con todas las fechas.
+* `procesar_multitemp()` para comparar varias fechas de Landsat, con los índices
+  de Landsat 7 ajustados hacia Landsat 8 y 9.
 * `buscar_escenas()` para descubrir y filtrar escenas Landsat y Sentinel-2
   leyendo únicamente sus metadatos.
 * `leer_poligono()` para validar y preparar polígonos de zonas de estudio en
