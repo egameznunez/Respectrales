@@ -36,11 +36,13 @@
 #' - `lote_<fecha>_<hora>_estado.csv`: cómo le fue a cada imagen y por qué.
 #'
 #' **Espacio y memoria.** Procesa una imagen a la vez y borra sus archivos
-#' temporales al terminarla. Una imagen completa necesita varios GB libres;
-#' conviene usar un polígono. Con `nucleos = 2` o más procesa varias al mismo
-#' tiempo y cada una usa su propia memoria. Windows puede preguntar si permites
-#' que R use la red: es para comunicarse dentro de tu computadora y no sale a
-#' internet.
+#' temporales al terminarla. Con todos los índices, una imagen completa de
+#' Sentinel-2 necesita unos 6 GB libres en el disco y 2 GB de memoria, y puede
+#' tardar más de 10 minutos; una de Landsat, unos 2 GB de cada cosa y cerca de 5
+#' minutos. Con un polígono tarda mucho menos. Con `nucleos = 2` o más procesa
+#' varias al mismo tiempo, y cada una usa esa memoria. Windows puede preguntar si
+#' permites que R use la red: es para comunicarse dentro de tu computadora y no
+#' sale a internet.
 #'
 #' @param escenas Carpeta con las imágenes, rutas de archivos o la tabla de
 #'   [buscar_escenas()]. Por defecto es la carpeta de trabajo de R.

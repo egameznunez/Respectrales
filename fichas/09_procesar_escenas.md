@@ -47,6 +47,15 @@ La fecha y hora en el nombre evitan reemplazar las tablas anteriores. Devuelve, 
 - `parallel` se agrega a `Imports`.
 - En `diagnostico()`, cada frase de `aviso` empieza con mayúscula y dice «1 píxel», en singular. Los criterios no cambian.
 
+## Medidas con imágenes completas
+
+Todos los índices y la imagen de color verdadero, sin polígono, un núcleo, en Linux con R 4.3:
+
+| Imagen | Tiempo | Resultados | Disco máximo | Memoria máxima |
+| --- | --- | --- | --- | --- |
+| Landsat 5 | 269 s | 1.26 GB | 1.9 GB | 1.6 GB |
+| Sentinel-2 | 584 s | 3.7 GB | 5.2 GB | 1.8 GB |
+
 ## Pendiente para otra ficha
 
 Cuando exista `procesar_multitemp()`, el mensaje de la regla 1 debe mencionarla.
