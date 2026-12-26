@@ -32,7 +32,7 @@ citar_datos(escenas = NULL)
 procesar_escenas(escenas = getwd(), poligono = NULL, indices = "todos", combinacion = "color_verdadero",
                  lotes = TRUE, nucleos = 1, carpeta_salida = NULL, sobrescribir = FALSE, ...)
 procesar_multitemp(escenas = getwd(), poligono = NULL, indices = "todos", meses = NULL,
-                   metodo = "jensen2026", carpeta_salida = NULL,
+                   metodo = "jensen2026", armonizar_agua = FALSE, carpeta_salida = NULL,
                    sobrescribir = FALSE, ...)
 procesar_interactivo()
 ```
@@ -109,7 +109,12 @@ En reflectancia, sin máscara de calidad (para no borrar humo ni fuego). Los 8 b
 - La reflectancia original decide qué píxeles son válidos; la armonización solo cambia el valor del índice. Detalles en `fichas/10_armonizacion.md`.
 - NDVI y EVI: polinomio sobre el índice (b0, b1, b2, b3). NDVI 0.0055, 1.2289, −0.3197, 0.0575. EVI 0.0174, 1.0812, −0.1660, 0.0271. Los valores negativos no se modifican.
 - GNDVI, SAVI y NDMI: recta por banda (b0, b1), con la nota "sin validación publicada". Azul 0.0018, 0.8837; verde 0.0054, 0.9139; rojo 0.0013, 0.9387; NIR 0.0264, 0.9407; SWIR1 0.0167, 0.9271; SWIR2 0.0111, 0.9384.
-- Índices de agua: no se armonizan en la v0.1. En una escena real de Landsat 7, el ajuste por banda bajó los píxeles de agua con NDWI mayor que 0 de 54 % a 10 % con Jensen y a 1 % con Roy. Por lo mismo, GNDVI, SAVI y NDMI armonizados no deben usarse sobre agua.
+- Índices de agua: no se armonizan. Emmanuel decidió dejar el ajuste como experimento, difícil de activar por accidente (25 de diciembre de 2026):
+  - `armonizar_agua = FALSE` por defecto. Solo se activa con `armonizar_agua = "experimental"`.
+  - `armonizar_agua = TRUE` se detiene: "El ajuste de agua es un experimento y puede borrar agua de tus mapas. No se calculó nada. Si quieres probarlo de todos modos, escribe armonizar_agua = "experimental"."
+  - Con `"experimental"` calcula y avisa: "ATENCIÓN: activaste un ajuste experimental de los índices de agua de Landsat 7. Estos coeficientes no se hicieron para agua: en una imagen real, los píxeles de agua con NDWI mayor que 0 bajaron de 54 % a 10 % (de 54 % a 1 % con "roy2016"). No uses estos mapas para medir agua ni para reportar resultados. Compáralos siempre con los que no tienen ajuste. Si encuentras una forma mejor de ajustarlos, compártela en la página del proyecto."
+  - En la tabla, esas filas dicen "Ajuste experimental: puede borrar agua del mapa".
+- Razón: en una escena real de Landsat 7, el ajuste por banda bajó los píxeles de agua con NDWI mayor que 0 de 54 % a 10 % con Jensen y a 1 % con Roy. Por lo mismo, GNDVI, SAVI y NDMI armonizados no deben usarse sobre agua.
 - Índices de manglares: no se armonizan en la v0.1 y quedan marcados así en el CSV.
 - Nunca usar el polinomio por banda: falla en superficies brillantes.
 - En el código van los coeficientes de precisión completa publicados en landsat-harmonization.earth.

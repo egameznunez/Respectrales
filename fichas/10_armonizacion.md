@@ -29,7 +29,7 @@ Se ajusta solo **Landsat 7 (ETM)**, para que se parezca a Landsat 8 y 9 (OLI). N
 | --- | --- | --- |
 | NDVI, EVI | polinomio sobre el índice | recta por banda |
 | GNDVI, SAVI, NDMI | recta por banda | recta por banda |
-| NDWI, MNDWI, NDTI, FAI | sin ajustar | sin ajustar |
+| NDWI, MNDWI, NDTI, FAI | sin ajustar; recta por banda solo con `armonizar_agua = TRUE` | igual que en `"jensen2026"` |
 | MMRI, MVI | sin ajustar | sin ajustar |
 
 Con `"ninguno"` no se ajusta nada.
@@ -78,8 +78,8 @@ En el mismo archivo, funciones que reciben y devuelven vectores, sin abrir archi
 
 `recortar` decide qué pasa con una banda negativa:
 
-- `TRUE` para GNDVI, SAVI, NDMI y NDVI con Roy: primero se lleva a 0, como en el índice sin armonizar, y después se ajusta.
-- `FALSE` para EVI con Roy: se ajusta el valor original, aunque sea negativo.
+- `TRUE` para GNDVI, SAVI, NDMI, NDWI, MNDWI, NDTI y NDVI con Roy: primero se lleva a 0, como en el índice sin armonizar, y después se ajusta.
+- `FALSE` para FAI y para EVI con Roy: se ajusta el valor original, aunque sea negativo.
 
 El recorte va antes de la recta. No basta con el que hace `evaluar_formula_candidatos()`, porque ocurre después y da otro resultado.
 
@@ -92,12 +92,18 @@ Pruebas, con tolerancia 1e-10. Bandas originales: azul 0.04, verde 0.07, rojo 0.
 | GNDVI | 0.621621621622 | 0.632963669030 | 0.624596342373 |
 | SAVI | 0.418604651163 | 0.434686029418 | 0.411503059237 |
 | NDMI | 0.250000000000 | 0.253890944977 | 0.226029759456 |
+| NDWI | -0.621621621622 | -0.632963669030 | -0.624596342373 |
+| MNDWI | -0.440000000000 | -0.451655445111 | -0.464084858536 |
+| NDTI | -0.076923076923 | -0.092749005536 | -0.060662865677 |
+| FAI | 0.218787878788 | 0.223269817823 | 0.206967685535 |
 
 Además: con Jensen, un índice de 0.5 da 0.547214591219 en NDVI y 0.519874428644 en EVI; −0.2 sigue en −0.2; 0 da `b0`. SAVI con nir 0.30 y rojo −0.01 da 0.569232552270 con Jensen. Un rojo de −0.01 con Jensen da 0.0012672091502531 con recorte y −0.0081197865149566 sin él.
 
+**El FAI ajustado usa las longitudes de onda de OLI** (`longitudes_landsat("OLI")`), porque las bandas ya representan a OLI. Los valores de la tabla lo consideran. No modifiques `esc$meta$longitudes`.
+
 ## Etapa 3. Decidir qué se ajusta
 
-`plan_armonizacion(grupo, indices, metodo)` devuelve un `data.frame` con una fila por índice, en el orden recibido:
+`plan_armonizacion(grupo, indices, metodo, armonizar_agua)` devuelve un `data.frame` con una fila por índice, en el orden recibido:
 
 | Columna | Contenido |
 | --- | --- |
@@ -112,7 +118,8 @@ Además: con Jensen, un índice de 0.5 da 0.547214591219 en NDVI y 0.51987442864
 | grupo OLI | Landsat 8 y 9 son la referencia |
 | grupo TM | Landsat 4 y 5 no se armonizan |
 | manglares | Los índices de manglares no se armonizan |
-| agua | Los índices de agua no se armonizan |
+| agua, con `armonizar_agua = FALSE` | Los índices de agua no se armonizan |
+| agua, con `armonizar_agua = TRUE` | Ajuste experimental: puede borrar agua del mapa |
 | GNDVI, SAVI, NDMI | Ajustado por banda; sin validación publicada |
 | NDVI, EVI con Jensen | Ajustado sobre el índice |
 | NDVI, EVI con Roy | Ajustado por banda |
@@ -123,12 +130,12 @@ Pruebas: cada fila de la tabla y los dos errores.
 
 ## Etapa 4. Conectar con el cálculo
 
-- `calcular_una_escena()` recibe la opción en `args$armonizacion`: `NULL`, o una lista con `metodo`. `calcular_indices()` y `procesar_escenas()` no la mandan, así que siguen igual.
+- `calcular_una_escena()` recibe la opción en `args$armonizacion`: `NULL`, o una lista con `metodo` y `armonizar_agua` (`TRUE` o `FALSE`). Aquí no se avisa nada: el candado y el aviso del ajuste de agua van en `procesar_multitemp()` (ficha 11). `calcular_indices()` y `procesar_escenas()` no la mandan, así que siguen igual.
 - El índice se evalúa primero con la reflectancia original, como hoy. En los píxeles que quedaron con valor:
   - forma `"indice"`: se aplica `ajustar_indice()`;
   - forma `"banda"`: se ajustan las bandas y se vuelve a evaluar la fórmula con `evaluar_formula_candidatos()`. Se usa el valor nuevo y se conserva el `estado` de la primera evaluación. Solo si la segunda da 22 o 23, el píxel queda sin dato con ese código; en la práctica solo puede pasar en EVI con Roy.
 - El conteo se hace con el `estado` final.
-- `meta$calculo$armonizacion` guarda `metodo`, la tabla de la etapa 3 y los coeficientes usados. Con `NULL` no se agrega ese elemento.
+- `meta$calculo$armonizacion` guarda `metodo`, `armonizar_agua`, la tabla de la etapa 3 y los coeficientes usados. Con `NULL` no se agrega ese elemento.
 - No repitas las fórmulas de los índices en `R/armonizacion.R`.
 
 Pruebas, con las imágenes de `tests/testthat/fixtures/esc/`:
@@ -136,7 +143,7 @@ Pruebas, con las imágenes de `tests/testthat/fixtures/esc/`:
 1. `test-calcular_indices.R` y `test-procesar_escenas.R` pasan **sin modificarse**. Es lo que demuestra que nada cambió para quien no armoniza.
 2. Con etm y Jensen, NDVI y GNDVI de cada píxel coinciden con cuentas hechas en la prueba desde los DN; `estado` y `negativa` no cambian.
 3. Con oli y tm, y con `"ninguno"`, los valores no cambian.
-4. NDWI, MNDWI, NDTI, FAI, MMRI y MVI no cambian con ningún método.
+4. NDWI, MNDWI, NDTI y FAI cambian solo con `armonizar_agua = TRUE`. MMRI y MVI no cambian nunca.
 5. El resultado es el mismo con bloques de 7 y de 64 filas.
 6. Un píxel con índice negativo, uno con una banda negativa, uno saturado y uno con nube se comportan como dice la regla general.
 7. EVI con Roy: azul 0.25, nir 0.10 y rojo 0.05 da −0.263157894737 sin armonizar y −1.18 al ajustar, así que el píxel queda sin dato con código 23. Con Jensen conserva −0.263157894737.
@@ -155,4 +162,4 @@ Al final: `devtools::document()`, `devtools::test()` y `devtools::check()` con 0
 - Jensen et al. ajustaron pares de Estados Unidos, de abril a octubre de 2013 a 2021. Fuera de esa región y temporada conviene comprobarlo.
 - En su prueba, el error de NDVI bajó de 0.060 a 0.048: sirve para promedios y tendencias, no para comparar píxeles sueltos.
 - Los coeficientes de Roy et al. son anteriores a la Collection 2.
-- El ajuste por banda es para tierra, no para agua: la recta suma 0.026 al NIR (0.041 con Roy) y el agua casi no refleja en esa banda. En la escena real LE07 023033 del 15 de noviembre de 2023, la mediana de GNDVI en agua pasó de −0.04 a 0.25. Por eso los índices de agua no se armonizan, y GNDVI, SAVI y NDMI armonizados no deben usarse sobre agua.
+- El ajuste por banda es para tierra, no para agua: la recta suma 0.026 al NIR (0.041 con Roy) y el agua casi no refleja en esa banda. En la escena real LE07 023033 del 15 de noviembre de 2023, la mediana de GNDVI en agua pasó de −0.04 a 0.25. Por eso los índices de agua no se armonizan, salvo como experimento, y GNDVI, SAVI y NDMI armonizados no deben usarse sobre agua.
