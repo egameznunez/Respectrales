@@ -48,10 +48,11 @@ Todas son internas. El resto de la función solo pregunta por medio de ellas, pa
 | --- | --- | --- |
 | Carpeta | `choose.dir(caption = )` | `tcltk::tk_choose.dir(caption = )` |
 | Archivo | `choose.files(caption = , multi = FALSE, filters = , index = 1)` | `tcltk::tk_choose.files(caption = , multi = FALSE, filters = )` |
-| Lista | `utils::select.list(opciones, multiple = , title = , graphics = TRUE)` | `tcltk::tk_select.list(opciones, multiple = , title = )` |
+| Lista | `utils::select.list(opciones, multiple = , title = , graphics = TRUE)` | `ventana_lista_tk()`, propia (ver abajo) |
 
 - `choose.dir()` y `choose.files()` solo existen en Windows: escritas con `utils::`, el `check()` avisa en Linux. Se llaman con `getExportedValue("utils", "choose.dir")(...)`.
 - `filters` es una matriz de una fila y dos columnas. Windows: `"Polígonos (*.shp, *.kml, *.kmz, *.gpkg)"` y `"*.shp;*.kml;*.kmz;*.gpkg"`. Tk: `"Polígonos"` y `".shp .kml .kmz .gpkg .SHP .KML .KMZ .GPKG"`, porque en Linux distingue mayúsculas.
+- `ventana_lista_tk()` sustituye a `tcltk::tk_select.list()`, que en la prueba de Emmanuel salió demasiado pequeña y cancelaba todo si se aceptaba sin elegir. La ventana propia tiene un ancho mínimo, letra según la altura de la pantalla, la explicación adentro (argumento `texto`), botones "Aceptar" y "Cancelar", y un aviso si se acepta sin elegir. En las listas de una sola opción la primera ya sale marcada, también en Windows.
 - Cancelar devuelve `NA`, `""` o un vector vacío, según la ventana. Todo eso se convierte en `NULL`.
 - Las rutas salen con `normalizePath(winslash = "/", mustWork = FALSE)`.
 - Si la ventana da error, se informa "No se pudo abrir la ventana. Responde aquí, en la consola." y se pregunta ahí.

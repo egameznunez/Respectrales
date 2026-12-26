@@ -1,12 +1,21 @@
 #' Frase de ayuda para selección múltiple según el tipo de ventana
 #'
+#' @param masculino Valor lógico; `TRUE` para "cada uno" (índices) y `FALSE` para
+#'   "cada una" (imágenes).
+#'
 #' @return Cadena de texto con espacio inicial, o `""` en consola.
 #' @noRd
-frase_varias <- function() {
+frase_varias <- function(masculino = FALSE) {
+  uno <- if (masculino) "uno" else "una"
+  lo <- if (masculino) "lo" else "la"
+  varios <- if (masculino) "varios" else "varias"
   switch(
     tipo_de_ventanas(),
-    windows = " Para elegir varias, mant\u00e9n presionada la tecla Ctrl y haz clic en cada una.",
-    tk      = " Haz clic en cada una; otro clic la quita.",
+    windows = paste0(
+      " Para elegir ", varios,
+      ", mant\u00e9n presionada la tecla Ctrl y haz clic en cada ", uno, "."
+    ),
+    tk = paste0(" Haz clic en cada ", uno, "; otro clic ", lo, " quita."),
     ""
   )
 }
@@ -91,9 +100,10 @@ preguntar_imagenes <- function(tabla) {
     return(tabla)
   }
 
-  informar("Elige las im\u00e1genes.", frase_varias())
+  texto <- paste0("Elige las im\u00e1genes.", frase_varias())
+  informar(texto)
   opciones <- c("TODAS", etiquetas_imagenes(tabla))
-  pos <- elegir_de_lista(opciones, "Im\u00e1genes", varias = TRUE)
+  pos <- elegir_de_lista(opciones, "Im\u00e1genes", varias = TRUE, texto = texto)
   if (is.null(pos)) {
     return(NULL)
   }
@@ -117,14 +127,16 @@ preguntar_funcion <- function(elegidas) {
   }
 
   if ("S2" %in% grupos) {
-    informar(
+    texto <- paste0(
       "Elegiste im\u00e1genes de Sentinel-2 y de Landsat. ",
       "Sus valores no se deben comparar: elige solo las de un sat\u00e9lite."
     )
+    informar(texto)
     accion <- elegir_de_lista(
       c("Volver a elegir", "Cancelar"),
       "No se pueden mezclar",
-      varias = FALSE
+      varias = FALSE,
+      texto = texto
     )
     if (identical(accion, 1L)) {
       return("volver")
@@ -132,23 +144,25 @@ preguntar_funcion <- function(elegidas) {
     return(NULL)
   }
 
-  if ("ETM" %in% grupos) {
-    informar(
+  texto <- if ("ETM" %in% grupos) {
+    paste0(
       "Elegiste Landsat de sensores distintos. Se pueden comparar: ",
       "los \u00edndices de vegetaci\u00f3n de Landsat 7 se ajustan para parecerse a ",
       "Landsat 8 y 9. Esta opci\u00f3n no crea im\u00e1genes de color."
     )
   } else {
-    informar(
+    paste0(
       "Elegiste Landsat de sensores distintos. Se pueden comparar. ",
       "Esta opci\u00f3n no crea im\u00e1genes de color."
     )
   }
+  informar(texto)
 
   accion <- elegir_de_lista(
     c("Comparar las fechas", "Volver a elegir", "Cancelar"),
     "Landsat distintos",
-    varias = FALSE
+    varias = FALSE,
+    texto = texto
   )
   if (identical(accion, 1L)) {
     return("procesar_multitemp")
@@ -308,11 +322,15 @@ preguntar_indices <- function(hay_s2) {
   cat_lista <- catalogo_indices()
   opc <- opciones_indices(hay_s2, cat = cat_lista)
 
-  informar(
+  texto <- paste0(
     "Elige los \u00edndices: un grupo o los que quieras.",
-    frase_varias()
+    frase_varias(masculino = TRUE)
   )
-  pos <- elegir_de_lista(opc$etiquetas, "\u00cdndices", varias = TRUE)
+  informar(texto)
+  pos <- elegir_de_lista(
+    opc$etiquetas, "\u00cdndices",
+    varias = TRUE, texto = texto
+  )
   if (is.null(pos)) {
     return(NULL)
   }
@@ -436,11 +454,13 @@ texto_resumen_eleccion <- function(elegido) {
 #' @return Valor lógico: `TRUE` si se confirma, `FALSE` si se cancela.
 #' @noRd
 confirmar_eleccion <- function(elegido) {
-  informar(texto_resumen_eleccion(elegido))
+  texto <- texto_resumen_eleccion(elegido)
+  informar(texto)
   pos <- elegir_de_lista(
     c("S\u00ed, empezar", "No, cancelar"),
     "\u00bfEmpezar?",
-    varias = FALSE
+    varias = FALSE,
+    texto = texto
   )
   identical(pos, 1L)
 }

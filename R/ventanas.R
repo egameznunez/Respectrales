@@ -110,29 +110,221 @@ llamar_ventana_archivo_poligono <- function(tipo, titulo) {
   }
 }
 
+#' Tamaño de letra para la ventana de listas de Tcl/Tk
+#'
+#' La letra crece con la altura de la pantalla, para que se lea en pantallas de
+#' mucha resolución, y nunca es menor que la del sistema.
+#'
+#' @param alto_pantalla Altura de la pantalla, en píxeles.
+#' @param letra_sistema Tamaño de la letra del sistema, en píxeles.
+#'
+#' @return Entero con el tamaño de letra, en píxeles.
+#' @noRd
+tamano_letra_lista <- function(alto_pantalla, letra_sistema) {
+  as.integer(max(letra_sistema, min(round(alto_pantalla / 54), 40)))
+}
+
+#' Medidas de la lista en la ventana de Tcl/Tk
+#'
+#' @param ancho_texto Ancho de la opción más larga, en píxeles.
+#' @param ancho_letra Ancho de un carácter, en píxeles.
+#' @param alto_renglon Alto de un renglón, en píxeles.
+#' @param n Número de opciones.
+#' @param ancho_pantalla,alto_pantalla Medidas de la pantalla, en píxeles.
+#'
+#' @return Lista con `ancho` (en caracteres) y `renglones`.
+#' @noRd
+medidas_lista <- function(ancho_texto, ancho_letra, alto_renglon, n,
+                          ancho_pantalla, alto_pantalla) {
+  ancho_maximo <- floor(0.8 * ancho_pantalla / ancho_letra)
+  renglones_maximo <- max(3, floor(0.5 * alto_pantalla / alto_renglon))
+  list(
+    ancho = as.integer(min(max(ceiling(ancho_texto / ancho_letra) + 2, 60), ancho_maximo)),
+    renglones = as.integer(min(max(n, 3), renglones_maximo))
+  )
+}
+
+#' Ventana propia de Tcl/Tk para elegir de una lista
+#'
+#' Sustituye a `tcltk::tk_select.list()`, que se encoge al ancho del texto y
+#' cancela si se acepta sin haber elegido. Aquí, aceptar sin elegir muestra un
+#' aviso y la ventana sigue abierta.
+#'
+#' @inheritParams llamar_ventana_lista
+#'
+#' @return Texto de las opciones elegidas, o `character(0)` si se cancela.
+#' @noRd
+ventana_lista_tk <- function(opciones, titulo, varias = FALSE, texto = NULL) {
+  numero <- function(...) as.numeric(tcltk::tclvalue(tcltk::tcl(...)))
+  if (is.null(texto)) {
+    texto <- if (varias) {
+      "Haz clic en cada opci\u00f3n que quieras; otro clic la quita."
+    } else {
+      "Elige una opci\u00f3n y pulsa Aceptar."
+    }
+  }
+
+  ventana <- tcltk::tktoplevel()
+  on.exit(try(tcltk::tkdestroy(ventana), silent = TRUE), add = TRUE)
+  tcltk::tkwm.withdraw(ventana)
+  tcltk::tkwm.title(ventana, titulo)
+
+  ancho_pantalla <- numero("winfo", "screenwidth", ventana)
+  alto_pantalla <- numero("winfo", "screenheight", ventana)
+  familia <- tcltk::tclvalue(
+    tcltk::tcl("font", "actual", "TkDefaultFont", "-family")
+  )
+  # `ascent` aproxima el tamaño de la letra del sistema en píxeles.
+  px <- tamano_letra_lista(
+    alto_pantalla,
+    numero("font", "metrics", "TkDefaultFont", "-ascent")
+  )
+  letra <- tcltk::tkfont.create(family = familia, size = -px)
+  negrita <- tcltk::tkfont.create(family = familia, size = -px, weight = "bold")
+  on.exit({
+    try(tcltk::tkfont.delete(letra), silent = TRUE)
+    try(tcltk::tkfont.delete(negrita), silent = TRUE)
+  }, add = TRUE)
+
+  ancho_letra <- numero("font", "measure", letra, "0")
+  medidas <- medidas_lista(
+    ancho_texto = max(vapply(
+      opciones,
+      function(x) numero("font", "measure", letra, x),
+      numeric(1)
+    )),
+    ancho_letra = ancho_letra,
+    alto_renglon = numero("font", "metrics", letra, "-linespace"),
+    n = length(opciones),
+    ancho_pantalla = ancho_pantalla,
+    alto_pantalla = alto_pantalla
+  )
+  margen <- px
+
+  etiqueta <- function(contenido, ...) {
+    tcltk::tklabel(
+      ventana,
+      text = contenido,
+      justify = "left",
+      anchor = "w",
+      wraplength = as.integer(medidas$ancho * ancho_letra),
+      ...
+    )
+  }
+  tcltk::tkpack(
+    etiqueta(titulo, font = negrita),
+    side = "top", fill = "x", padx = margen, pady = c(margen, 0)
+  )
+  tcltk::tkpack(
+    etiqueta(texto, font = letra),
+    side = "top", fill = "x", padx = margen, pady = margen %/% 2L
+  )
+
+  elegidas <- character()
+  aviso <- etiqueta("", font = letra, fg = "#b00020")
+
+  aceptar <- function() {
+    posiciones <- suppressWarnings(as.integer(
+      strsplit(tcltk::tclvalue(tcltk::tkcurselection(lista)), " +")[[1L]]
+    ))
+    posiciones <- posiciones[!is.na(posiciones)]
+    if (length(posiciones) == 0L) {
+      tcltk::tkconfigure(
+        aviso,
+        text = "Primero haz clic en una opci\u00f3n, o pulsa Cancelar."
+      )
+      return(invisible(NULL))
+    }
+    elegidas <<- opciones[posiciones + 1L]
+    tcltk::tkdestroy(ventana)
+  }
+  cancelar <- function() tcltk::tkdestroy(ventana)
+
+  # Los botones se colocan antes que la lista para que nunca queden fuera.
+  botones <- tcltk::tkframe(ventana)
+  boton <- function(texto_boton, accion) {
+    tcltk::tkbutton(
+      botones, text = texto_boton, command = accion, font = letra, width = 10
+    )
+  }
+  tcltk::tkpack(
+    boton("Aceptar", aceptar), boton("Cancelar", cancelar),
+    side = "left", padx = margen %/% 2L
+  )
+  tcltk::tkpack(botones, side = "bottom", pady = c(margen %/% 2L, margen))
+  tcltk::tkpack(aviso, side = "bottom", fill = "x", padx = margen)
+
+  marco <- tcltk::tkframe(ventana)
+  tcltk::tkpack(
+    marco,
+    side = "top", fill = "both", expand = TRUE, padx = margen
+  )
+  barra <- tcltk::tkscrollbar(
+    marco,
+    command = function(...) tcltk::tkyview(lista, ...)
+  )
+  # `exportselection = FALSE`: copiar texto en otro programa no borra lo elegido.
+  lista <- tcltk::tklistbox(
+    marco,
+    width = medidas$ancho,
+    height = medidas$renglones,
+    font = letra,
+    selectmode = if (varias) "multiple" else "browse",
+    activestyle = if (varias) "dotbox" else "none",
+    exportselection = FALSE,
+    background = "white",
+    foreground = "black",
+    selectbackground = "#1f6fb2",
+    selectforeground = "white",
+    yscrollcommand = function(...) tcltk::tkset(barra, ...)
+  )
+  for (opcion in opciones) {
+    tcltk::tkinsert(lista, "end", opcion)
+  }
+  if (length(opciones) > medidas$renglones) {
+    tcltk::tkpack(barra, side = "right", fill = "y")
+  }
+  tcltk::tkpack(lista, side = "left", fill = "both", expand = TRUE)
+
+  if (!varias) {
+    tcltk::tkselection.set(lista, 0)
+    tcltk::tkbind(lista, "<Double-ButtonRelease-1>", aceptar)
+  }
+  tcltk::tkbind(ventana, "<Return>", aceptar)
+  tcltk::tkbind(ventana, "<Escape>", cancelar)
+  tcltk::tkwm.protocol(ventana, "WM_DELETE_WINDOW", cancelar)
+
+  tcltk::tkwm.deiconify(ventana)
+  tcltk::tkraise(ventana)
+  tcltk::tkfocus(lista)
+  tcltk::tkwait.window(ventana)
+
+  elegidas
+}
+
 #' Abrir ventana del sistema para elegir opciones de una lista
 #'
 #' @param tipo Tipo de ventana (`"windows"` o `"tk"`).
 #' @param opciones Vector de texto con las opciones a mostrar.
 #' @param titulo Título de la ventana.
 #' @param varias Valor lógico; si es `TRUE`, permite elegir varias opciones.
+#' @param texto Explicación que se muestra dentro de la ventana de Tcl/Tk. La de
+#'   Windows no admite texto; ahí se lee en la consola.
 #'
 #' @return Resultado crudo de la ventana.
 #' @noRd
-llamar_ventana_lista <- function(tipo, opciones, titulo, varias = FALSE) {
+llamar_ventana_lista <- function(tipo, opciones, titulo, varias = FALSE,
+                                 texto = NULL) {
   if (identical(tipo, "windows")) {
     utils::select.list(
       opciones,
+      preselect = if (isTRUE(varias)) NULL else opciones[[1L]],
       multiple = isTRUE(varias),
       title = titulo,
       graphics = TRUE
     )
   } else {
-    tcltk::tk_select.list(
-      opciones,
-      multiple = isTRUE(varias),
-      title = titulo
-    )
+    ventana_lista_tk(opciones, titulo, varias = isTRUE(varias), texto = texto)
   }
 }
 
@@ -383,11 +575,12 @@ elegir_archivo_poligono <- function(titulo) {
 #' @param opciones Vector de texto con las opciones.
 #' @param titulo Título de la ventana o encabezado en la consola.
 #' @param varias Valor lógico; si es `TRUE`, permite elegir varias opciones.
+#' @param texto Explicación que se muestra dentro de la ventana, o `NULL`.
 #'
 #' @return Vector de enteros con las posiciones elegidas en orden ascendente, o
 #'   `NULL` si se cancela o no se elige nada.
 #' @noRd
-elegir_de_lista <- function(opciones, titulo, varias = FALSE) {
+elegir_de_lista <- function(opciones, titulo, varias = FALSE, texto = NULL) {
   if (length(opciones) == 0L) {
     return(NULL)
   }
@@ -401,7 +594,10 @@ elegir_de_lista <- function(opciones, titulo, varias = FALSE) {
   res <- tryCatch(
     list(
       ok = TRUE,
-      valor = llamar_ventana_lista(tipo, opciones, titulo, varias = varias)
+      valor = llamar_ventana_lista(
+        tipo, opciones, titulo,
+        varias = varias, texto = texto
+      )
     ),
     error = function(e) list(ok = FALSE, valor = NULL)
   )

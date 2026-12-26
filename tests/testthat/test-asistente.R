@@ -168,7 +168,7 @@ test_that("eleccion de funcion: OLI+OLI sin preguntar, TM+OLI y ETM+OLI a multit
     tipo_de_ventanas = function() "consola",
     elegir_carpeta = function(titulo) "/tmp/oli",
     buscar_escenas = function(carpeta) tabla_oli,
-    elegir_de_lista = function(opciones, titulo, varias = FALSE) {
+    elegir_de_lista = function(opciones, titulo, varias = FALSE, ...) {
       titulos_vistos <<- c(titulos_vistos, titulo)
       i_oli <<- i_oli + 1L
       listas_oli[[i_oli]]
@@ -518,4 +518,31 @@ test_that("texto_resumen_eleccion() formatea una sola fecha y la quinta linea de
     lineas_mt[6L],
     "  Comparaci\u00f3n: Landsat de sensores distintos, sin imagen de color"
   )
+})
+
+test_that("la frase para elegir varias concuerda con imagenes y con indices", {
+  local_mocked_bindings(tipo_de_ventanas = function() "tk")
+  expect_identical(frase_varias(), " Haz clic en cada una; otro clic la quita.")
+  expect_identical(
+    frase_varias(masculino = TRUE),
+    " Haz clic en cada uno; otro clic lo quita."
+  )
+  local_mocked_bindings(tipo_de_ventanas = function() "windows")
+  expect_identical(
+    frase_varias(masculino = TRUE),
+    " Para elegir varios, mant\u00e9n presionada la tecla Ctrl y haz clic en cada uno."
+  )
+})
+
+test_that("la ventana de confirmacion muestra el resumen", {
+  recibido <- NULL
+  local_mocked_bindings(
+    texto_resumen_eleccion = function(elegido) "RESUMEN",
+    elegir_de_lista = function(opciones, titulo, varias = FALSE, texto = NULL) {
+      recibido <<- texto
+      1L
+    }
+  )
+  expect_true(suppressMessages(confirmar_eleccion(list())))
+  expect_identical(recibido, "RESUMEN")
 })

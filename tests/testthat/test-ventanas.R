@@ -146,7 +146,7 @@ test_that("cancelaciones de ventanas se convierten en NULL y errores pasan a la 
       tipo_de_ventanas = function() "tk",
       llamar_ventana_carpeta = function(tipo, titulo) valor_cancel,
       llamar_ventana_archivo_poligono = function(tipo, titulo) valor_cancel,
-      llamar_ventana_lista = function(tipo, opciones, titulo, varias = FALSE) valor_cancel
+      llamar_ventana_lista = function(tipo, opciones, titulo, varias = FALSE, ...) valor_cancel
     )
     expect_null(elegir_carpeta("Carpeta"))
     expect_null(elegir_archivo_poligono("Archivo"))
@@ -198,7 +198,7 @@ test_that("cancelaciones de ventanas se convierten en NULL y errores pasan a la 
   # Error en ventana de lista cae a consola
   local_mocked_bindings(
     tipo_de_ventanas = function() "windows",
-    llamar_ventana_lista = function(tipo, opciones, titulo, varias = FALSE) stop("fallo grafico"),
+    llamar_ventana_lista = function(tipo, opciones, titulo, varias = FALSE, ...) stop("fallo grafico"),
     leer_linea = simulador_respuestas(c("2"))
   )
   mensajes_lista <- character()
@@ -218,7 +218,7 @@ test_that("cancelaciones de ventanas se convierten en NULL y errores pasan a la 
   # Seleccion valida en ventana de lista devuelve enteros ordenados
   local_mocked_bindings(
     tipo_de_ventanas = function() "tk",
-    llamar_ventana_lista = function(tipo, opciones, titulo, varias = FALSE) c("Tres", "Uno")
+    llamar_ventana_lista = function(tipo, opciones, titulo, varias = FALSE, ...) c("Tres", "Uno")
   )
   expect_identical(
     elegir_de_lista(c("Uno", "Dos", "Tres"), "Lista", varias = TRUE),
@@ -241,4 +241,42 @@ test_that("tipo_de_ventanas() devuelve consola sin DISPLAY en sistemas no Window
 
 test_that("hay_persona() coincide con interactive()", {
   expect_identical(hay_persona(), interactive())
+})
+
+test_that("la letra y la lista crecen con la pantalla sin salirse de ella", {
+  # 1080 / 54 = 20; 1800 / 54 = 33.3; el tope es 40; nunca menor que el sistema.
+  expect_identical(tamano_letra_lista(1080, 12), 20L)
+  expect_identical(tamano_letra_lista(1800, 12), 33L)
+  expect_identical(tamano_letra_lista(4320, 12), 40L)
+  expect_identical(tamano_letra_lista(600, 14), 14L)
+
+  # Dos opciones cortas: no baja de 60 caracteres ni de 3 renglones.
+  expect_identical(
+    medidas_lista(80, 10, 20, 2, 1920, 1080),
+    list(ancho = 60L, renglones = 3L)
+  )
+  # Opcion de 705 pixeles: 70.5 -> 71 caracteres, mas 2 de margen.
+  expect_identical(
+    medidas_lista(705, 10, 20, 15, 1920, 1080),
+    list(ancho = 73L, renglones = 15L)
+  )
+  # Pantalla de 1000 x 600: caben 80 caracteres y 15 renglones.
+  expect_identical(
+    medidas_lista(3000, 10, 20, 100, 1000, 600),
+    list(ancho = 80L, renglones = 15L)
+  )
+})
+
+test_that("elegir_de_lista() entrega la explicacion a la ventana", {
+  recibido <- NULL
+  local_mocked_bindings(
+    tipo_de_ventanas = function() "tk",
+    llamar_ventana_lista = function(tipo, opciones, titulo, varias = FALSE,
+                                    texto = NULL) {
+      recibido <<- texto
+      "B"
+    }
+  )
+  expect_identical(elegir_de_lista(c("A", "B"), "Lista", texto = "Explica"), 2L)
+  expect_identical(recibido, "Explica")
 })
