@@ -89,9 +89,9 @@ Frase para elegir varias: Windows, " Para elegir varias, mantén presionada la t
 - **Sentinel-2 con Landsat:** informa "Elegiste imágenes de Sentinel-2 y de Landsat. Sus valores no se deben comparar: elige solo las de un satélite." Lista "No se pueden mezclar": "Volver a elegir" (regresa al paso 2, sin buscar otra vez) o "Cancelar".
 - **Varios grupos de Landsat:** informa "Elegiste Landsat de sensores distintos. Se pueden comparar: los índices de vegetación de Landsat 7 se ajustan para parecerse a Landsat 8 y 9. Esta opción no crea imágenes de color." Sin Landsat 7, el texto es "Elegiste Landsat de sensores distintos. Se pueden comparar. Esta opción no crea imágenes de color." Lista "Landsat distintos": "Comparar las fechas" (`procesar_multitemp`), "Volver a elegir" o "Cancelar".
 
-**4. Polígono.** Lista "¿Recortar a tu zona?": "Sí, elegir mi polígono" o "No, la imagen completa (tarda más)". El archivo se revisa ahí mismo con `leer_poligono()`: si falla, informa "Ese archivo no sirve. " seguido del mensaje y vuelve a la lista. En `args` va la ruta, no el polígono leído.
+**4. Polígono.** Lista "¿Recortar a tu zona?": "Sí, elegir mi polígono" o "No, la imagen completa (tarda más)". Título del archivo: "Archivo del polígono". El archivo se revisa ahí mismo con `leer_poligono()`: si falla, informa "Ese archivo no sirve. " seguido del mensaje y vuelve a la lista. Si se cancela al elegir el archivo, se cancela todo. En `args` va la ruta, no el polígono leído.
 
-**5. Índices.** Informa "Elige los índices: un grupo o los que quieras." con la frase para elegir varias. Lista "Índices", de varias: primero las cuatro familias en mayúsculas con sus siglas (`VEGETACIÓN Y AGUA: NDVI, GNDVI, ...`, `VEGETACIÓN: ...`, `AGUA: ...`, `MANGLARES: ...`), con claves `todos`, `vegetacion`, `agua` y `manglares`; después cada índice (`NDVI - Índice de vegetación de diferencia normalizada`). Si no hay Sentinel-2 entre las elegidas, no aparecen NDRE ni NDCI, tampoco en las siglas de las familias. Todo sale del catálogo, nada se escribe a mano. Se quita lo repetido: `todos` incluye `vegetacion` y `agua`, y una familia incluye sus índices. Primero van las familias.
+**5. Índices.** Informa "Elige los índices: un grupo o los que quieras." con la frase para elegir varias. Lista "Índices", de varias: primero las cuatro familias en mayúsculas con sus siglas (`VEGETACIÓN Y AGUA: NDVI, GNDVI, ...`, `VEGETACIÓN: ...`, `AGUA: ...`, `MANGLARES: ...`), con claves `todos`, `vegetacion`, `agua` y `manglares`; después cada índice (`NDVI - Índice de vegetación de diferencia normalizada`). Si no hay Sentinel-2 entre las elegidas, no aparecen NDRE ni NDCI, tampoco en las siglas de las familias. Todo sale del catálogo, nada se escribe a mano. Se quita lo repetido: `todos` incluye `vegetacion` y `agua`, y una familia incluye sus índices. Primero van las familias. `vegetacion` y `agua` juntas se conservan, no se cambian por `todos`.
 
 **6. Dónde guardar.** Lista "¿Dónde guardar?": "Junto a las imágenes" (`carpeta_salida = NULL`) o "Elegir otra carpeta" (título "Carpeta para los resultados").
 
@@ -104,6 +104,8 @@ Esto es lo que elegiste:
   Índices: agua, NDMI
   Guardar en: junto a cada imagen
 ```
+
+Con una sola fecha, termina en "del 2023-08-25". La zona lleva la ruta completa. Con `procesar_multitemp()` se agrega "  Comparación: Landsat de sensores distintos, sin imagen de color".
 
 **`lotes`** no usa el número, porque cambia al agregar imágenes. Si son todas, no se escribe. Si ninguna imagen sin elegir comparte fecha con las elegidas, son las fechas, ordenadas y sin repetir. Si no, los nombres (`escena`).
 
@@ -150,7 +152,7 @@ procesar_interactivo <- function()
 
 **Ayuda.** Título: "Procesar imágenes con ventanas, sin escribir código". Explica los pasos, que cancelar no cambia nada, que en Windows se usa Ctrl para elegir varias y que la ventana puede quedar detrás de R. Di también que crea la imagen de color verdadero, salvo al comparar Landsat distintos; que para lo demás (meses, varios núcleos, otras imágenes de color, volver a hacer resultados) se usan `procesar_escenas()` o `procesar_multitemp()`, y que se debe ejecutar sola, no junto con las líneas que siguen, porque en la consola las tomaría como respuestas. Qué devuelve: lo mismo que esas funciones, o `NULL` si se cancela. Ejemplo dentro de `\dontrun{}`.
 
-En `@seealso` de `procesar_escenas()` agrega la función nueva. Actualiza `NEWS.md` y `README.md` como se hizo con `procesar_multitemp()`. No borres `fichas/12_avance.md`.
+En `@seealso` de `procesar_escenas()` agrega la función nueva. Actualiza `NEWS.md` y `README.md` como se hizo con `procesar_multitemp()`.
 
 ## Al terminar
 
