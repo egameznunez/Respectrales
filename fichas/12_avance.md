@@ -2,7 +2,7 @@
 
 - [x] Etapa 1. Las ventanas
 - [x] Etapa 2. Las preguntas y la instrucción
-- [ ] Etapa 3. La función, su ayuda y la revisión completa
+- [x] Etapa 3. La función, su ayuda y la revisión completa
 
 ## Notas para quien continúe
 

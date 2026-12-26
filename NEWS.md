@@ -1,5 +1,6 @@
 # Respectrales 0.0.0.9000
 
+* Nueva función `procesar_interactivo()` para procesar imágenes con ventanas y sin escribir código: pregunta paso a paso carpeta, imágenes, polígono, índices y dónde guardar, ofrece `procesar_multitemp()` si se mezclan sensores distintos de Landsat, funciona también en consola si no hay ventanas y muestra al final la instrucción equivalente para repetirla sin ventanas.
 * Nueva función `procesar_multitemp()` para comparar varias fechas de Landsat: elige los meses, ajusta los índices de Landsat 7 hacia Landsat 8 y 9 con los coeficientes de Jensen et al. (2026) o de Roy et al. (2016), y guarda en `RES_MULTITEMP/` los mapas y una sola tabla que dice qué se ajustó, con qué números y por qué. El ajuste de los índices de agua es experimental y está apagado.
 * Nueva función `procesar_escenas()` que hace todo con una instrucción sobre una o muchas imágenes: busca, recorta, calcula, revisa, guarda y crea la imagen de color. Una imagen dañada no detiene a las demás, al repetir solo se hacen las que faltan, no mezcla sensores distintos y junta todas las fechas en una sola tabla.
 * La tabla de `resultados()` incluye el área del polígono y los límites con los que se decidió la confianza.
