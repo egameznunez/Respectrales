@@ -179,6 +179,11 @@ ventana_lista_tk <- function(opciones, titulo, varias = FALSE, texto = NULL) {
     }
   }
 
+  # Tk no dibuja nada hasta que la ventana está completa. Sin esto, en Windows
+  # la lista a veces salía aplastada, sin renglones a la vista.
+  modo <- tcltk::tclServiceMode(FALSE)
+  on.exit(tcltk::tclServiceMode(modo), add = TRUE)
+
   ventana <- tcltk::tktoplevel()
   on.exit(try(tcltk::tkdestroy(ventana), silent = TRUE), add = TRUE)
   tcltk::tkwm.withdraw(ventana)
@@ -318,6 +323,8 @@ ventana_lista_tk <- function(opciones, titulo, varias = FALSE, texto = NULL) {
   tcltk::tkbind(ventana, "<Escape>", cancelar)
   tcltk::tkwm.protocol(ventana, "WM_DELETE_WINDOW", cancelar)
 
+  tcltk::tcl("update", "idletasks")
+  tcltk::tclServiceMode(modo)
   tcltk::tkwm.deiconify(ventana)
   # Se pone un momento encima de todo para que no quede detrás de R.
   try(tcltk::tcl("wm", "attributes", ventana, "-topmost", 1), silent = TRUE)
