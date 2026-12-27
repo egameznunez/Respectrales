@@ -20,10 +20,8 @@
 #'
 #' **Cómo usar las ventanas.** Cancelar en cualquier paso detiene el asistente
 #' sin crear ni modificar ningún archivo. Si al abrir una ventana no la ves al
-#' frente, búscala detrás de R o en la barra de tareas. En Windows, para elegir
-#' varias opciones de una lista mantén presionada la tecla `Ctrl` y haz clic en
-#' cada una; en Linux (Tcl/Tk), haz clic en cada opción y otro clic para
-#' quitarla.
+#' frente, búscala detrás de R o en la barra de tareas. Para elegir varias
+#' opciones de una lista, haz clic en cada una; otro clic la quita.
 #'
 #' **Imagen de color y otras opciones.** Cuando procesa un solo grupo de
 #' sensores con [procesar_escenas()], crea además la imagen de color verdadero

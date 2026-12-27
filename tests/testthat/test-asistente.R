@@ -527,7 +527,12 @@ test_that("la frase para elegir varias concuerda con imagenes y con indices", {
     frase_varias(masculino = TRUE),
     " Haz clic en cada uno; otro clic lo quita."
   )
-  local_mocked_bindings(tipo_de_ventanas = function() "windows")
+  local_mocked_bindings(
+    tipo_de_ventanas = function() "windows",
+    windows_tiene_tk = function() TRUE
+  )
+  expect_identical(frase_varias(), " Haz clic en cada una; otro clic la quita.")
+  local_mocked_bindings(windows_tiene_tk = function() FALSE)
   expect_identical(
     frase_varias(masculino = TRUE),
     " Para elegir varios, mant\u00e9n presionada la tecla Ctrl y haz clic en cada uno."

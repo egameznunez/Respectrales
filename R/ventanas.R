@@ -55,6 +55,21 @@ tipo_de_ventanas <- function() {
   "consola"
 }
 
+#' Saber si en Windows se puede usar la ventana propia de listas
+#'
+#' R para Windows incluye Tcl/Tk. Si por alguna razón no está, se usa la lista
+#' del sistema, que no admite explicaciones.
+#'
+#' @return Valor lógico.
+#' @noRd
+windows_tiene_tk <- function() {
+  tryCatch(
+    isTRUE(unname(capabilities("tcltk"))) &&
+      isTRUE(suppressWarnings(requireNamespace("tcltk", quietly = TRUE))),
+    error = function(e) FALSE
+  )
+}
+
 #' Abrir ventana del sistema para elegir una carpeta
 #'
 #' @param tipo Tipo de ventana (`"windows"` o `"tk"`).
@@ -304,8 +319,12 @@ ventana_lista_tk <- function(opciones, titulo, varias = FALSE, texto = NULL) {
   tcltk::tkwm.protocol(ventana, "WM_DELETE_WINDOW", cancelar)
 
   tcltk::tkwm.deiconify(ventana)
+  # Se pone un momento encima de todo para que no quede detrás de R.
+  try(tcltk::tkwm.attributes(ventana, "-topmost", 1), silent = TRUE)
   tcltk::tkraise(ventana)
-  tcltk::tkfocus(lista)
+  tcltk::tcl("update")
+  try(tcltk::tkwm.attributes(ventana, "-topmost", 0), silent = TRUE)
+  tcltk::tkfocus("-force", lista)
   tcltk::tkwait.window(ventana)
 
   elegidas
@@ -317,24 +336,46 @@ ventana_lista_tk <- function(opciones, titulo, varias = FALSE, texto = NULL) {
 #' @param opciones Vector de texto con las opciones a mostrar.
 #' @param titulo Título de la ventana.
 #' @param varias Valor lógico; si es `TRUE`, permite elegir varias opciones.
-#' @param texto Explicación que se muestra dentro de la ventana de Tcl/Tk. La de
-#'   Windows no admite texto; ahí se lee en la consola.
+#' @param texto Explicación que se muestra dentro de la ventana de Tcl/Tk. La
+#'   lista del sistema de Windows, que solo se usa si Tcl/Tk falla, no admite
+#'   texto; ahí se lee en la consola.
 #'
 #' @return Resultado crudo de la ventana.
 #' @noRd
 llamar_ventana_lista <- function(tipo, opciones, titulo, varias = FALSE,
                                  texto = NULL) {
-  if (identical(tipo, "windows")) {
-    utils::select.list(
-      opciones,
-      preselect = if (isTRUE(varias)) NULL else opciones[[1L]],
-      multiple = isTRUE(varias),
-      title = titulo,
-      graphics = TRUE
+  if (!identical(tipo, "windows")) {
+    return(
+      ventana_lista_tk(opciones, titulo, varias = isTRUE(varias), texto = texto)
     )
-  } else {
-    ventana_lista_tk(opciones, titulo, varias = isTRUE(varias), texto = texto)
   }
+
+  if (windows_tiene_tk()) {
+    propia <- tryCatch(
+      list(
+        valor = ventana_lista_tk(
+          opciones, titulo,
+          varias = isTRUE(varias), texto = texto
+        )
+      ),
+      error = function(e) NULL
+    )
+    if (!is.null(propia)) {
+      return(propia$valor)
+    }
+  }
+
+  utils::select.list(
+    opciones,
+    preselect = if (isTRUE(varias)) NULL else opciones[[1L]],
+    multiple = isTRUE(varias),
+    title = if (isTRUE(varias)) {
+      paste0(titulo, " (Ctrl + clic para elegir varias)")
+    } else {
+      titulo
+    },
+    graphics = TRUE
+  )
 }
 
 #' Normalizar una ruta devuelta por una ventana
