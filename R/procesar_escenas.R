@@ -80,7 +80,8 @@
 #'
 #'   Con `lotes = FALSE` y varias imágenes, la lista de imágenes.
 #'
-#' @seealso [buscar_escenas()] para ver qué imágenes hay, [resultados()] para
+#' @seealso [procesar_interactivo()] para elegir todo con ventanas sin escribir
+#'   código, [buscar_escenas()] para ver qué imágenes hay, [resultados()] para
 #'   conocer cada archivo y [procesar_multitemp()] para comparar varias fechas de
 #'   Landsat.
 #'

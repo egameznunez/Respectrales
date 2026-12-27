@@ -14,6 +14,8 @@ excluido y entrega resultados listos para abrir en QGIS.
 **En desarrollo.** Por ahora el repositorio es privado (`0.0.0.9000`). Ya están
 disponibles:
 
+* `procesar_interactivo()` para procesar imágenes paso a paso con ventanas, sin
+  escribir código, y obtener al final la instrucción equivalente.
 * `procesar_escenas()` para hacer todo con una sola instrucción, sobre una o
   muchas imágenes, y obtener una tabla con todas las fechas.
 * `procesar_multitemp()` para comparar varias fechas de Landsat, con los índices
@@ -37,9 +39,6 @@ disponibles:
 * `resultados()` para guardar los mapas con sus colores para QGIS, la tabla en CSV
   y las citas.
 * `citar_datos()` para citar las imágenes, los índices y el paquete.
-
-Las series de varios años de Landsat y el modo con ventanas se irán incorporando
-de forma gradual.
 
 ## Instalación
 

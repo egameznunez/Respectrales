@@ -131,7 +131,8 @@ res$resumen
 }
 }
 \seealso{
-\code{\link[=buscar_escenas]{buscar_escenas()}} para ver qué imágenes hay, \code{\link[=resultados]{resultados()}} para
+\code{\link[=procesar_interactivo]{procesar_interactivo()}} para elegir todo con ventanas sin escribir
+código, \code{\link[=buscar_escenas]{buscar_escenas()}} para ver qué imágenes hay, \code{\link[=resultados]{resultados()}} para
 conocer cada archivo y \code{\link[=procesar_multitemp]{procesar_multitemp()}} para comparar varias fechas de
 Landsat.
 }

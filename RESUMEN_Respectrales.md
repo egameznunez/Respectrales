@@ -1,6 +1,6 @@
 # Respectrales: resumen para cualquier IA
 
-Actualizado: 26 de diciembre de 2026. Estado: diseño cerrado, código en desarrollo: esqueleto, `buscar_escenas()`, `leer_poligono()`, `leer_escenas()`, `indices()`, `calcular_indices()`, `combinar_bandas()`, `citar_datos()`, `diagnostico()`, `resultados()`, `procesar_escenas()` y `procesar_multitemp()` listos; falta `procesar_interactivo()`.
+Actualizado: 26 de diciembre de 2026. Estado: diseño cerrado, código en desarrollo: esqueleto, `buscar_escenas()`, `leer_poligono()`, `leer_escenas()`, `indices()`, `calcular_indices()`, `combinar_bandas()`, `citar_datos()`, `diagnostico()`, `resultados()`, `procesar_escenas()`, `procesar_multitemp()` y `procesar_interactivo()` listos. Las 12 funciones están programadas; falta probar las ventanas en Windows.
 Las decisiones de este archivo ya están tomadas por Emmanuel. No las cambies ni las vuelvas a discutir; si algo se contradice o falta, pregunta.
 
 ## Qué es
@@ -47,7 +47,7 @@ procesar_interactivo()
 - `resultados()`: guarda .tif, .qml, .aux.xml, capa de reflectancia negativa, capa de aerosol, CSV con el diagnóstico y CITA.txt, en `RES_INDICES/<fecha>_<misión>_<zona>`. Los tres puntos son los argumentos de `diagnostico()`. Detalles en `fichas/08_resultados.md`.
 - `procesar_escenas()`: hace todo y siempre guarda. Usa su carpeta de salida como `carpeta_temporal`, sin que el usuario lo pida. `lotes = TRUE` procesa todas; también acepta número, fecha o nombre de la escena. Con `lotes = FALSE` y varias escenas, muestra la lista y pide elegir. Si se mezclan sensores que no se deben comparar (TM, ETM+, OLI, Sentinel-2), se detiene antes de calcular y dice qué escribir para cada grupo. Si una falla, sigue con las demás. Omite las ya terminadas solo si lo guardado corresponde a lo pedido. Con dos o más, guarda una tabla de todas las fechas y otra de estado. Los tres puntos son opciones de `calcular_indices()`, `diagnostico()` y `combinar_bandas()`. Detalles en `fichas/09_procesar_escenas.md`.
 - `procesar_multitemp()`: solo Landsat, varios años, con armonización y un CSV de todas las fechas. `meses` acepta números o nombres en español. Guarda en `RES_MULTITEMP/`, para que un mapa ajustado no se confunda con uno sin ajustar; una carpeta contiene un solo método. La tabla agrega `metodo_armonizacion`, `armonizado`, `coeficientes_armonizacion` y `nota_armonizacion`. El polígono es opcional: sin él y con zonas distintas, calcula y avisa que no se comparen. No crea imágenes de color ni tendencias. Los tres puntos son `lotes`, `nucleos`, `excluir_aerosol` y las opciones de `diagnostico()`. Detalles en `fichas/11_procesar_multitemp.md`.
-- `procesar_interactivo()`: ventanas para elegir carpeta, polígono, índices y salida. Al final muestra el comando equivalente.
+- `procesar_interactivo()`: sin argumentos; ventanas para elegir carpeta, imágenes, polígono, índices y salida, con un resumen para confirmar. Si se eligen Landsat de sensores distintos, ofrece compararlos con `procesar_multitemp()`. La imagen de color sale en color verdadero, sin preguntar. Al final muestra el comando equivalente. Si no hay ventanas, pregunta en la consola.
 
 ## Índices
 
