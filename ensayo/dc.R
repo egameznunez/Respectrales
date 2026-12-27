@@ -11,9 +11,13 @@ e<-function(cod,varias=FALSE,n=c("uno","dos","tres")){ .Tcl("after 1500 {if {[ll
 ns <- asNamespace("Respectrales"); orig <- deparse(ventana_lista_tk, width.cutoff = 500L)
 pon <- function(txt) { f <- eval(parse(text = txt), ns); environment(f) <- ns; unlockBinding("ventana_lista_tk", ns); assign("ventana_lista_tk", f, ns) }
 quita <- function(txt, pat) { k <- grep(pat, txt); stopifnot(length(k) > 0); txt[-k] }
+
+tras <- function(txt, pat, nueva) { k <- grep(pat, txt)[1L]; stopifnot(!is.na(k)); append(txt, nueva, k) }
+antes_de <- function(txt, pat, nueva) { k <- grep(pat, txt)[1L]; stopifnot(!is.na(k)); append(txt, nueva, k - 1L) }
+servicio <- function(txt) antes_de(tras(txt, "^\\{$", c("modo <- tcltk::tclServiceMode(FALSE)", "on.exit(tcltk::tclServiceMode(modo), add = TRUE)")), "deiconify", "tcltk::tclServiceMode(modo)")
 V <- list(original = orig,
-  sin_topmost = quita(orig, "-topmost"),
-  sin_topmost_ni_update = quita(quita(orig, "-topmost"), '"update"'),
-  sin_withdraw = quita(quita(orig, "withdraw"), "deiconify"))
+  servicio = servicio(orig),
+  servicio_sin_withdraw = quita(servicio(orig), "withdraw"),
+  idle = antes_de(orig, "deiconify", 'tcltk::tcl("update", "idletasks")'))
 .Tcl("set ne 0; set es {}")
-for (v in names(V)) { cat("=== ", v, "\n"); pon(V[[v]]); .Tcl("set ne 0"); for (i in 1:12) e("clic 1 2"); cat("esperas", tclvalue("ne"), "\n") }
+for (v in names(V)) { cat("=== ", v, "\n"); pon(V[[v]]); .Tcl("set ne 0"); for (i in seq_len(if (.Platform$OS.type == "windows") 30 else 4)) e("clic 1 2"); cat("esperas", tclvalue("ne"), "\n") }

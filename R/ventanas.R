@@ -320,10 +320,10 @@ ventana_lista_tk <- function(opciones, titulo, varias = FALSE, texto = NULL) {
 
   tcltk::tkwm.deiconify(ventana)
   # Se pone un momento encima de todo para que no quede detrás de R.
-  try(tcltk::tkwm.attributes(ventana, "-topmost", 1), silent = TRUE)
+  try(tcltk::tcl("wm", "attributes", ventana, "-topmost", 1), silent = TRUE)
   tcltk::tkraise(ventana)
   tcltk::tcl("update")
-  try(tcltk::tkwm.attributes(ventana, "-topmost", 0), silent = TRUE)
+  try(tcltk::tcl("wm", "attributes", ventana, "-topmost", 0), silent = TRUE)
   tcltk::tkfocus("-force", lista)
   tcltk::tkwait.window(ventana)
 
