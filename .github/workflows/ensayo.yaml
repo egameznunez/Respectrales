@@ -14,11 +14,6 @@ jobs:
           use-public-rspm: true
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
-          packages: any::pkgload, any::terra
+          packages: any::pkgload, any::terra, any::jsonlite
       - run: Rscript ensayo/dc.R
         timeout-minutes: 4
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: fotos
-          path: ensayo/*.png
