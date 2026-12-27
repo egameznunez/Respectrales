@@ -224,6 +224,9 @@ ventana_lista_tk <- function(opciones, titulo, varias = FALSE, texto = NULL) {
   aviso <- etiqueta("", font = letra, fg = "#b00020")
 
   aceptar <- function() {
+    if (!identical(tcltk::tclvalue(tcltk::tkwinfo("exists", ventana)), "1")) {
+      return(invisible(NULL))
+    }
     posiciones <- suppressWarnings(as.integer(
       strsplit(tcltk::tclvalue(tcltk::tkcurselection(lista)), " +")[[1L]]
     ))
@@ -288,7 +291,13 @@ ventana_lista_tk <- function(opciones, titulo, varias = FALSE, texto = NULL) {
 
   if (!varias) {
     tcltk::tkselection.set(lista, 0)
-    tcltk::tkbind(lista, "<Double-ButtonRelease-1>", aceptar)
+    # Se espera a que Tk termine de atender el clic: si la ventana se cierra
+    # antes, Tk busca una lista que ya no existe y muestra un error.
+    tcltk::tkbind(
+      lista,
+      "<Double-ButtonRelease-1>",
+      function() tcltk::tcl("after", "idle", aceptar)
+    )
   }
   tcltk::tkbind(ventana, "<Return>", aceptar)
   tcltk::tkbind(ventana, "<Escape>", cancelar)
