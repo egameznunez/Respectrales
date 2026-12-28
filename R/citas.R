@@ -1,6 +1,6 @@
 #' Año, versión y cita del paquete
 #'
-#' El año se cambia aquí con cada versión publicada.
+#' El año se cambia aquí y en `inst/CITATION` con cada versión publicada.
 #'
 #' @return Lista con `anio`, `version` y `cita`.
 #' @noRd

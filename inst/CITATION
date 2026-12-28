@@ -1,0 +1,15 @@
+# Si cambia el anio o el texto, cambia tambien datos_paquete_cita() en R/citas.R
+bibentry(
+  bibtype = "Manual",
+  header = "Para citar Respectrales en una tesis o publicaci\u00f3n:",
+  title = "Respectrales: \u00edndices espectrales y composiciones de color con Sentinel-2 y Landsat",
+  author = person("Emmanuel Jesus", "Gamez Nu\u00f1ez"),
+  year = "2026",
+  note = paste0("Paquete de R, versi\u00f3n ", meta$Version),
+  url = "https://github.com/egameznunez/Respectrales",
+  textVersion = paste0(
+    "Gamez Nu\u00f1ez, E. J. (2026). Respectrales: \u00edndices espectrales y ",
+    "composiciones de color con Sentinel-2 y Landsat (versi\u00f3n ", meta$Version,
+    ") [Paquete de R]. https://github.com/egameznunez/Respectrales"
+  )
+)
