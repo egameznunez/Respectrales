@@ -2039,6 +2039,7 @@ escribir_geotiff_por_bloques <- function(r_origen, ruta_final, nombre_archivo,
     "COMPRESS=DEFLATE",
     "TILED=YES",
     "BIGTIFF=IF_SAFER",
+    opcion_hilos(),
     if (isTRUE(es_float)) "PREDICTOR=3",
     opciones_extra
   )
