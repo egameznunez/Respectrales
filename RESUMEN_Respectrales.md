@@ -1,6 +1,6 @@
 # Respectrales: resumen para cualquier IA
 
-Actualizado: 26 de diciembre de 2026. Estado: diseño cerrado, código en desarrollo: esqueleto, `buscar_escenas()`, `leer_poligono()`, `leer_escenas()`, `indices()`, `calcular_indices()`, `combinar_bandas()`, `citar_datos()`, `diagnostico()`, `resultados()`, `procesar_escenas()`, `procesar_multitemp()` y `procesar_interactivo()` listos. Las 12 funciones están programadas; falta probar las ventanas en Windows.
+Actualizado: 28 de diciembre de 2026. Estado: diseño cerrado, código en desarrollo: esqueleto, `buscar_escenas()`, `leer_poligono()`, `leer_escenas()`, `indices()`, `calcular_indices()`, `combinar_bandas()`, `citar_datos()`, `diagnostico()`, `resultados()`, `procesar_escenas()`, `procesar_multitemp()` y `procesar_interactivo()` listos. Las 12 funciones están programadas; las ventanas ya se probaron en Fedora y Windows. Sigue la beta v0.1.
 Las decisiones de este archivo ya están tomadas por Emmanuel. No las cambies ni las vuelvas a discutir; si algo se contradice o falta, pregunta.
 
 ## Qué es
@@ -124,7 +124,7 @@ En reflectancia, sin máscara de calidad (para no borrar humo ni fuego). Los 8 b
 
 ## Bases técnicas
 
-R puro con `terra`, `roxygen2`, `testthat` y `devtools::check()`. Funciona en Windows, con rutas de salida de hasta 240 caracteres. Un núcleo por defecto. Ayuda y mensajes en español; nombres de funciones sin acentos ni ñ.
+R puro con `terra`, `roxygen2`, `testthat` y `devtools::check()`. Funciona en Windows, con rutas de salida de hasta 240 caracteres. Un núcleo por defecto; en la ayuda va una tabla orientativa de tiempos y del valor de `nucleos` según la RAM libre (unos 3 GB por imagen completa), solo con mediciones en Windows. Ayuda y mensajes en español; nombres de funciones sin acentos ni ñ.
 
 **Avance en porcentaje.** Todo lo que tarde muestra su avance, como en los scripts originales: al buscar o procesar varias imágenes, cuál va y el porcentaje (`Leyendo 3 de 15 (20 %): nombre.tar`); al leer o calcular una imagen por bloques, el porcentaje de filas, cada 10 % aproximadamente. Usa `message()`, para que `suppressMessages()` lo pueda callar.
 

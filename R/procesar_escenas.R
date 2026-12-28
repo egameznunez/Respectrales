@@ -37,12 +37,48 @@
 #'
 #' **Espacio y memoria.** Procesa una imagen a la vez y borra sus archivos
 #' temporales al terminarla. Con todos los índices, una imagen completa de
-#' Sentinel-2 necesita unos 6 GB libres en el disco y 2 GB de memoria, y puede
-#' tardar más de 10 minutos; una de Landsat, unos 2 GB de cada cosa y cerca de 5
-#' minutos. Con un polígono tarda mucho menos. Con `nucleos = 2` o más procesa
-#' varias al mismo tiempo, y cada una usa esa memoria. Windows puede preguntar si
-#' permites que R use la red: es para comunicarse dentro de tu computadora y no
-#' sale a internet.
+#' Sentinel-2 necesita unos 7 GB libres en el disco y una de Landsat, unos 3 GB.
+#' Con un polígono necesita y tarda mucho menos. Con `nucleos = 2` o más, Windows
+#' puede preguntar si permites que R use la red: es para comunicarse dentro de tu
+#' computadora y no sale a internet.
+#'
+#' @section Cuánto tarda y qué computadora necesito:
+#'
+#' Estos tiempos son **orientativos**: cambian con el procesador, el disco, los
+#' programas abiertos y la imagen. Son imágenes completas, con todos los índices
+#' y la imagen de color verdadero, en una laptop con Windows 11, procesador AMD
+#' Ryzen 7 5825U (8 núcleos), 16 GB de RAM y disco SSD, conectada a la corriente.
+#'
+#' | Qué se procesó | `nucleos` | Tiempo | Memoria que usó R |
+#' |:---|:---|:---|:---|
+#' | 1 Landsat 9 | 1 | 3 a 4 minutos | 1.6 GB |
+#' | 1 Sentinel-2 | 1 | 7 a 8 minutos | 1.6 GB |
+#' | 2 Landsat (8 y 9) | 1 | cerca de 7 minutos | 1.6 GB |
+#' | 2 Landsat (8 y 9) | 2 | cerca de 4 minutos | 3.2 GB |
+#'
+#' `nucleos` es cuántas imágenes se procesan a la vez. **No acelera una sola
+#' imagen**, y los mapas son los mismos con cualquier valor. Para elegirlo, mira
+#' cuánta memoria RAM tienes *libre* (en Windows, en el Administrador de tareas)
+#' y calcula unos 3 GB por cada imagen completa:
+#'
+#' | Memoria RAM libre | `nucleos` |
+#' |:---|:---|
+#' | Menos de 6 GB | 1 |
+#' | De 6 a 12 GB | 2 |
+#' | Más de 12 GB | 1 por cada 3 GB libres, sin pasar de los núcleos de tu procesador |
+#'
+#' Solo se midió hasta `nucleos = 2`; lo demás es un cálculo. Si tu computadora se
+#' pone muy lenta, usa un número menor.
+#'
+#' Para tardar menos:
+#'
+#' - Usa un polígono de tu zona: es lo que más ayuda.
+#' - Pide solo los índices que necesitas: `indices = c("NDVI", "NDWI")`.
+#' - Si no quieres la imagen de color, escribe `combinacion = NULL`.
+#' - Cierra otros programas, conecta la laptop a la corriente y guarda las
+#'   imágenes en el disco interno, no en una USB.
+#'
+#' La tarjeta gráfica no se usa.
 #'
 #' @param escenas Carpeta con las imágenes, rutas de archivos o la tabla de
 #'   [buscar_escenas()]. Por defecto es la carpeta de trabajo de R.

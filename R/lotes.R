@@ -221,7 +221,7 @@ informar_antes_de_procesar <- function(tabla, plan) {
   s2 <- tabla$grupo[1L] == "S2"
   if (s2 && is.null(plan$zona$vect)) {
     informar(
-      "Son im\u00e1genes Sentinel-2 completas, sin pol\u00edgono: con todos los \u00edndices, cada una necesita unos 6 GB libres ",
+      "Son im\u00e1genes Sentinel-2 completas, sin pol\u00edgono: con todos los \u00edndices, cada una necesita unos 7 GB libres ",
       "en el disco y puede tardar m\u00e1s de 10 minutos. Conviene usar un pol\u00edgono o pedir menos \u00edndices."
     )
   }
@@ -389,7 +389,6 @@ ejecutar_tareas <- function(tareas, plan) {
       on.exit(try(parallel::stopCluster(cluster), silent = TRUE), add = TRUE)
       plan_enviado <- plan
       plan_enviado$cache <- NULL
-      plan_enviado$a_la_vez <- length(cluster)
       if (!is.null(plan$zona$vect)) {
         plan_enviado$zona$vect <- terra::wrap(plan$zona$vect)
       }
@@ -496,9 +495,6 @@ resultado_de_tarea <- function(estado, detalle = "", tabla = NULL,
 #' @return Lista de `resultado_de_tarea()`.
 #' @noRd
 procesar_una_tarea <- function(tarea, plan) {
-  antes <- .reparto_nucleos$a_la_vez
-  on.exit(.reparto_nucleos$a_la_vez <- antes, add = TRUE)
-  .reparto_nucleos$a_la_vez <- if (is.null(plan$a_la_vez)) 1L else plan$a_la_vez
   inicio <- proc.time()[["elapsed"]]
   avisos <- character(0)
   res <- if (!is.null(tarea$error)) {

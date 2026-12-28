@@ -1329,8 +1329,7 @@ calcular_una_escena <- function(esc, indices_esc, args, cat, max_filas_bloque,
     "TILED=YES",
     # Cada mapa se lee después por separado: así no se descomprimen los demás
     "INTERLEAVE=BAND",
-    "BIGTIFF=IF_SAFER",
-    opcion_hilos()
+    "BIGTIFF=IF_SAFER"
   )
   codigos_todos <- codigos_estado_orden()
   bits_map <- bits_negativa_bandas()

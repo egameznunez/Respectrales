@@ -1,5 +1,7 @@
 # Respectrales 0.0.0.9000
 
+* La ayuda de `procesar_escenas()` dice cuánto tarda, qué computadora se necesita y qué valor de `nucleos` conviene, con tiempos medidos en Windows.
+* `calcular_indices()` ordena sus archivos temporales por mapa, para no leer de más al guardarlos. Los valores son los mismos.
 * Al cargar el paquete se muestra su versión, su autor, cómo citarlo y la confirmación de que cargó. `citation("Respectrales")` da la cita en español.
 * En R para Windows los mensajes de avance aparecen al momento y no todos juntos al final.
 * Nueva función `procesar_interactivo()` para procesar imágenes con ventanas y sin escribir código: pregunta paso a paso carpeta, imágenes, polígono, índices y dónde guardar, ofrece `procesar_multitemp()` si se mezclan sensores distintos de Landsat, funciona también en consola si no hay ventanas y muestra al final la instrucción equivalente para repetirla sin ventanas.
