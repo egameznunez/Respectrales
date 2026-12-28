@@ -1,0 +1,79 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[spanish,mexico,es-noshorthands]{babel}
+\usepackage[lm]{Rd}
+\usepackage[letterpaper,margin=2.5cm]{geometry}
+\usepackage{graphicx,booktabs,array,calc,etoolbox,caption,fancyhdr,float,microtype}
+\providecommand{\tightlist}{\setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}}
+\newcounter{none}
+\DeclareUnicodeCharacter{2212}{\ensuremath{-}}
+\DeclareUnicodeCharacter{00B3}{\ensuremath{^3}}
+\DeclareUnicodeCharacter{2265}{\ensuremath{\geq}}
+\hypersetup{colorlinks=false,hidelinks,pdftitle={Respectrales: documentación completa},pdfauthor={Emmanuel Jesus Gamez Nuñez}}
+\urlstyle{same}
+\captionsetup{font=small,labelfont=bf,labelsep=period,justification=justified}
+\setlength{\LTcapwidth}{\textwidth}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt plus 2pt minus 1pt}
+\setlength{\emergencystretch}{3em}
+\setcounter{secnumdepth}{2}
+\setcounter{tocdepth}{2}
+\setlength{\topsep}{3pt plus 1pt}\setlength{\partopsep}{0pt}
+\widowpenalty=10000 \clubpenalty=10000
+% Código en letra de máquina de escribir, sin color
+\makeatletter
+\patchcmd{\verbatim@font}{\normalfont}{\footnotesize\normalfont}{}{\def\verbatim@font{\footnotesize\normalfont\ttfamily\@noligs}}
+\makeatother
+% Índice: espacio para los números de dos cifras
+\makeatletter
+\patchcmd{\l@section}{1.5em}{2.2em}{}{}
+\renewcommand*\l@subsection{\@dottedtocline{2}{2.2em}{2.8em}}
+\makeatother
+% Salto de página si no queda el espacio indicado
+\makeatletter
+\newcommand{\reserva}[1]{\par\begingroup\setlength{\dimen@}{#1}\dimen@ii\pagegoal\advance\dimen@ii-\pagetotal
+  \ifdim\dimen@>\dimen@ii\ifdim\dimen@ii>\z@\vfil\fi\break\fi\endgroup}
+\makeatother
+% Tablas en tamaño un poco menor
+\AtBeginEnvironment{longtable}{\small}
+% Encabezado con el tema y el número de página
+\pagestyle{fancy}\fancyhf{}
+\setlength{\headheight}{14pt}
+\fancyhead[L]{\small\itshape\nouppercase{\leftmark}}
+\fancyhead[R]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\small\thepage}\renewcommand{\headrulewidth}{0pt}}
+\renewcommand{\sectionmark}[1]{\markboth{#1}{#1}}
+% Secciones de la ayuda de cada función, en español
+\renewenvironment{Rdsection}[1]{\ifx\@empty#1\else\subsubsection*{#1}\fi\begin{list}{}{\setlength{\leftmargin}{0.2in}\setlength{\topsep}{0pt}\setlength{\parsep}{6pt}\setlength{\listparindent}{0pt}}\item\relax}{\end{list}}
+\renewenvironment{Arguments}{\begin{Rdsection}{Argumentos}}{\end{Rdsection}}
+\renewenvironment{Description}{\begin{Rdsection}{Descripción}}{\end{Rdsection}}
+\renewenvironment{Details}{\begin{Rdsection}{Detalles}}{\end{Rdsection}}
+\renewenvironment{Examples}{\begin{Rdsection}{Ejemplos}}{\end{Rdsection}}
+\renewenvironment{Note}{\begin{Rdsection}{Nota}}{\end{Rdsection}}
+\renewenvironment{References}{\begin{Rdsection}{Referencias}}{\end{Rdsection}}
+\renewenvironment{SeeAlso}{\begin{Rdsection}{Ver también}}{\end{Rdsection}}
+\renewenvironment{Usage}{\begin{Rdsection}{Uso}}{\end{Rdsection}}
+\renewenvironment{Value}{\begin{Rdsection}{Valor}}{\end{Rdsection}}
+\AtBeginEnvironment{ldescription}{\raggedright}
+\renewcommand{\HeaderA}[3]{\par\reserva{6cm}\vspace{22pt}\phantomsection\hypertarget{Rfn.#3}{}%
+  \addcontentsline{toc}{subsection}{\texttt{#1()}}\markboth{\texttt{#1}}{\texttt{#1}}%
+  \hrule\vspace{6pt}\noindent\makebox[2.1in][l]{\large\texttt{#1}}\parbox[t]{\dimexpr\textwidth-2.1in}{\raggedright\itshape #2}\vspace{6pt}\hrule\vspace{4pt}}
+\newenvironment{referencias}{\setlength{\parindent}{0pt}\everypar{\hangindent=1.5em\hangafter=1}\raggedright\small}{\par}
+\title{\textbf{Respectrales}\\[4pt]\large Índices espectrales y composiciones de color\\con imágenes Sentinel-2 y Landsat}
+\author{Emmanuel Jesus Gamez Nuñez\\\small ORCID: 0009-0003-5229-4215}
+\date{Versión $version$\\$fecha$}
+\begin{document}
+\maketitle
+\begin{center}
+\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+$ficha$
+\bottomrule
+\end{tabular}
+\end{center}
+{\setlength{\parskip}{0pt}\tableofcontents}
+\clearpage
+$body$
+\end{document}

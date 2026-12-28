@@ -1,68 +1,71 @@
 #' Abrir escenas Landsat y Sentinel-2 en reflectancia de superficie
 #'
-#' Abre una o varias escenas **Landsat 4, 5, 7, 8 y 9 (Collection 2, Level-2)**
-#' y **Sentinel-2 Level-2A**, configura sus bandas en **reflectancia de
-#' superficie** desde los metadatos originales y, si se indica un polígono,
-#' recorta la ventana de lectura a la zona de estudio. El resultado es la
-#' entrada de `calcular_indices()` y `combinar_bandas()`.
+#' Abre una o varias escenas Landsat 4, 5, 7, 8 y 9 (Collection 2, Level-2) y
+#' Sentinel-2 Level-2A, configura sus bandas en reflectancia de superficie a partir
+#' de los metadatos originales y, si se indica un polígono, recorta la ventana de
+#' lectura a la zona de estudio. El resultado es la entrada de [calcular_indices()] y
+#' [combinar_bandas()].
 #'
-#' **¿Qué es la reflectancia?** Es la proporción de luz solar que refleja cada
-#' punto de la superficie terrestre en cada banda del sensor (normalmente un
-#' valor entre `0` y `1`), ya corregida por el efecto de la atmósfera. Convertir
-#' los números digitales crudos de la imagen a reflectancia permite comparar
-#' fechas distintas y sensores distintos de forma consistente.
+#' La reflectancia es la proporción de luz solar que refleja cada punto de la
+#' superficie en cada banda del sensor, normalmente un valor entre 0 y 1, ya
+#' corregida por el efecto de la atmósfera. Convertir los números digitales de la
+#' imagen a reflectancia permite comparar fechas distintas de forma consistente.
 #'
-#' **No mueve ni carga las imágenes en memoria.** `leer_escenas()` abre enlaces
-#' directos a las bandas originales (incluso dentro de archivos `.tar` y `.zip`)
-#' sin descomprimirlas ni copiar sus píxeles en la memoria RAM: los valores se
-#' leen por bloques recién cuando otra función los necesita. Por esta razón:
-#' - **No muevas, renombres ni borres** las carpetas o archivos comprimidos
-#'   originales mientras estés trabajando con el objeto devuelto.
-#' - **No guardes el resultado con `saveRDS()`**: los enlaces internos de
-#'   `terra` a los archivos en disco no se conservan al cerrar R. Cuando vuelvas
-#'   a abrir tu sesión, simplemente llama otra vez a `leer_escenas()`.
+#' @section Enlace con los archivos originales:
 #'
-#' **Tamaño al guardar en disco.** Con `guardar = TRUE` se escriben en disco las
-#' bandas en reflectancia (en decimal de 32 bits, sin máscara de nubes) y las
-#' capas de calidad aparte, listas para abrir en QGIS. Ten en cuenta que guardar
-#' una escena Sentinel-2 completa **sin recortar con polígono** puede ocupar
-#' alrededor de **2 GB** en disco.
+#' La función abre enlaces directos a las bandas originales, incluso dentro de
+#' archivos `.tar` y `.zip`, sin descomprimirlas ni copiar sus píxeles en la memoria
+#' RAM. Los valores se leen por bloques cuando otra función los necesita. Por ende,
+#' las carpetas o los archivos originales no deben moverse, renombrarse ni borrarse
+#' mientras se trabaja con el objeto devuelto.
 #'
-#' @param escenas Tabla devuelta por [buscar_escenas()], completa o filtrada.
-#'   También acepta un vector de texto con una o varias rutas: una carpeta
-#'   (llama internamente a [buscar_escenas()]), un archivo `.tar`, `.tar.gz`,
-#'   `.tgz` o `.zip`, o un archivo `*_MTL.txt`.
-#' @param poligono Zona de estudio opcional. Por defecto es `NULL` (abre la
-#'   escena completa). Acepta el objeto `SpatVector` devuelto por
-#'   [leer_poligono()] o la ruta en texto a un archivo `.shp`, `.kml`, `.kmz` o
-#'   `.gpkg` (en cuyo caso llama a [leer_poligono()] uniendo todas las partes en
-#'   una sola zona).
-#' @param guardar Valor lógico. Por defecto es `FALSE`. Con `TRUE` escribe en
-#'   disco los archivos GeoTIFF de reflectancia y calidad dentro de una carpeta
+#' Asimismo, el resultado no debe guardarse con `saveRDS()`, debido a que los enlaces
+#' de `terra` a los archivos en disco no se conservan al cerrar R. En una sesión nueva
+#' basta con volver a llamar a `leer_escenas()`.
+#'
+#' @section Tamaño en disco:
+#'
+#' Con `guardar = TRUE` se escriben las bandas en reflectancia (en decimal de 32 bits,
+#' sin máscara de nubes) y, aparte, las capas de calidad, para abrirlas en QGIS. Una
+#' escena Sentinel-2 completa, sin recortar con un polígono, puede ocupar alrededor de
+#' 2 GB.
+#'
+#' @param escenas Tabla devuelta por [buscar_escenas()], completa o filtrada. También
+#'   acepta un vector de texto con una o varias rutas: una carpeta (se llama a
+#'   [buscar_escenas()]), un archivo `.tar`, `.tar.gz`, `.tgz` o `.zip`, o un archivo
+#'   `*_MTL.txt`.
+#' @param poligono Zona de estudio opcional. Por defecto es `NULL`, que abre la
+#'   escena completa. Acepta el objeto `SpatVector` devuelto por [leer_poligono()] o
+#'   la ruta de un archivo `.shp`, `.kml`, `.kmz` o `.gpkg`, en cuyo caso todas las
+#'   partes se unen en una sola zona.
+#' @param guardar Valor lógico. Por defecto es `FALSE`. Con `TRUE` se escriben los
+#'   archivos GeoTIFF de reflectancia y calidad dentro de una carpeta
 #'   `RES_REFLECTANCIA/`, sin sobrescribir archivos existentes.
-#' @param carpeta_salida Ruta a la carpeta donde se creará `RES_REFLECTANCIA/`
-#'   cuando `guardar = TRUE`. Por defecto es `NULL`, que usa la carpeta padre
-#'   donde se ubica cada escena (`dirname(ruta)`), nunca dentro de la escena.
+#' @param carpeta_salida Carpeta donde se crea `RES_REFLECTANCIA/` cuando
+#'   `guardar = TRUE`. Por defecto es `NULL`, que usa la carpeta donde se ubica cada
+#'   escena, nunca dentro de la escena.
 #'
-#' @return Una lista de clase `"escenas"` (siempre lista, aunque contenga una
-#'   sola escena), cuyos elementos llevan por nombre el identificador `escena` y
-#'   son listas de clase `"escena"` con:
-#'   - `refl`: lista con `r30` en Landsat, o con `r10` y `r20` en Sentinel-2
-#'     (objetos `SpatRaster` en reflectancia, sin máscara de calidad).
-#'   - `calidad`: `QA_PIXEL` en Landsat o `SCL` de 20 m en Sentinel-2, con sus
-#'     valores originales.
-#'   - `saturacion`: `QA_RADSAT` en Landsat con valores originales, o `NULL` en
-#'     Sentinel-2.
-#'   - `aerosol`: `SR_QA_AEROSOL` en OLI (valores originales),
-#'     `SR_ATMOS_OPACITY * 0.001` en TM y ETM+, o `AOT / AOT_QUANTIFICATION_VALUE`
-#'     de 20 m en Sentinel-2 (`NULL` con aviso si falta la opacidad o el AOT).
-#'   - `poligono`: `SpatVector` reproyectado al sistema de coordenadas de la
-#'     escena y recortado a su extensión, con la columna `id_unidad`; o `NULL`.
-#'   - `meta`: lista con `escena`, `satelite`, `mision`, `grupo`, `fecha`,
-#'     `zona`, `formato`, `ruta`, `nivel`, `linea_base`, `longitudes`,
-#'     `area_poligono_ha`, `sufijo` (final del nombre de la carpeta de
-#'     resultados) y la tabla `bandas` (`resolucion`, `nombre`, `codigo`,
-#'     `escala`, `suma`, `ruta`).
+#' @return Una lista de clase `"escenas"` (siempre lista, aunque contenga una sola
+#'   escena), cuyos elementos llevan por nombre el identificador `escena` y son listas
+#'   de clase `"escena"` con:
+#'   \item{refl}{Lista con `r30` en Landsat, o con `r10` y `r20` en Sentinel-2
+#'   (objetos `SpatRaster` en reflectancia, sin máscara de calidad).}
+#'   \item{calidad}{`QA_PIXEL` en Landsat o `SCL` de 20 m en Sentinel-2, con sus
+#'   valores originales.}
+#'   \item{saturacion}{`QA_RADSAT` en Landsat con valores originales, o `NULL` en
+#'   Sentinel-2.}
+#'   \item{aerosol}{`SR_QA_AEROSOL` en Landsat 8 y 9 (valores originales),
+#'   `SR_ATMOS_OPACITY * 0.001` en Landsat 4, 5 y 7, o
+#'   `AOT / AOT_QUANTIFICATION_VALUE` de 20 m en Sentinel-2. Es `NULL`, con aviso, si
+#'   falta la opacidad o el AOT.}
+#'   \item{poligono}{`SpatVector` reproyectado al sistema de coordenadas de la escena
+#'   y recortado a su extensión, con la columna `id_unidad`; o `NULL`.}
+#'   \item{meta}{Lista con `escena`, `satelite`, `mision`, `grupo`, `fecha`, `zona`,
+#'   `formato`, `ruta`, `nivel`, `linea_base`, `longitudes`, `area_poligono_ha`,
+#'   `sufijo` (final del nombre de la carpeta de resultados) y la tabla `bandas`
+#'   (`resolucion`, `nombre`, `codigo`, `escala`, `suma`, `ruta`).}
+#'
+#' @seealso [buscar_escenas()] y [leer_poligono()] para preparar la entrada.
 #'
 #' @export
 #'
@@ -85,7 +88,7 @@
 #' terra::lines(esc[[1]]$poligono)
 #'
 #' \dontrun{
-#' # Con tu imagen, sin descomprimirla, y guardando la reflectancia para QGIS
+#' # Con una imagen propia, sin descomprimirla, y guardando la reflectancia
 #' leer_escenas(
 #'   "C:/imagenes/S2B_MSIL2A_20240505_T14QMH.zip",
 #'   poligono = "C:/proyecto/area_estudio.gpkg",

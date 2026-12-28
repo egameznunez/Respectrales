@@ -7,76 +7,88 @@
 indices(familia = "todas")
 }
 \arguments{
-\item{familia}{Familia de índices a consultar: \code{"todas"} (por defecto, los
-trece índices), \code{"vegetacion"}, \code{"agua"} (incluye \code{NDVI}) o \code{"manglares"},
-sin distinguir mayúsculas ni acentos.}
+\item{familia}{Familia de índices que se consulta: \code{"todas"} (por defecto, los
+trece índices), \code{"vegetacion"}, \code{"agua"} (incluye \code{NDVI}) o \code{"manglares"}, sin
+distinguir mayúsculas ni acentos.}
 }
 \value{
-Un \code{data.frame} con una fila por índice (en el mismo orden en que los
-entrega \code{\link[=calcular_indices]{calcular_indices()}}) y nueve columnas de texto:
-\itemize{
-\item \code{indice}: sigla del índice (por ejemplo \code{"NDVI"}).
-\item \code{nombre}: nombre descriptivo en español.
-\item \code{familia}: \code{"vegetacion"}, \code{"agua"} o \code{"manglares"}.
-\item \code{formula}: fórmula matemática en caracteres ASCII (\code{-}, \code{*}, \code{/},
-\code{abs()}).
-\item \code{bandas_sentinel2}: bandas y resolución nativa en Sentinel-2 (por ejemplo
-\code{"B08, B04 (10 m)"}).
-\item \code{landsat}: \code{"si"} si puede calcularse en Landsat o \code{"no"} si es exclusivo
-de Sentinel-2 (\code{NDRE} y \code{NDCI}).
-\item \code{para_que_sirve}: propósito principal del índice.
-\item \code{notas}: limitaciones, supuestos y recomendaciones de interpretación.
-\item \code{referencia}: cita bibliográfica y DOI del artículo original.
-}
+Un \code{data.frame} con una fila por índice, en el mismo orden en que los
+entrega \code{\link[=calcular_indices]{calcular_indices()}}, y nueve columnas de texto:
+\item{indice}{Sigla del índice, por ejemplo, \code{"NDVI"}.}
+\item{nombre}{Nombre descriptivo en español.}
+\item{familia}{\code{"vegetacion"}, \code{"agua"} o \code{"manglares"}.}
+\item{formula}{Fórmula en caracteres ASCII (\code{-}, \code{*}, \code{/}, \code{abs()}).}
+\item{bandas_sentinel2}{Bandas y resolución nativa en Sentinel-2, por ejemplo,
+\code{"B08, B04 (10 m)"}.}
+\item{landsat}{\code{"si"} si puede calcularse en Landsat o \code{"no"} si es exclusivo de
+Sentinel-2 (\code{NDRE} y \code{NDCI}).}
+\item{para_que_sirve}{Propósito principal del índice.}
+\item{notas}{Limitaciones, supuestos y recomendaciones de interpretación.}
+\item{referencia}{Cita bibliográfica y DOI del artículo original.}
 }
 \description{
-Devuelve una tabla descriptiva en español con los índices espectrales que
-calcula \code{Respectrales}, sus fórmulas, las bandas que emplean en Sentinel-2,
-si están disponibles para Landsat, para qué sirven, sus precauciones de uso
-y su referencia científica original.
+Devuelve una tabla en español con los índices espectrales que calcula
+\code{Respectrales}, sus fórmulas, las bandas que emplean en Sentinel-2, si están
+disponibles para Landsat, para qué sirven, sus precauciones de uso y su referencia
+original.
 }
 \details{
-\strong{¿Qué es un índice espectral y cómo elegirlo?} Un índice espectral combina
-la reflectancia de dos o más bandas para resaltar un rasgo de la superficie
-(vigor de las plantas, humedad del follaje, presencia de agua superficial o
-manglares). Ten presente que un índice es un \strong{indicador relativo}, no una
-medición física directa en unidades de laboratorio (por ejemplo, \code{NDTI} y
-\code{NDCI} permiten comparar turbidez o clorofila relativa entre zonas o fechas,
-pero no miden NTU ni concentración en mg/m³; \code{NDMI} refleja el agua en el
-follaje, no la humedad del suelo).
-\itemize{
-\item \strong{Vegetación (\code{"vegetacion"}):} \code{NDVI} es el punto de partida general;
-usa \code{SAVI} si hay poca cobertura vegetal y mucho suelo visible, \code{EVI} o
-\code{GNDVI} en vegetación muy densa donde \code{NDVI} se satura, \code{NDMI} para el
-contenido de agua de las plantas y \code{NDRE} (solo Sentinel-2) para clorofila
-en dosel desarrollado.
-\item \strong{Agua (\code{"agua"}):} incluye \code{NDWI} y \code{MNDWI} para delimitar agua
-superficial (\code{MNDWI} separa mejor el agua en zonas urbanas), \code{NDTI},
-\code{NDCI} (solo Sentinel-2) y \code{FAI} para analizar turbidez relativa,
-clorofila y vegetación o algas flotantes. Al pedir \code{"agua"} también se
-incluye \code{NDVI} como referencia de vegetación emergente o ribereña.
-\item \strong{Manglares (\code{"manglares"}):} \code{MMRI} y \code{MVI} resaltan el manglar frente a
-otra vegetación, suelo y agua, pero \strong{no producen un mapa de manglar por sí
-solos}: siempre deben revisarse con datos de campo o cartografía. Usa de
-preferencia imágenes tomadas en \strong{bajamar} (en pleamar baja la exactitud,
-sobre todo en \code{MVI}) y recorta con un \strong{polígono de la zona costera},
-porque tierra adentro producen falsos positivos; además, \code{MVI} puede
-confundir palma, cultivos de riego y estanques, y el índice que mejor
-funciona cambia según el sitio.
+Un índice espectral combina la reflectancia de dos o más bandas para resaltar un
+rasgo de la superficie, como el vigor de las plantas, la humedad del follaje o la
+presencia de agua superficial. Se trata de un indicador relativo, no de una
+medición en unidades de laboratorio. Por ejemplo, \code{NDTI} y \code{NDCI} permiten comparar
+turbidez o clorofila relativa entre zonas o fechas, pero no miden NTU ni
+concentración en mg/m³. Por su parte, \code{NDMI} refleja el agua en el follaje, no la
+humedad del suelo.
 }
+\section{Índices de vegetación}{
+
+
+El \code{NDVI} es el punto de partida general. Si hay poca cobertura vegetal y mucho
+suelo visible conviene utilizar \code{SAVI}; en vegetación muy densa, donde el \code{NDVI} se
+satura, \code{EVI} o \code{GNDVI}. Por otra parte, \code{NDMI} se relaciona con el contenido de
+agua de las plantas y \code{NDRE} (solo en Sentinel-2) con la clorofila en dosel
+desarrollado.
 }
+
+\section{Índices de agua}{
+
+
+\code{NDWI} y \code{MNDWI} se utilizan para delimitar agua superficial; \code{MNDWI} separa mejor
+el agua en zonas urbanas. Adicionalmente, \code{NDTI}, \code{NDCI} (solo en Sentinel-2) y
+\code{FAI} se emplean para analizar turbidez relativa, clorofila y vegetación o algas
+flotantes. Al pedir \code{"agua"} también se incluye \code{NDVI}, como referencia de la
+vegetación emergente o ribereña.
+}
+
+\section{Índices de manglares}{
+
+
+\code{MMRI} y \code{MVI} resaltan el manglar frente a otra vegetación, suelo y agua. Sin
+embargo, no producen un mapa de manglar por sí solos, por lo que deben revisarse
+con datos de campo o cartografía. De preferencia se utilizan imágenes tomadas en
+bajamar, debido a que en pleamar disminuye la exactitud, sobre todo en \code{MVI}, y se
+recorta con un polígono de la zona costera, dado que tierra adentro se obtienen
+falsos positivos. El \code{MVI} puede confundir palma, cultivos de riego y estanques, y
+el índice que mejor funciona cambia según el sitio.
+}
+
 \examples{
 # Ver los trece índices disponibles
 tabla <- indices()
 tabla[, c("indice", "familia", "bandas_sentinel2", "landsat")]
 
 # Consultar únicamente los índices de agua (incluye NDVI)
-indices("agua")[, c("indice", "nombre", "para_que_sirve")]
+indices("agua")[, c("indice", "nombre")]
 
-# Consultar los índices de manglares y sus notas de uso
-indices("manglares")[, c("indice", "para_que_sirve", "notas")]
+# Uso y precauciones de un índice
+tabla$para_que_sirve[tabla$indice == "NDTI"]
+tabla$notas[tabla$indice == "NDTI"]
+
+# Referencias de los índices de manglares
+indices("manglares")$referencia
 }
 \seealso{
-\code{\link[=calcular_indices]{calcular_indices()}} para calcular los índices sobre escenas
-abiertas con \code{\link[=leer_escenas]{leer_escenas()}}.
+\code{\link[=calcular_indices]{calcular_indices()}} para calcular los índices sobre escenas abiertas con
+\code{\link[=leer_escenas]{leer_escenas()}}.
 }

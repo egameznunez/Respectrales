@@ -20,103 +20,111 @@ procesar_escenas(
 \item{escenas}{Carpeta con las imágenes, rutas de archivos o la tabla de
 \code{\link[=buscar_escenas]{buscar_escenas()}}. Por defecto es la carpeta de trabajo de R.}
 
-\item{poligono}{Tu zona de estudio: la ruta de un archivo \code{.shp}, \code{.kml},
-\code{.kmz} o \code{.gpkg}, o el resultado de \code{\link[=leer_poligono]{leer_poligono()}}, que permite separar
-varias zonas. Por defecto es \code{NULL}: la imagen completa.}
+\item{poligono}{Zona de estudio: la ruta de un archivo \code{.shp}, \code{.kml}, \code{.kmz} o
+\code{.gpkg}, o el resultado de \code{\link[=leer_poligono]{leer_poligono()}}, que permite separar varias zonas.
+Por defecto es \code{NULL}, la imagen completa.}
 
-\item{indices}{Por defecto es \code{"todos"} (vegetación y agua). También una
-familia (\code{"vegetacion"}, \code{"agua"}, \code{"manglares"}), un índice (\code{"NDVI"}) o
-varios. Consulta \code{\link[=indices]{indices()}}.}
+\item{indices}{Por defecto es \code{"todos"} (vegetación y agua). También acepta una
+familia (\code{"vegetacion"}, \code{"agua"}, \code{"manglares"}), un índice (\code{"NDVI"}) o varios.
+La lista se consulta con \code{\link[=indices]{indices()}}.}
 
 \item{combinacion}{Imagen de color que se crea. Por defecto es
-\code{"color_verdadero"}. Acepta lo mismo que \code{\link[=combinar_bandas]{combinar_bandas()}}, o \code{NULL} para
-no crear ninguna.}
+\code{"color_verdadero"}. Acepta lo mismo que \code{\link[=combinar_bandas]{combinar_bandas()}}, o \code{NULL} para no
+crear ninguna.}
 
-\item{lotes}{Por defecto es \code{TRUE}: procesa todas las imágenes. También uno o
-varios números, fechas \code{"AAAA-MM-DD"} o nombres. Con \code{FALSE} procesa una
-sola; si hay varias, muestra la lista para que elijas y no procesa nada.}
+\item{lotes}{Por defecto es \code{TRUE}, que procesa todas las imágenes. También acepta
+uno o varios números, fechas \code{"AAAA-MM-DD"} o nombres. Con \code{FALSE} se procesa una
+sola; si hay varias, se muestra la lista para elegir y no se procesa ninguna.}
 
-\item{nucleos}{Por defecto es \code{1}. Cuántas imágenes se procesan al mismo
-tiempo.}
+\item{nucleos}{Número de imágenes que se procesan al mismo tiempo. Por defecto es
+\code{1}.}
 
-\item{carpeta_salida}{Carpeta donde se guarda todo. Por defecto es \code{NULL}:
-junto a cada imagen, nunca dentro de ella.}
+\item{carpeta_salida}{Carpeta donde se guardan los resultados. Por defecto es
+\code{NULL}, junto a cada imagen y nunca dentro de ella.}
 
-\item{sobrescribir}{Por defecto es \code{FALSE}. Con \code{TRUE} vuelve a procesar todas
-las imágenes elegidas y reemplaza sus archivos.}
+\item{sobrescribir}{Por defecto es \code{FALSE}. Con \code{TRUE} se vuelven a procesar todas
+las imágenes elegidas y se reemplazan sus archivos.}
 
 \item{...}{Opciones de otras funciones, escritas con su nombre: \code{nir},
 \code{excluir_aerosol}, \code{excluir_sin_clasificar} y \code{conservar_sombras} de
 \code{\link[=calcular_indices]{calcular_indices()}}; \code{buffer_interno}, \code{min_pixeles_validos} y
-\code{min_porcentaje_valido} de \code{\link[=diagnostico]{diagnostico()}}, y \code{ocho_bits} de
-\code{\link[=combinar_bandas]{combinar_bandas()}}.}
+\code{min_porcentaje_valido} de \code{\link[=diagnostico]{diagnostico()}}, y \code{ocho_bits} de \code{\link[=combinar_bandas]{combinar_bandas()}}.}
 }
 \value{
 De forma invisible, una lista con dos tablas:
-\itemize{
-\item \code{resumen}: la de \code{\link[=resultados]{resultados()}}, con todas las imágenes, incluidas las que
-ya estaban terminadas. La columna \code{archivo} lleva la ruta de cada mapa.
-\item \code{estado}: una fila por imagen con \code{n}, \code{fecha}, \code{mision}, \code{zona_imagen},
-\code{escena}, \code{estado}, \code{detalle}, \code{avisos}, \code{carpeta} y \code{minutos}. El
-\code{estado} es \code{"lista"}, \code{"ya estaba"}, \code{"incompleta"} (se guardaron los
-índices, pero falló la imagen de color) o \code{"error"}.
-}
+\item{resumen}{La tabla de \code{\link[=resultados]{resultados()}}, con todas las imágenes, incluidas las
+que ya estaban terminadas. La columna \code{archivo} contiene la ruta de cada mapa.}
+\item{estado}{Una fila por imagen con \code{n}, \code{fecha}, \code{mision}, \code{zona_imagen},
+\code{escena}, \code{estado}, \code{detalle}, \code{avisos}, \code{carpeta} y \code{minutos}. El \code{estado} es
+\code{"lista"}, \code{"ya estaba"}, \code{"incompleta"} (se guardaron los índices, pero falló la
+imagen de color) o \code{"error"}.}
 
-Con \code{lotes = FALSE} y varias imágenes, la lista de imágenes.
+Con \code{lotes = FALSE} y varias imágenes se devuelve la lista de imágenes.
 }
 \description{
-Hace todo el trabajo: busca las imágenes, las recorta a tu zona, calcula los
-índices, revisa su confianza y guarda los mapas, la tabla, las citas y una
-imagen de color. Es lo mismo que usar una por una \code{\link[=buscar_escenas]{buscar_escenas()}},
+Realiza el procesamiento completo: busca las imágenes, las recorta a la zona de
+estudio, calcula los índices, revisa su confianza y guarda los mapas, la tabla, las
+citas y una imagen de color. Equivale a usar una por una \code{\link[=buscar_escenas]{buscar_escenas()}},
 \code{\link[=leer_escenas]{leer_escenas()}}, \code{\link[=calcular_indices]{calcular_indices()}}, \code{\link[=diagnostico]{diagnostico()}}, \code{\link[=resultados]{resultados()}} y
 \code{\link[=combinar_bandas]{combinar_bandas()}}, con los mismos valores.
 }
 \details{
-\strong{Qué imágenes procesa.} Con \code{lotes = TRUE}, todas las de la carpeta. Para
-elegir, usa el número que da \code{\link[=buscar_escenas]{buscar_escenas()}}, la fecha o el nombre:
-\code{lotes = c(1, 4)}, \code{lotes = "2025-03-08"}. El número cambia si agregas
-imágenes a la carpeta; la fecha y el nombre, no.
+Con \code{lotes = TRUE} se procesan todas las imágenes de la carpeta. Para elegir se
+utiliza el número que da \code{\link[=buscar_escenas]{buscar_escenas()}}, la fecha o el nombre; por ejemplo,
+\code{lotes = c(1, 4)} o \code{lotes = "2025-03-08"}. El número cambia si se agregan imágenes
+a la carpeta, mientras que la fecha y el nombre no.
 
-\strong{Un solo tipo de sensor a la vez.} Los valores de sensores distintos no se
-deben comparar sin armonizarlos. Landsat 4 y 5 van juntos, Landsat 8 y 9
-también; Landsat 7 y Sentinel-2 van aparte. Si la carpeta los mezcla, la
-función se detiene antes de calcular y te dice qué escribir en \code{lotes} para
-cada grupo. Para comparar varios años de Landsat, usa \code{\link[=procesar_multitemp]{procesar_multitemp()}}.
+Las imágenes vecinas no se unen. Si la zona de estudio cae en dos imágenes del
+mismo día, cada una entrega sus propios resultados con la parte que cubre.
+}
+\section{Tipos de sensor}{
 
-\strong{Imágenes vecinas.} No las une: si tu zona cae en dos imágenes del mismo día,
-cada una da sus propios resultados con la parte que cubre.
 
-\strong{Si algo falla o se interrumpe.} Una imagen dañada no detiene a las demás:
-queda anotada con su motivo. Al repetir la misma instrucción solo se hacen
-las que faltan. Una imagen cuenta como terminada si lo guardado corresponde a
-lo que pides: mismos índices, polígono y opciones. Si no corresponde, no se
-cambia nada y se te avisa; usa otra \code{carpeta_salida} o \code{sobrescribir = TRUE}.
-
-\strong{Dónde queda todo.} Los mapas, en \verb{RES_INDICES/} y las imágenes de color, en
-\verb{RES_COMPOSICIONES/}, con una carpeta por imagen; \code{\link[=resultados]{resultados()}} y
-\code{\link[=combinar_bandas]{combinar_bandas()}} explican cada archivo. Con dos o más imágenes se agregan
-en \verb{RES_INDICES/}:
-\itemize{
-\item \verb{lote_<fecha>_<hora>_resumen.csv}: los resultados de todas las fechas en una
-sola tabla, lista para graficar en Excel o en R.
-\item \verb{lote_<fecha>_<hora>_estado.csv}: cómo le fue a cada imagen y por qué.
+Los valores de sensores distintos no deben compararse sin armonizarlos. Landsat 4 y
+5 se procesan juntos, al igual que Landsat 8 y 9; Landsat 7 y Sentinel-2 se
+procesan aparte. Si la carpeta los mezcla, la función se detiene antes de calcular e
+indica qué escribir en \code{lotes} para cada grupo. Para comparar varios años de
+Landsat se utiliza \code{\link[=procesar_multitemp]{procesar_multitemp()}}.
 }
 
-\strong{Espacio y memoria.} Procesa una imagen a la vez y borra sus archivos
-temporales al terminarla. Con todos los índices, una imagen completa de
-Sentinel-2 necesita unos 7 GB libres en el disco y una de Landsat, unos 3 GB.
-Con un polígono necesita y tarda mucho menos. Con \code{nucleos = 2} o más, Windows
-puede preguntar si permites que R use la red: es para comunicarse dentro de tu
-computadora y no sale a internet.
+\section{Errores e interrupciones}{
+
+
+Una imagen dañada no detiene a las demás, sino que se registra con su motivo. Al
+repetir la misma instrucción solo se procesan las que faltan. Una imagen se
+considera terminada si lo guardado corresponde a lo que se pide: mismos índices,
+polígono y opciones. Si no corresponde, no se cambia nada y se emite un aviso; en
+ese caso se indica otra \code{carpeta_salida} o \code{sobrescribir = TRUE}.
 }
-\section{Cuánto tarda y qué computadora necesito}{
+
+\section{Archivos de salida}{
 
 
-Estos tiempos son \strong{orientativos}: cambian con el procesador, el disco, los
-programas abiertos y la imagen. Son imágenes completas, con todos los índices
-y la imagen de color verdadero, en una laptop con Windows 11, procesador AMD
-Ryzen 7 5825U (8 núcleos), 16 GB de RAM y disco SSD, conectada a la corriente.\tabular{llll}{
-   Qué se procesó \tab \code{nucleos} \tab Tiempo \tab Memoria que usó R \cr
+Los mapas se guardan en \verb{RES_INDICES/} y las imágenes de color en
+\verb{RES_COMPOSICIONES/}, con una carpeta por imagen. Cada archivo se describe en
+\code{\link[=resultados]{resultados()}} y \code{\link[=combinar_bandas]{combinar_bandas()}}. Con dos o más imágenes se agregan dos tablas
+en \verb{RES_INDICES/}: \verb{lote_<fecha>_<hora>_resumen.csv}, con los resultados de todas
+las fechas, y \verb{lote_<fecha>_<hora>_estado.csv}, que indica cómo terminó cada imagen
+y por qué.
+}
+
+\section{Espacio en disco}{
+
+
+Las imágenes se procesan una a la vez y sus archivos temporales se borran al
+terminar cada una. Con todos los índices, una imagen completa de Sentinel-2 necesita
+unos 7 GB libres en el disco y una de Landsat, unos 3 GB. Con un polígono, tanto el
+espacio como el tiempo son mucho menores.
+}
+
+\section{Tiempo de cálculo y memoria}{
+
+
+Los tiempos de la tabla son orientativos, debido a que cambian con el procesador, el
+disco, los programas abiertos y la imagen. Se midieron con imágenes completas, todos
+los índices y la imagen de color verdadero, en una laptop con Windows 11, procesador
+AMD Ryzen 7 5825U (8 núcleos), 16 GB de RAM y disco SSD, conectada a la corriente.\tabular{llll}{
+   Imágenes procesadas \tab \code{nucleos} \tab Tiempo \tab Memoria usada por R \cr
    1 Landsat 9 \tab 1 \tab 3 a 4 minutos \tab 1.6 GB \cr
    1 Sentinel-2 \tab 1 \tab 7 a 8 minutos \tab 1.6 GB \cr
    2 Landsat (8 y 9) \tab 1 \tab cerca de 7 minutos \tab 1.6 GB \cr
@@ -124,30 +132,27 @@ Ryzen 7 5825U (8 núcleos), 16 GB de RAM y disco SSD, conectada a la corriente.\
 }
 
 
-\code{nucleos} es cuántas imágenes se procesan a la vez. \strong{No acelera una sola
-imagen}, y los mapas son los mismos con cualquier valor. Para elegirlo, mira
-cuánta memoria RAM tienes \emph{libre} (en Windows, en el Administrador de tareas)
-y calcula unos 3 GB por cada imagen completa:\tabular{ll}{
+El argumento \code{nucleos} indica cuántas imágenes se procesan a la vez. No acelera una
+sola imagen y los mapas son los mismos con cualquier valor. Para elegirlo se revisa
+la memoria RAM libre (en Windows, en el Administrador de tareas) y se consideran
+unos 3 GB por cada imagen completa.\tabular{ll}{
    Memoria RAM libre \tab \code{nucleos} \cr
    Menos de 6 GB \tab 1 \cr
    De 6 a 12 GB \tab 2 \cr
-   Más de 12 GB \tab 1 por cada 3 GB libres, sin pasar de los núcleos de tu procesador \cr
+   Más de 12 GB \tab 1 por cada 3 GB libres, sin pasar de los núcleos del procesador \cr
 }
 
 
-Solo se midió hasta \code{nucleos = 2}; lo demás es un cálculo. Si tu computadora se
-pone muy lenta, usa un número menor.
+Únicamente se midió hasta \code{nucleos = 2}; los demás valores son una estimación. Si la
+computadora se vuelve muy lenta, conviene usar un número menor. Con dos o más
+núcleos, Windows puede preguntar si se permite que R use la red; esto, debido a que
+los procesos se comunican dentro de la misma computadora, sin salir a internet.
 
-Para tardar menos:
-\itemize{
-\item Usa un polígono de tu zona: es lo que más ayuda.
-\item Pide solo los índices que necesitas: \code{indices = c("NDVI", "NDWI")}.
-\item Si no quieres la imagen de color, escribe \code{combinacion = NULL}.
-\item Cierra otros programas, conecta la laptop a la corriente y guarda las
-imágenes en el disco interno, no en una USB.
-}
-
-La tarjeta gráfica no se usa.
+El tiempo se reduce, sobre todo, al usar un polígono de la zona de estudio. También
+ayuda pedir solo los índices necesarios, omitir la imagen de color con
+\code{combinacion = NULL}, cerrar otros programas, conectar la laptop a la corriente y
+guardar las imágenes en el disco interno en lugar de una memoria USB. La tarjeta
+gráfica no se utiliza.
 }
 
 \examples{
@@ -155,7 +160,7 @@ La tarjeta gráfica no se usa.
 carpeta <- system.file("ejemplos", package = "Respectrales")
 
 # Una Landsat 8, con dos índices y su imagen de color. Se guarda en una carpeta
-# temporal; con tus datos, escribe la tuya
+# temporal; con datos propios se indica otra
 salida <- tempfile("resultados_")
 res <- procesar_escenas(
   carpeta,
@@ -171,7 +176,7 @@ res$estado[, c("fecha", "mision", "estado")]
 list.files(salida, recursive = TRUE)
 
 \dontrun{
-# Con tus imágenes: todas las de la carpeta, recortadas a tu zona
+# Con imágenes propias: todas las de la carpeta, recortadas a la zona
 procesar_escenas("C:/imagenes", poligono = "C:/lagos.gpkg", indices = "agua")
 
 # Dos imágenes al mismo tiempo, sin imagen de color
@@ -179,8 +184,7 @@ procesar_escenas("C:/imagenes", combinacion = NULL, nucleos = 2)
 }
 }
 \seealso{
-\code{\link[=procesar_interactivo]{procesar_interactivo()}} para elegir todo con ventanas sin escribir
-código, \code{\link[=buscar_escenas]{buscar_escenas()}} para ver qué imágenes hay, \code{\link[=resultados]{resultados()}} para
-conocer cada archivo y \code{\link[=procesar_multitemp]{procesar_multitemp()}} para comparar varias fechas de
-Landsat.
+\code{\link[=procesar_interactivo]{procesar_interactivo()}} para elegir las opciones con ventanas,
+\code{\link[=buscar_escenas]{buscar_escenas()}} para ver qué imágenes hay, \code{\link[=resultados]{resultados()}} para conocer cada
+archivo y \code{\link[=procesar_multitemp]{procesar_multitemp()}} para comparar varias fechas de Landsat.
 }

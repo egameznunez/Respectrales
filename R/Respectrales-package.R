@@ -4,16 +4,16 @@
 #' composiciones de color, a partir de imágenes Sentinel-2 L2A y Landsat 4, 5,
 #' 7, 8 y 9 (Collection 2, Level-2).
 #'
-#' El paquete está diseñado para estudiantes y tesistas que trabajan con
-#' imágenes satelitales sin necesidad de programar. Convierte los valores
-#' digitales a reflectancia desde los metadatos de cada escena, aplica la
-#' máscara de calidad de cada sensor, explica cada píxel excluido y genera
-#' resultados listos para abrir en QGIS.
+#' El paquete está dirigido a estudiantes y tesistas que trabajan con imágenes
+#' satelitales y no programan. Los valores digitales se convierten a
+#' reflectancia a partir de los metadatos de cada escena, se aplica la máscara
+#' de calidad de cada sensor, se registra el motivo de cada píxel excluido y se
+#' generan archivos para QGIS.
 #'
-#' Abajo están todas las funciones, agrupadas por tema. Para ver la ayuda de una,
-#' escribe su nombre con un signo de interrogación: `?procesar_escenas`.
+#' La ayuda de cada función se consulta con un signo de interrogación y su
+#' nombre, por ejemplo, `?procesar_escenas`.
 #'
-#' @section I. Hacer todo de una vez:
+#' @section I. Procesamiento completo:
 #'
 #' | Función | Para qué sirve |
 #' |:---|:---|
@@ -21,7 +21,7 @@
 #' | [procesar_escenas()] | Procesar una o muchas imágenes con una sola instrucción |
 #' | [procesar_multitemp()] | Comparar varias fechas de Landsat 7, 8 y 9 |
 #'
-#' @section II. Preparar las imágenes y la zona de estudio:
+#' @section II. Imágenes y zona de estudio:
 #'
 #' | Función | Para qué sirve |
 #' |:---|:---|
@@ -29,7 +29,7 @@
 #' | [leer_poligono()] | Leer la zona de estudio (`.shp`, `.kml`, `.kmz` o `.gpkg`) |
 #' | [leer_escenas()] | Abrir las bandas en reflectancia y recortarlas a la zona |
 #'
-#' @section III. Calcular y crear imágenes de color:
+#' @section III. Índices e imágenes de color:
 #'
 #' | Función | Para qué sirve |
 #' |:---|:---|
@@ -37,7 +37,7 @@
 #' | [calcular_indices()] | Calcular los índices, sin nubes ni sombras |
 #' | [combinar_bandas()] | Crear imágenes de color verdadero, infrarrojo, urbano y otras |
 #'
-#' @section IV. Revisar, guardar y citar:
+#' @section IV. Revisión, archivos y citas:
 #'
 #' | Función | Para qué sirve |
 #' |:---|:---|
@@ -47,11 +47,12 @@
 #'
 #' @section Imágenes de ejemplo:
 #'
-#' El paquete trae cuatro imágenes pequeñas y dos zonas de estudio para practicar.
-#' Son **inventadas**: un paisaje dibujado con cuentas, con un bosque, un pueblo y
-#' un lago que se hace más chico. No sirven para ningún análisis.
+#' El paquete incluye cuatro imágenes pequeñas y dos zonas de estudio para
+#' practicar. Son imágenes inventadas que representan un paisaje con un bosque, un
+#' pueblo y un lago que disminuye con los años, por lo que no sirven para ningún
+#' análisis.
 #'
-#' | Archivo | Qué es |
+#' | Archivo | Contenido |
 #' |:---|:---|
 #' | `LE07_..._20150305_...tar` | Landsat 7, 5 de marzo de 2015 |
 #' | `LC08_..._20200310_...tar` | Landsat 8, 10 de marzo de 2020 |
@@ -59,8 +60,9 @@
 #' | `S2B_..._20250312...zip` | Sentinel-2B, 12 de marzo de 2025 |
 #' | `zonas.gpkg` | Las zonas `"lago"` y `"bosque"`, en la columna `nombre` |
 #'
-#' Los ejemplos de la ayuda las usan, así que puedes copiarlos y correrlos tal
-#' cual, o escribir, por ejemplo, `example(procesar_escenas)`.
+#' Los ejemplos de la ayuda utilizan estas imágenes, por lo que pueden copiarse y
+#' ejecutarse sin cambios, o correrse con, por ejemplo,
+#' `example(procesar_escenas)`.
 #'
 #' @examples
 #' # La carpeta de las imágenes de ejemplo y lo que contiene

@@ -13,64 +13,59 @@ buscar_escenas(
 )
 }
 \arguments{
-\item{carpeta}{Ruta a una carpeta existente que contiene las escenas (o que
-es ella misma una escena descomprimida). Por defecto es \code{getwd()}, la
-carpeta de trabajo actual de R.}
+\item{carpeta}{Ruta a una carpeta existente que contiene las escenas, o que es
+ella misma una escena descomprimida. Por defecto es \code{getwd()}, la carpeta de
+trabajo actual de R.}
 
-\item{sensor}{Sensor a incluir en la tabla devuelta: \code{"todos"} (por
-defecto), \code{"landsat"} o \code{"sentinel2"}, sin distinguir mayúsculas ni
-minúsculas.}
+\item{sensor}{Sensor que se incluye en la tabla: \code{"todos"} (por defecto),
+\code{"landsat"} o \code{"sentinel2"}, sin distinguir mayúsculas ni minúsculas.}
 
 \item{fecha_inicio}{Fecha inicial del filtro (incluida). Acepta \code{NULL} (por
 defecto, sin límite inicial), un objeto \code{Date} o texto en formato
 \code{"AAAA-MM-DD"}.}
 
-\item{fecha_fin}{Fecha final del filtro (incluida). Acepta \code{NULL} (por
-defecto, sin límite final), un objeto \code{Date} o texto en formato
-\code{"AAAA-MM-DD"}.}
+\item{fecha_fin}{Fecha final del filtro (incluida). Acepta \code{NULL} (por defecto,
+sin límite final), un objeto \code{Date} o texto en formato \code{"AAAA-MM-DD"}.}
 
-\item{subcarpetas}{Valor lógico que indica si se revisan subcarpetas de
-forma recursiva. Por defecto es \code{TRUE}. Con \code{FALSE}, revisa únicamente la
-carpeta indicada y las escenas descomprimidas ubicadas directamente dentro
-de ella.}
+\item{subcarpetas}{Valor lógico que indica si también se revisan las
+subcarpetas. Por defecto es \code{TRUE}. Con \code{FALSE} se revisan únicamente la
+carpeta indicada y las escenas descomprimidas que estén directamente dentro de
+ella.}
 }
 \value{
-Un \code{data.frame} ordenado por \code{fecha} y \code{escena} con las columnas:
-\itemize{
-\item \code{n}: número entero de la escena (asignado antes de filtrar).
-\item \code{fecha}: fecha de adquisición (clase \code{Date}).
-\item \code{satelite}: programa satelital (\code{"Landsat"} o \code{"Sentinel-2"}).
-\item \code{mision}: satélite (\code{"L4"}, \code{"L5"}, \code{"L7"}, \code{"L8"}, \code{"L9"}, \code{"S2A"},
-\code{"S2B"}, \code{"S2C"} o \code{"S2D"}).
-\item \code{grupo}: grupo de sensores compatibles (\code{"TM"}, \code{"ETM"}, \code{"OLI"} o
-\code{"S2"}).
-\item \code{zona}: path/row de Landsat (por ejemplo \code{"026047"}) o tesela de
-Sentinel-2 (por ejemplo \code{"T14QMG"}).
-\item \code{escena}: identificador del producto (\code{LANDSAT_PRODUCT_ID} o
-\code{PRODUCT_URI}).
-\item \code{formato}: \code{"carpeta"}, \code{"tar"}, \code{"zip"} o \code{"tar.gz"}.
-\item \code{ruta}: ruta completa con separadores \code{/}.
-}
+Un \code{data.frame} ordenado por \code{fecha} y \code{escena}, con las columnas:
+\item{n}{Número entero de la escena, asignado antes de filtrar.}
+\item{fecha}{Fecha de adquisición (clase \code{Date}).}
+\item{satelite}{Programa satelital: \code{"Landsat"} o \code{"Sentinel-2"}.}
+\item{mision}{Satélite: \code{"L4"}, \code{"L5"}, \code{"L7"}, \code{"L8"}, \code{"L9"}, \code{"S2A"},
+\code{"S2B"}, \code{"S2C"} o \code{"S2D"}.}
+\item{grupo}{Grupo de sensores compatibles: \code{"TM"}, \code{"ETM"}, \code{"OLI"} o \code{"S2"}.}
+\item{zona}{Path y row de Landsat (por ejemplo, \code{"026047"}) o tesela de
+Sentinel-2 (por ejemplo, \code{"T14QMG"}).}
+\item{escena}{Identificador del producto (\code{LANDSAT_PRODUCT_ID} o
+\code{PRODUCT_URI}).}
+\item{formato}{\code{"carpeta"}, \code{"tar"}, \code{"zip"} o \code{"tar.gz"}.}
+\item{ruta}{Ruta completa, con separadores \code{/}.}
 
-Si no se encuentran escenas válidas (o ninguna cumple los filtros),
-devuelve la misma tabla con cero filas conservando los tipos de columna.
+Si no se encuentran escenas válidas, o ninguna cumple los filtros, se devuelve
+la misma tabla con cero filas y los mismos tipos de columna.
 }
 \description{
-Revisa una carpeta en busca de imágenes \strong{Landsat 4, 5, 7, 8 y 9
-(Collection 2, Level-2: L2SP y L2SR)} y \strong{Sentinel-2 Level-2A}, y devuelve
-una tabla numerada ordenada por fecha y nombre de escena. Solo lee los
-archivos de metadatos (\verb{*_MTL.txt} y \code{MTD_MSIL2A.xml}): no abre bandas ni
-descomprime imágenes completas.
+Revisa una carpeta en busca de imágenes Landsat 4, 5, 7, 8 y 9 (Collection 2,
+Level-2: L2SP y L2SR) y Sentinel-2 Level-2A, y devuelve una tabla numerada,
+ordenada por fecha y nombre de escena. Únicamente se leen los archivos de
+metadatos (\verb{*_MTL.txt} y \code{MTD_MSIL2A.xml}), por lo que no se abren las bandas
+ni se descomprimen las imágenes completas.
 }
 \details{
 Si la misma escena aparece en más de un formato, se conserva la de mayor
 prioridad: carpeta descomprimida, luego \code{.tar} o \code{.zip}, y por último
-\code{.tar.gz} / \code{.tgz}. Las carpetas de resultados cuyo nombre empieza con
-\code{RES_} se ignoran.
+\code{.tar.gz} o \code{.tgz}. Las carpetas de resultados cuyo nombre empieza con \code{RES_}
+se ignoran.
 
-El número de escena (\code{n}) se asigna \strong{antes} de filtrar por \code{sensor},
-\code{fecha_inicio} o \code{fecha_fin}, de modo que cada escena mantiene el mismo
-número aunque la tabla esté filtrada.
+El número de escena (\code{n}) se asigna antes de filtrar por \code{sensor},
+\code{fecha_inicio} o \code{fecha_fin}. Así, cada escena mantiene el mismo número aunque
+la tabla esté filtrada.
 }
 \examples{
 # Imágenes de ejemplo que vienen con el paquete
@@ -84,7 +79,7 @@ tabla[, c("n", "fecha", "mision", "zona", "formato")]
 buscar_escenas(carpeta, sensor = "landsat", fecha_inicio = "2020-01-01")[, 1:6]
 
 \dontrun{
-# Con tus imágenes: cambia la ruta por la de tu carpeta
+# Con imágenes propias se cambia la ruta por la de la carpeta
 buscar_escenas("C:/imagenes")
 }
 }

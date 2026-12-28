@@ -1,130 +1,125 @@
 #' Calcular índices espectrales con máscara de calidad y estado por píxel
 #'
-#' Calcula índices espectrales de vegetación, agua y manglares sobre una o
-#' varias escenas abiertas con [leer_escenas()], leyendo y escribiendo por
-#' bloques sin cargar las imágenes completas en memoria. Junto con cada índice
-#' genera un ráster `estado` que explica por qué se aceptó o excluyó cada píxel,
-#' una capa `REFL_NEGATIVA` con las bandas que presentaron reflectancia negativa
-#' y una tabla `conteo` con el número de píxeles en cada código.
+#' Calcula índices espectrales de vegetación, agua y manglares sobre una o varias
+#' escenas abiertas con [leer_escenas()]. La lectura y la escritura se realizan por
+#' bloques, sin cargar las imágenes completas en memoria. Junto con cada índice se
+#' genera un ráster `estado`, que explica por qué se aceptó o excluyó cada píxel;
+#' una capa `REFL_NEGATIVA`, con las bandas que presentaron reflectancia negativa, y
+#' una tabla `conteo`, con el número de píxeles en cada código.
 #'
-#' **¿Qué índices existen y cómo elegirlos?** Consulta `indices()` para ver la
-#' tabla completa con fórmulas, bandas y referencias. Un índice espectral es un
-#' **indicador relativo**, no una medición directa en unidades físicas:
-#' - Con `indices = "todos"` (por defecto) se calculan los índices de
-#'   **vegetación** (`NDVI`, `GNDVI`, `SAVI`, `EVI`, `NDMI`, y `NDRE` en
-#'   Sentinel-2) y de **agua** (`NDWI`, `MNDWI`, `NDTI`, `FAI`, y `NDCI` en
-#'   Sentinel-2), **sin incluir manglares**.
-#' - Para **agua** (`indices = "agua"`), se incluye también `NDVI`.
-#' - Los índices de **manglares** (`"manglares"`, `"MMRI"` o `"MVI"`) se piden
-#'   de forma explícita por familia o por nombre. Recuerda que resaltan el
-#'   manglar frente a otra vegetación, suelo y agua, pero **no hacen un mapa de
-#'   manglar por sí solos** (revisa siempre con datos de campo o cartografía):
-#'   usa de preferencia imágenes en **bajamar** (en pleamar baja la exactitud,
-#'   sobre todo la de `MVI`), aplica un **polígono de la zona costera** (tierra
-#'   adentro dan falsos positivos), ten en cuenta que `MVI` confunde palma,
-#'   cultivos de riego y estanques, y que el mejor índice cambia según el sitio.
-#'   En Sentinel-2 se calculan siempre a 20 m con `B8A`, aunque `nir = "B08"`.
+#' Las fórmulas, las bandas y las referencias de cada índice se consultan con
+#' [indices()]. Un índice espectral es un indicador relativo, no una medición
+#' directa en unidades físicas.
 #'
-#' **¿Qué significa cada código de `estado`?** A cada píxel se le asigna un solo
-#' código, el primero que se cumpla en este orden:
-#' - `0`: fuera del polígono (el centro del píxel cae fuera de la zona).
-#' - `11`: sin dato en alguna banda del índice o en las capas de calidad
-#'   (`QA_PIXEL` bit 0 o ausente, `QA_RADSAT` ausente, o `SCL` 0 o ausente).
-#' - `12`: nube, nube dilatada, sombra, nieve o cirro (`QA_PIXEL` bits 1, 3, 4 y
-#'   5, más el bit 2 de cirro en Landsat 8/9; en Sentinel-2, `SCL` 3, 8, 9, 10 y
-#'   11, y también `SCL` 2 salvo `conservar_sombras = TRUE`).
-#' - `13`: píxel saturado o defectuoso (`QA_RADSAT` en las bandas que usa ese
-#'   índice más oclusión de terreno o píxel perdido; `SCL` 1 en Sentinel-2).
-#' - `14`: aerosol alto, únicamente cuando `excluir_aerosol = TRUE` (`SR_QA_AEROSOL`
-#'   bits 6 y 7 encendidos en Landsat 8/9; opacidad > 0.3 en Landsat 4/5/7;
-#'   `AOT` > 0.3 en Sentinel-2).
-#' - `15`: píxel sin clasificar (`SCL` 7 en Sentinel-2), únicamente cuando
-#'   `excluir_sin_clasificar = TRUE`.
-#' - `21`: reflectancia mayor que `1` en alguna banda del índice.
-#' - `22`: denominador casi cero (menor que `0.005`, o ambas bandas negativas en
-#'   `SAVI`).
-#' - `23`: valor de `EVI` fuera del intervalo `[-1, 1]`.
-#' - `2`: píxel **válido** con alguna banda negativa ajustada a `0` (índices
-#'   normalizados, `SAVI`, `MMRI` y `MVI`).
-#' - `3`: píxel **válido** con alguna banda negativa conservada sin ajustar
-#'   (`FAI` y `EVI`).
-#' - `1`: píxel **válido** sin reflectancias negativas.
+#' Con `indices = "todos"` se calculan los índices de vegetación (`NDVI`, `GNDVI`,
+#' `SAVI`, `EVI`, `NDMI` y, en Sentinel-2, `NDRE`) y los de agua (`NDWI`, `MNDWI`,
+#' `NDTI`, `FAI` y, en Sentinel-2, `NDCI`), sin incluir los de manglares. Con
+#' `indices = "agua"` también se incluye `NDVI`.
 #'
-#' El ráster del índice tiene valor numérico únicamente donde `estado` es `1`,
-#' `2` o `3`; en todos los demás códigos queda sin dato (`NA`).
+#' @section Índices de manglares:
 #'
-#' **Resultados temporales (no usar `saveRDS()`).** Los mapas generados por
-#' `calcular_indices()` se escriben en archivos GeoTIFF temporales para cuidar
-#' la memoria RAM y **se pierden automáticamente al cerrar R**. Con
-#' `carpeta_temporal = NULL` (por defecto) se usa la carpeta temporal de la
-#' sesión de R; si trabajas con escenas grandes (por ejemplo Sentinel-2 sin
-#' recortar) y tu disco principal tiene poco espacio, puedes indicar otra
-#' ubicación en `carpeta_temporal` (por ejemplo un disco externo), donde se
-#' creará una subcarpeta corta `t_XXXX` que también se borra sola al cerrar R
-#' sin tocar ningún otro archivo tuyo. No guardes el objeto devuelto con
-#' `saveRDS()`: en otra sesión de R los enlaces a los archivos temporales dejan
-#' de existir y habrá que volver a llamar a [leer_escenas()] y
-#' `calcular_indices()`.
+#' Los índices de manglares se piden de forma explícita, ya sea por familia
+#' (`"manglares"`) o por nombre (`"MMRI"` o `"MVI"`). Estos índices resaltan el
+#' manglar frente a otra vegetación, suelo y agua, pero no producen un mapa de
+#' manglar por sí solos, por lo que deben revisarse con datos de campo o
+#' cartografía.
 #'
-#' @param escenas Resultado de [leer_escenas()]: el objeto completo (`todas`),
-#'   un subconjunto con corchetes simples (`todas[1:3]`) o una sola escena
-#'   (`todas[[1]]`). Pasar una ruta de texto o la tabla de [buscar_escenas()]
-#'   detiene la ejecución e indica usar antes [leer_escenas()].
-#' @param indices Índices a calcular. Por defecto es `"todos"` (vegetación y
-#'   agua, **sin manglares**). Acepta `"todos"`, nombres de familia
-#'   (`"vegetacion"`, `"agua"`, `"manglares"`), nombres individuales (`"NDVI"`,
-#'   `"MNDWI"`, `"MMRI"`, etc.) o cualquier combinación en un vector, sin
-#'   distinguir mayúsculas ni acentos. Los repetidos se eliminan y el resultado
-#'   respeta el orden de [indices()].
-#' @param nir Banda del infrarrojo cercano para los índices de 10 m en
-#'   Sentinel-2: `"B08"` (por defecto, salen a 10 m) o `"B8A"` (todos los
-#'   índices de 10 m, incluido `NDTI`, se calculan a 20 m con las bandas de
-#'   20 m del producto para que todas las capas compartan resolución). En
-#'   Landsat no cambia el cálculo.
-#' @param excluir_aerosol Valor lógico. Por defecto es `FALSE`. Con `TRUE`
-#'   excluye con código `14` los píxeles con aerosol alto. Si un píxel no tiene
-#'   dato de aerosol se conserva; si la escena no incluye capa de aerosol,
-#'   emite una advertencia y calcula sin ese filtro.
-#' @param excluir_sin_clasificar Valor lógico. Por defecto es `FALSE`. Con
-#'   `TRUE` excluye con código `15` la clase `7` (*sin clasificar*) de la capa
-#'   `SCL` en Sentinel-2.
-#' @param conservar_sombras Valor lógico. Por defecto es `FALSE`. Con `TRUE`
-#'   conserva la clase `2` (*áreas oscuras / sombras topográficas*) de `SCL` en
-#'   Sentinel-2. La clase `3` (*sombra de nube*) se excluye siempre.
-#' @param carpeta_temporal Ruta opcional a una carpeta donde guardar los
-#'   archivos GeoTIFF temporales del cálculo. Por defecto es `NULL` (usa la
-#'   carpeta temporal de R). Si se indica una ruta, se crea si no existe y
-#'   dentro de ella se genera una subcarpeta corta `t_XXXX` para todos los
-#'   archivos temporales (incluida la máscara del polígono), la cual se borra
-#'   automáticamente al cerrar R con `q()` sin modificar ningún otro archivo de
-#'   esa carpeta. Si cierras la ventana de R directamente o se apaga el equipo,
-#'   `t_XXXX` puede quedarse; la próxima vez que uses la misma carpeta se te
-#'   informará para que la borres.
+#' De preferencia se utilizan imágenes tomadas en bajamar, debido a que en pleamar
+#' disminuye la exactitud, sobre todo la de `MVI`. Adicionalmente, conviene aplicar
+#' un polígono de la zona costera, dado que tierra adentro se obtienen falsos
+#' positivos. El `MVI` puede confundir palma, cultivos de riego y estanques, y el
+#' índice que mejor funciona cambia según el sitio. En Sentinel-2 se calculan
+#' siempre a 20 m con `B8A`, aunque se indique `nir = "B08"`.
 #'
-#' @return Una lista de clase `"indices_calculados"` (siempre lista, nombrada
-#'   con el identificador `meta$escena` de cada escena), cuyos elementos son
-#'   listas de clase `"indices_escena"` con:
-#'   - `indices`: lista con `r30` en Landsat, o con `r10` y/o `r20` en
-#'     Sentinel-2 (solo las resoluciones con índices calculados). Cada elemento
-#'     es un `SpatRaster` en disco con una capa por índice.
-#'   - `estado`: misma estructura y mismos nombres de capa que `indices`, con
-#'     los códigos enteros de estado (`0`, `1`..`3`, `11`..`15`, `21`..`23`).
-#'   - `negativa`: misma lista de resoluciones, con una capa `REFL_NEGATIVA` que
-#'     suma los bits de las bandas con reflectancia negativa entre las bandas
-#'     usadas en esa resolución (`azul = 1`, `verde = 2`, `rojo = 4`,
-#'     `nir / nir_estrecho = 8`, `swir1 = 16`, `borde_rojo = 32`).
-#'   - `conteo`: `data.frame` con `resolucion` (`10L`, `20L` o `30L`), `indice`,
-#'     `codigo` y `pixeles`, incluyendo los doce códigos para cada índice aunque
-#'     tengan `0` píxeles.
-#'   - `calidad`, `saturacion`, `aerosol`, `poligono`: los mismos objetos de la
-#'     escena de entrada, sin cambios.
-#'   - `meta`: los metadatos de la escena más `calculo` (lista con `indices`
-#'     calculados en esa escena, `nir`, `excluir_aerosol`,
-#'     `excluir_sin_clasificar`, `conservar_sombras`, `denominador_minimo`,
-#'     `l_savi`, `resolucion` por índice y `bandas` usadas por índice).
+#' @section Códigos de estado:
 #'
-#' @seealso [indices()] para consultar el catálogo de índices y [leer_escenas()]
-#'   para abrir las imágenes antes de calcular.
+#' A cada píxel se le asigna un solo código, el primero que se cumpla en el orden de
+#' la tabla. El ráster del índice tiene valor numérico únicamente donde `estado` es
+#' `1`, `2` o `3`; en los demás códigos queda sin dato (`NA`).
+#'
+#' | Código | Significado |
+#' |:---|:---|
+#' | `0` | Fuera del polígono: el centro del píxel cae fuera de la zona. |
+#' | `11` | Sin dato en alguna banda del índice o en las capas de calidad (`QA_PIXEL` bit 0 o ausente, `QA_RADSAT` ausente, o `SCL` 0 o ausente). |
+#' | `12` | Nube, nube dilatada, sombra, nieve o cirro (`QA_PIXEL` bits 1, 3, 4 y 5, más el bit 2 de cirro en Landsat 8 y 9; en Sentinel-2, `SCL` 3, 8, 9, 10 y 11, y también `SCL` 2, salvo con `conservar_sombras = TRUE`). |
+#' | `13` | Píxel saturado o defectuoso (`QA_RADSAT` en las bandas que usa ese índice, más oclusión de terreno o píxel perdido; `SCL` 1 en Sentinel-2). |
+#' | `14` | Aerosol alto, únicamente con `excluir_aerosol = TRUE` (`SR_QA_AEROSOL` bits 6 y 7 encendidos en Landsat 8 y 9; opacidad mayor que 0.3 en Landsat 4, 5 y 7; `AOT` mayor que 0.3 en Sentinel-2). |
+#' | `15` | Píxel sin clasificar (`SCL` 7 en Sentinel-2), únicamente con `excluir_sin_clasificar = TRUE`. |
+#' | `21` | Reflectancia mayor que 1 en alguna banda del índice. |
+#' | `22` | Denominador casi cero: menor que 0.005, o ambas bandas negativas en `SAVI`. |
+#' | `23` | Valor de `EVI` fuera del intervalo de -1 a 1. |
+#' | `2` | Píxel válido con alguna banda negativa ajustada a 0 (índices normalizados, `SAVI`, `MMRI` y `MVI`). |
+#' | `3` | Píxel válido con alguna banda negativa conservada sin ajustar (`FAI` y `EVI`). |
+#' | `1` | Píxel válido sin reflectancias negativas. |
+#'
+#' @section Archivos temporales:
+#'
+#' Los mapas se escriben en archivos GeoTIFF temporales, con el fin de cuidar la
+#' memoria RAM, y se pierden al cerrar R. Para conservarlos se utiliza
+#' [resultados()]. No conviene guardar el objeto con `saveRDS()`, debido a que en
+#' otra sesión de R los enlaces a los archivos temporales dejan de existir y es
+#' necesario volver a llamar a [leer_escenas()] y `calcular_indices()`.
+#'
+#' Si se trabaja con escenas grandes (por ejemplo, Sentinel-2 sin recortar) y el
+#' disco principal tiene poco espacio, en `carpeta_temporal` puede indicarse otra
+#' ubicación, como un disco externo. Ahí se crea una subcarpeta `t_XXXX`, que se
+#' borra al cerrar R sin tocar ningún otro archivo.
+#'
+#' @param escenas Resultado de [leer_escenas()]: el objeto completo (`todas`), un
+#'   subconjunto con corchetes simples (`todas[1:3]`) o una sola escena
+#'   (`todas[[1]]`). Si se indica una ruta de texto o la tabla de
+#'   [buscar_escenas()], la función se detiene y pide usar antes [leer_escenas()].
+#' @param indices Índices que se calculan. Por defecto es `"todos"` (vegetación y
+#'   agua, sin manglares). Acepta nombres de familia (`"vegetacion"`, `"agua"`,
+#'   `"manglares"`), nombres individuales (`"NDVI"`, `"MNDWI"`, `"MMRI"`, etc.) o
+#'   cualquier combinación en un vector, sin distinguir mayúsculas ni acentos. Los
+#'   repetidos se eliminan y el resultado respeta el orden de [indices()].
+#' @param nir Banda del infrarrojo cercano para los índices de 10 m en Sentinel-2.
+#'   Con `"B08"` (por defecto) se obtienen a 10 m. Con `"B8A"`, todos los índices de
+#'   10 m, incluido `NDTI`, se calculan a 20 m con las bandas de 20 m del producto,
+#'   para que todas las capas compartan resolución. En Landsat no cambia el cálculo.
+#' @param excluir_aerosol Valor lógico. Por defecto es `FALSE`. Con `TRUE` se
+#'   excluyen, con código `14`, los píxeles con aerosol alto. Si un píxel no tiene
+#'   dato de aerosol, se conserva; si la escena no incluye la capa de aerosol, se
+#'   emite una advertencia y se calcula sin ese filtro.
+#' @param excluir_sin_clasificar Valor lógico. Por defecto es `FALSE`. Con `TRUE` se
+#'   excluye, con código `15`, la clase 7 (sin clasificar) de la capa `SCL` en
+#'   Sentinel-2.
+#' @param conservar_sombras Valor lógico. Por defecto es `FALSE`. Con `TRUE` se
+#'   conserva la clase 2 (áreas oscuras o sombras topográficas) de `SCL` en
+#'   Sentinel-2. La clase 3 (sombra de nube) se excluye siempre.
+#' @param carpeta_temporal Ruta opcional a una carpeta para los archivos GeoTIFF
+#'   temporales del cálculo. Por defecto es `NULL`, que usa la carpeta temporal de
+#'   R. Si se indica una ruta, se crea si no existe y dentro de ella se genera una
+#'   subcarpeta `t_XXXX` para todos los archivos temporales, incluida la máscara del
+#'   polígono, la cual se borra al cerrar R con `q()`. Si se cierra directamente la
+#'   ventana de R o se apaga el equipo, `t_XXXX` puede quedarse; la próxima vez que
+#'   se use la misma carpeta se informa para poder borrarla.
+#'
+#' @return Una lista de clase `"indices_calculados"` (siempre lista, nombrada con el
+#'   identificador `meta$escena` de cada escena), cuyos elementos son listas de
+#'   clase `"indices_escena"` con:
+#'   \item{indices}{Lista con `r30` en Landsat, o con `r10`, `r20` o ambos en
+#'   Sentinel-2, según las resoluciones calculadas. Cada elemento es un
+#'   `SpatRaster` en disco con una capa por índice.}
+#'   \item{estado}{La misma estructura y los mismos nombres de capa que `indices`,
+#'   con los códigos enteros de estado.}
+#'   \item{negativa}{La misma lista de resoluciones, con una capa `REFL_NEGATIVA`
+#'   que suma los valores de las bandas con reflectancia negativa entre las usadas en
+#'   esa resolución (`azul = 1`, `verde = 2`, `rojo = 4`, `nir` o
+#'   `nir_estrecho = 8`, `swir1 = 16`, `borde_rojo = 32`).}
+#'   \item{conteo}{`data.frame` con `resolucion` (`10L`, `20L` o `30L`), `indice`,
+#'   `codigo` y `pixeles`. Incluye los doce códigos para cada índice, aunque tengan 0
+#'   píxeles.}
+#'   \item{calidad, saturacion, aerosol, poligono}{Los mismos objetos de la escena
+#'   de entrada, sin cambios.}
+#'   \item{meta}{Los metadatos de la escena más `calculo`: lista con los `indices`
+#'   calculados en esa escena, `nir`, `excluir_aerosol`, `excluir_sin_clasificar`,
+#'   `conservar_sombras`, `denominador_minimo`, `l_savi`, `resolucion` por índice y
+#'   `bandas` usadas por índice.}
+#'
+#' @seealso [indices()] para consultar el catálogo de índices, [leer_escenas()] para
+#'   abrir las imágenes y [resultados()] para guardar los mapas.
 #'
 #' @export
 #'
@@ -144,7 +139,7 @@
 #' subset(res[[1]]$conteo, indice == "NDVI" & pixeles > 0)
 #'
 #' \dontrun{
-#' # Con tus imágenes, recortadas a tu zona de estudio
+#' # Con imágenes propias, recortadas a la zona de estudio
 #' zona <- leer_poligono("C:/proyecto/area_estudio.gpkg")
 #' esc <- leer_escenas("C:/imagenes", poligono = zona)
 #' calcular_indices(esc)

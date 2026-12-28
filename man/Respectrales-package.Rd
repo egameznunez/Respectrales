@@ -11,16 +11,16 @@ composiciones de color, a partir de imágenes Sentinel-2 L2A y Landsat 4, 5,
 7, 8 y 9 (Collection 2, Level-2).
 }
 \details{
-El paquete está diseñado para estudiantes y tesistas que trabajan con
-imágenes satelitales sin necesidad de programar. Convierte los valores
-digitales a reflectancia desde los metadatos de cada escena, aplica la
-máscara de calidad de cada sensor, explica cada píxel excluido y genera
-resultados listos para abrir en QGIS.
+El paquete está dirigido a estudiantes y tesistas que trabajan con imágenes
+satelitales y no programan. Los valores digitales se convierten a
+reflectancia a partir de los metadatos de cada escena, se aplica la máscara
+de calidad de cada sensor, se registra el motivo de cada píxel excluido y se
+generan archivos para QGIS.
 
-Abajo están todas las funciones, agrupadas por tema. Para ver la ayuda de una,
-escribe su nombre con un signo de interrogación: \code{?procesar_escenas}.
+La ayuda de cada función se consulta con un signo de interrogación y su
+nombre, por ejemplo, \code{?procesar_escenas}.
 }
-\section{I. Hacer todo de una vez}{
+\section{I. Procesamiento completo}{
 \tabular{ll}{
    Función \tab Para qué sirve \cr
    \code{\link[=procesar_interactivo]{procesar_interactivo()}} \tab Procesar imágenes con ventanas, sin escribir código \cr
@@ -29,7 +29,7 @@ escribe su nombre con un signo de interrogación: \code{?procesar_escenas}.
 }
 }
 
-\section{II. Preparar las imágenes y la zona de estudio}{
+\section{II. Imágenes y zona de estudio}{
 \tabular{ll}{
    Función \tab Para qué sirve \cr
    \code{\link[=buscar_escenas]{buscar_escenas()}} \tab Ver qué imágenes hay en una carpeta \cr
@@ -38,7 +38,7 @@ escribe su nombre con un signo de interrogación: \code{?procesar_escenas}.
 }
 }
 
-\section{III. Calcular y crear imágenes de color}{
+\section{III. Índices e imágenes de color}{
 \tabular{ll}{
    Función \tab Para qué sirve \cr
    \code{\link[=indices]{indices()}} \tab Consultar los trece índices: fórmula, bandas, usos y referencia \cr
@@ -47,7 +47,7 @@ escribe su nombre con un signo de interrogación: \code{?procesar_escenas}.
 }
 }
 
-\section{IV. Revisar, guardar y citar}{
+\section{IV. Revisión, archivos y citas}{
 \tabular{ll}{
    Función \tab Para qué sirve \cr
    \code{\link[=diagnostico]{diagnostico()}} \tab Estadísticas por fecha y zona, y avisos de confianza \cr
@@ -59,10 +59,11 @@ escribe su nombre con un signo de interrogación: \code{?procesar_escenas}.
 \section{Imágenes de ejemplo}{
 
 
-El paquete trae cuatro imágenes pequeñas y dos zonas de estudio para practicar.
-Son \strong{inventadas}: un paisaje dibujado con cuentas, con un bosque, un pueblo y
-un lago que se hace más chico. No sirven para ningún análisis.\tabular{ll}{
-   Archivo \tab Qué es \cr
+El paquete incluye cuatro imágenes pequeñas y dos zonas de estudio para
+practicar. Son imágenes inventadas que representan un paisaje con un bosque, un
+pueblo y un lago que disminuye con los años, por lo que no sirven para ningún
+análisis.\tabular{ll}{
+   Archivo \tab Contenido \cr
    \code{LE07_..._20150305_...tar} \tab Landsat 7, 5 de marzo de 2015 \cr
    \code{LC08_..._20200310_...tar} \tab Landsat 8, 10 de marzo de 2020 \cr
    \code{LC09_..._20250308_...tar} \tab Landsat 9, 8 de marzo de 2025, con una nube sobre el lago \cr
@@ -71,8 +72,9 @@ un lago que se hace más chico. No sirven para ningún análisis.\tabular{ll}{
 }
 
 
-Los ejemplos de la ayuda las usan, así que puedes copiarlos y correrlos tal
-cual, o escribir, por ejemplo, \code{example(procesar_escenas)}.
+Los ejemplos de la ayuda utilizan estas imágenes, por lo que pueden copiarse y
+ejecutarse sin cambios, o correrse con, por ejemplo,
+\code{example(procesar_escenas)}.
 }
 
 \examples{

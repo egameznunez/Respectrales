@@ -20,30 +20,30 @@ procesar_multitemp(
 \item{escenas}{Carpeta con las imágenes, rutas de archivos o la tabla de
 \code{\link[=buscar_escenas]{buscar_escenas()}}. Por defecto es la carpeta de trabajo de R.}
 
-\item{poligono}{Tu zona de estudio: la ruta de un archivo \code{.shp}, \code{.kml},
-\code{.kmz} o \code{.gpkg}, o el resultado de \code{\link[=leer_poligono]{leer_poligono()}}, que permite separar
-varias zonas. Por defecto es \code{NULL}: la imagen completa. Sin polígono, si las
-imágenes son de lugares distintos, se te avisa que no compares esas filas.}
+\item{poligono}{Zona de estudio: la ruta de un archivo \code{.shp}, \code{.kml}, \code{.kmz} o
+\code{.gpkg}, o el resultado de \code{\link[=leer_poligono]{leer_poligono()}}, que permite separar varias zonas. Por
+defecto es \code{NULL}, la imagen completa. Sin polígono, si las imágenes son de lugares
+distintos, se avisa que esas filas no deben compararse.}
 
-\item{indices}{Por defecto es \code{"todos"} (vegetación y agua). También una
-familia (\code{"vegetacion"}, \code{"agua"}, \code{"manglares"}), un índice (\code{"NDVI"}) o
-varios. Consulta \code{\link[=indices]{indices()}}.}
+\item{indices}{Por defecto es \code{"todos"} (vegetación y agua). También acepta una
+familia (\code{"vegetacion"}, \code{"agua"}, \code{"manglares"}), un índice (\code{"NDVI"}) o varios.
+La lista se consulta con \code{\link[=indices]{indices()}}.}
 
 \item{meses}{Meses que se comparan, con su nombre o su número:
-\code{c("febrero", "marzo")} o \code{c(2, 3)}. Por defecto es \code{NULL}: todos.}
+\code{c("febrero", "marzo")} o \code{c(2, 3)}. Por defecto es \code{NULL}, todos.}
 
 \item{metodo}{Ajuste de Landsat 7. Por defecto es \code{"jensen2026"}, hecho para la
-Collection 2. También \code{"roy2016"}, o \code{"ninguno"} para no ajustar.}
+Collection 2. También acepta \code{"roy2016"}, o \code{"ninguno"} para no ajustar.}
 
-\item{armonizar_agua}{Por defecto es \code{FALSE}. Con \code{"experimental"} también
-ajusta los índices de agua de Landsat 7; lee antes la advertencia en los
-detalles.}
+\item{armonizar_agua}{Por defecto es \code{FALSE}. Con \code{"experimental"} también se ajustan
+los índices de agua de Landsat 7; antes debe leerse la advertencia de la sección
+Ajuste experimental de agua.}
 
-\item{carpeta_salida}{Carpeta donde se guarda todo. Por defecto es \code{NULL}:
-junto a cada imagen, nunca dentro de ella.}
+\item{carpeta_salida}{Carpeta donde se guardan los resultados. Por defecto es \code{NULL},
+junto a cada imagen y nunca dentro de ella.}
 
-\item{sobrescribir}{Por defecto es \code{FALSE}. Con \code{TRUE} vuelve a procesar todas
-las imágenes elegidas y reemplaza sus archivos.}
+\item{sobrescribir}{Por defecto es \code{FALSE}. Con \code{TRUE} se vuelven a procesar todas las
+imágenes elegidas y se reemplazan sus archivos.}
 
 \item{...}{Opciones escritas con su nombre: \code{lotes} y \code{nucleos}, como en
 \code{\link[=procesar_escenas]{procesar_escenas()}}; \code{excluir_aerosol} de \code{\link[=calcular_indices]{calcular_indices()}}, y
@@ -51,88 +51,93 @@ las imágenes elegidas y reemplaza sus archivos.}
 \code{\link[=diagnostico]{diagnostico()}}.}
 }
 \value{
-De forma invisible, una lista con dos tablas, como en
-\code{\link[=procesar_escenas]{procesar_escenas()}}:
-\itemize{
-\item \code{resumen}: los resultados de todas las fechas, con las cuatro columnas de
-armonización.
-\item \code{estado}: una fila por imagen. El \code{estado} es \code{"lista"}, \code{"ya estaba"} o
-\code{"error"}.
-}
+De forma invisible, una lista con dos tablas, como en \code{\link[=procesar_escenas]{procesar_escenas()}}:
+\item{resumen}{Los resultados de todas las fechas, con las cuatro columnas de
+armonización.}
+\item{estado}{Una fila por imagen. El \code{estado} es \code{"lista"}, \code{"ya estaba"} o
+\code{"error"}.}
 
-Con \code{lotes = FALSE} y varias imágenes, la lista de imágenes.
+Con \code{lotes = FALSE} y varias imágenes se devuelve la lista de imágenes.
 }
 \description{
-Calcula los índices de varias imágenes Landsat, ajusta los de Landsat 7 para
-que se parezcan a los de Landsat 8 y 9, y guarda los mapas y una tabla con
-todas las fechas. A ese ajuste se le llama armonización: sin él, un cambio de
-satélite puede parecer un cambio en el terreno.
+Calcula los índices de varias imágenes Landsat, ajusta los de Landsat 7 para que se
+parezcan a los de Landsat 8 y 9, y guarda los mapas y una tabla con todas las
+fechas. Este ajuste se conoce como armonización; sin él, un cambio de satélite puede
+parecer un cambio en el terreno.
 }
 \details{
-\strong{Antes de empezar.} Conviene usar un polígono: los promedios salen solo de tu
-zona, tarda menos y ocupa menos espacio. Sin polígono se compara cada imagen
-completa. También conviene elegir los mismos meses de cada año, por ejemplo
-\code{meses = c("febrero", "marzo")}, para no confundir la época de lluvias o de
-secas con un cambio.
+Conviene usar un polígono, debido a que los promedios corresponden únicamente a la
+zona de estudio y se reducen el tiempo y el espacio en disco. Sin polígono se
+compara cada imagen completa. También conviene elegir los mismos meses de cada año,
+por ejemplo, \code{meses = c("febrero", "marzo")}, para no confundir la época de lluvias
+o de secas con un cambio.
 
-\strong{Qué se ajusta.} Solo Landsat 7, y solo estos índices:
-\itemize{
-\item NDVI y EVI, sobre el valor del índice con \code{"jensen2026"} y banda por banda con
-\code{"roy2016"}.
-\item GNDVI, SAVI y NDMI, banda por banda. Este ajuste no tiene validación
-publicada para esos índices.
+La función solo acepta Landsat. Si entre las imágenes elegidas hay de Sentinel-2, se
+detiene e indica qué escribir para usar solo las de Landsat. No crea imágenes de
+color ni calcula tendencias o pruebas estadísticas.
+}
+\section{Índices que se ajustan}{
+
+
+Únicamente se ajusta Landsat 7, en los siguientes índices: i) NDVI y EVI, sobre el
+valor del índice con \code{"jensen2026"} y banda por banda con \code{"roy2016"}, y ii) GNDVI,
+SAVI y NDMI, banda por banda. El ajuste de estos últimos no tiene validación
+publicada.
+
+Landsat 8 y 9 son la referencia y no se modifican. Landsat 4 y 5 se calculan sin
+ajuste y se emite un aviso. Los índices de agua y de manglares tampoco se ajustan.
+Las máscaras no cambian, dado que los píxeles válidos se determinan con la imagen
+original.
 }
 
-Landsat 8 y 9 son la referencia y no se cambian. Landsat 4 y 5 se calculan sin
-ajuste y se te avisa. Los índices de agua y de manglares tampoco se ajustan.
-Las máscaras no cambian: los píxeles válidos los decide la imagen original.
+\section{Límites del ajuste}{
 
-\strong{Límites del ajuste.}
-\itemize{
-\item Reduce la diferencia promedio entre satélites; no corrige cada píxel. En NDVI,
-el error típico bajó de 0.060 a 0.048 (Jensen et al. 2026).
-\item Los coeficientes de Jensen et al. (2026) se obtuvieron en Estados Unidos, con
-imágenes de abril a octubre de 2013 a 2021. Landsat 7 terminó su misión normal
-en abril de 2022: sus imágenes posteriores se ajustan igual, con menos
-respaldo.
-\item Los de Roy et al. (2016) son anteriores a la Collection 2, la versión de las
-imágenes que usa este paquete.
-\item GNDVI, SAVI y NDMI ajustados no sirven sobre agua, porque el ajuste banda por
+
+El ajuste reduce la diferencia promedio entre satélites, pero no corrige cada píxel.
+En el NDVI, el error típico bajó de 0.060 a 0.048 (Jensen et al., 2026).
+
+Los coeficientes de Jensen et al. (2026) se obtuvieron en Estados Unidos, con
+imágenes de abril a octubre de 2013 a 2021. Landsat 7 terminó su misión normal en
+abril de 2022, por lo que sus imágenes posteriores se ajustan igual, pero con menos
+respaldo. Por su parte, los coeficientes de Roy et al. (2016) son anteriores a la
+Collection 2, que es la versión de las imágenes que usa este paquete.
+
+GNDVI, SAVI y NDMI ajustados no sirven sobre agua, debido a que el ajuste banda por
 banda es para tierra.
 }
 
-\strong{Ajuste de agua, solo como experimento.} Los coeficientes no se hicieron para
-agua y pueden borrarla del mapa: en una imagen real, los píxeles de agua con
-NDWI mayor que 0 bajaron de 54 \% a 10 \%. Por eso está apagado. Si quieres
-probarlo, escribe \code{armonizar_agua = "experimental"}; compara siempre con los
-mapas sin ajuste y no lo uses para medir agua ni para reportar resultados.
+\section{Ajuste experimental de agua}{
 
-\strong{Solo Landsat.} Si entre las imágenes elegidas hay de Sentinel-2, la función se
-detiene y te dice qué escribir para usar solo las de Landsat.
 
-\strong{Si algo falla o se interrumpe.} Una imagen dañada no detiene a las demás. Al
-repetir la misma instrucción solo se hacen las que faltan. Cada carpeta guarda
-un solo método: para comparar dos, usa otra \code{carpeta_salida}.
-
-\strong{Dónde queda todo.} En \verb{RES_MULTITEMP/}, aparte de \verb{RES_INDICES/}, para no
-confundir un mapa ajustado con uno sin ajustar. Dentro hay una carpeta por imagen,
-con los archivos que explica \code{\link[=resultados]{resultados()}}. Con dos o más imágenes se agregan:
-\itemize{
-\item \verb{lote_<fecha>_<hora>_resumen.csv}: los resultados de todas las fechas en una
-sola tabla, lista para graficar.
-\item \verb{lote_<fecha>_<hora>_estado.csv}: cómo le fue a cada imagen y por qué.
+Los coeficientes no se obtuvieron para agua y pueden borrarla del mapa: en una imagen
+real, los píxeles de agua con NDWI mayor que 0 bajaron de 54 \% a 10 \%. Por ende, este
+ajuste está apagado. Para probarlo se escribe \code{armonizar_agua = "experimental"}; en
+ese caso los resultados deben compararse siempre con los mapas sin ajuste, y no deben
+usarse para medir agua ni para reportar resultados.
 }
 
-La tabla de resultados tiene cuatro columnas más que la de \code{\link[=resultados]{resultados()}}:
-\itemize{
-\item \code{metodo_armonizacion}: el método que pediste.
-\item \code{armonizado}: \code{TRUE} si ese índice se ajustó en esa imagen.
-\item \code{coeficientes_armonizacion}: los números que se usaron.
-\item \code{nota_armonizacion}: qué ajuste se hizo o por qué no se hizo.
+\section{Archivos de salida}{
+
+
+Los resultados se guardan en \verb{RES_MULTITEMP/}, aparte de \verb{RES_INDICES/}, para no
+confundir un mapa ajustado con uno sin ajustar. Dentro hay una carpeta por imagen, con
+los archivos que se describen en \code{\link[=resultados]{resultados()}}. Con dos o más imágenes se agregan
+\verb{lote_<fecha>_<hora>_resumen.csv}, con los resultados de todas las fechas, y
+\verb{lote_<fecha>_<hora>_estado.csv}, que indica cómo terminó cada imagen y por qué.
+
+Una imagen dañada no detiene a las demás y, al repetir la misma instrucción, solo se
+procesan las que faltan. Cada carpeta guarda un solo método; para comparar dos se
+indica otra \code{carpeta_salida}.
+
+La tabla de resultados tiene cuatro columnas más que la de \code{\link[=resultados]{resultados()}}:\tabular{ll}{
+   Columna \tab Contenido \cr
+   \code{metodo_armonizacion} \tab El método que se pidió. \cr
+   \code{armonizado} \tab \code{TRUE} si ese índice se ajustó en esa imagen. \cr
+   \code{coeficientes_armonizacion} \tab Los coeficientes que se usaron. \cr
+   \code{nota_armonizacion} \tab El ajuste realizado o el motivo por el que no se hizo. \cr
+}
 }
 
-No crea imágenes de color ni calcula tendencias o pruebas estadísticas.
-}
 \examples{
 # Imágenes de ejemplo que vienen con el paquete: Landsat 7, 8 y 9
 carpeta <- system.file("ejemplos", package = "Respectrales")
@@ -155,7 +160,7 @@ plot(bosque$fecha, bosque$media, type = "b", ylim = c(0, 1),
      xlab = "Fecha", ylab = "NDVI promedio")
 
 \dontrun{
-# Con tus imágenes: febrero y marzo de todos los años
+# Con imágenes propias: febrero y marzo de todos los años
 procesar_multitemp(
   "C:/imagenes",
   poligono = "C:/bosque.gpkg",
@@ -183,6 +188,6 @@ wavelength and normalized difference vegetation index continuity. \emph{Remote
 Sensing of Environment}, 185, 57–70. \doi{10.1016/j.rse.2015.12.024}
 }
 \seealso{
-\code{\link[=procesar_escenas]{procesar_escenas()}} para procesar imágenes de un solo tipo de sensor,
-sin ajuste, y \code{\link[=buscar_escenas]{buscar_escenas()}} para ver qué imágenes hay.
+\code{\link[=procesar_escenas]{procesar_escenas()}} para procesar imágenes de un solo tipo de sensor, sin
+ajuste, y \code{\link[=buscar_escenas]{buscar_escenas()}} para ver qué imágenes hay.
 }

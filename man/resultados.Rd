@@ -9,62 +9,61 @@ resultados(indices, carpeta_salida = NULL, sobrescribir = FALSE, ...)
 \arguments{
 \item{indices}{Resultado de \code{\link[=calcular_indices]{calcular_indices()}}, completo o una parte.}
 
-\item{carpeta_salida}{Carpeta donde se creará \verb{RES_INDICES/}. Por defecto es
-\code{NULL}: junto a cada imagen, nunca dentro de ella.}
+\item{carpeta_salida}{Carpeta donde se crea \verb{RES_INDICES/}. Por defecto es \code{NULL},
+junto a cada imagen y nunca dentro de ella.}
 
-\item{sobrescribir}{Por defecto es \code{FALSE}. Con \code{TRUE} reemplaza los archivos
-que se llamen igual.}
+\item{sobrescribir}{Por defecto es \code{FALSE}. Con \code{TRUE} se reemplazan los archivos que
+se llamen igual.}
 
-\item{...}{Argumentos de \code{\link[=diagnostico]{diagnostico()}} para la tabla: \code{buffer_interno}
-(por defecto \code{0}), \code{min_pixeles_validos} (\code{30}) y \code{min_porcentaje_valido}
-(\code{50}).}
+\item{...}{Argumentos de \code{\link[=diagnostico]{diagnostico()}} para la tabla: \code{buffer_interno} (por defecto
+\code{0}), \code{min_pixeles_validos} (\code{30}) y \code{min_porcentaje_valido} (\code{50}).}
 }
 \value{
-De forma invisible, la tabla de \code{\link[=diagnostico]{diagnostico()}} de lo que se guardó,
-con la columna \code{archivo} (ruta de cada mapa) y las del cálculo: \code{bandas},
-\code{conversion_reflectancia} (\code{multiplicador/suma} por banda),
-\code{longitudes_fai_nm}, \code{excluir_aerosol}, \code{excluir_sin_clasificar},
-\code{conservar_sombras}, \code{denominador_minimo}, \code{min_pixeles_validos},
-\code{min_porcentaje_valido}, \code{area_poligono_ha}, \code{linea_base},
-\code{version_paquete}, \code{cita_datos} y \code{atribucion}.
+De forma invisible, la tabla de \code{\link[=diagnostico]{diagnostico()}} de lo que se guardó, con la
+columna \code{archivo} (ruta de cada mapa) y las del cálculo: \code{bandas},
+\code{conversion_reflectancia} (\code{multiplicador/suma} por banda), \code{longitudes_fai_nm},
+\code{excluir_aerosol}, \code{excluir_sin_clasificar}, \code{conservar_sombras},
+\code{denominador_minimo}, \code{min_pixeles_validos}, \code{min_porcentaje_valido},
+\code{area_poligono_ha}, \code{linea_base}, \code{version_paquete}, \code{cita_datos} y \code{atribucion}.
 }
 \description{
-Guarda en tu computadora lo que calculó \code{\link[=calcular_indices]{calcular_indices()}}: un mapa por
-índice con sus colores para QGIS, las capas de calidad, la tabla de
-\code{\link[=diagnostico]{diagnostico()}} y el texto para citar. Hasta usar esta función, los mapas son
-temporales y se pierden al cerrar R.
+Guarda en la computadora lo que se calculó con \code{\link[=calcular_indices]{calcular_indices()}}: un mapa por
+índice con sus colores para QGIS, las capas de calidad, la tabla de \code{\link[=diagnostico]{diagnostico()}} y
+el texto para citar. Mientras no se use esta función, los mapas son temporales y se
+pierden al cerrar R.
 }
 \details{
-\strong{¿Dónde quedan?} En \verb{RES_INDICES/}, con una carpeta por escena llamada
-\verb{<fecha>_<misión>_<zona>}, más el nombre de tu polígono. Por ejemplo,
-\verb{RES_INDICES/20250308_L8_020049_lagos/} puede tener:
-\itemize{
-\item \verb{20250308_L8_NDVI_30m.tif}: el mapa. Fuera del polígono, y donde el píxel
-se excluyó, no tiene dato.
-\item \verb{20250308_L8_NDVI_30m.qml}: los colores. QGIS los aplica solo, si está junto
-al mapa y con el mismo nombre.
-\item \verb{20250308_L8_NDVI_30m.tif.aux.xml}: estadísticas del mapa y de dónde salió.
-\item \verb{20250308_L8_REFL_NEGATIVA_30m.tif}: qué bandas tenían reflectancia
-negativa en cada píxel.
-\item \verb{20250308_L8_AEROSOL_ALTO_30m.tif} en Landsat 8 y 9 (1 = aerosol alto), o
-\code{..._AEROSOL_30m.tif} (opacidad) y \code{..._AEROSOL_20m.tif} (espesor óptico) en
-Landsat 4, 5 y 7 y Sentinel-2.
-\item \verb{20250308_L8_resumen.csv}: la tabla de \code{\link[=diagnostico]{diagnostico()}} con los datos del
-cálculo. Se abre en Excel. En R: \code{read.csv(archivo, fileEncoding = "UTF-8-BOM")}.
-\item \verb{20250308_L8_CITA.txt}: el texto de \code{\link[=citar_datos]{citar_datos()}}.
+Con \code{sobrescribir = FALSE}, si ya existe alguno de los archivos de una escena, no se
+guarda ninguno de esa escena, con el fin de no mezclar los mapas de un cálculo con la
+tabla de otro. Para tener vegetación y agua en la misma carpeta deben calcularse
+juntas.
+
+El NDVI usa la escala de colores de agua cuando se calculó con índices de agua y sin
+otros de vegetación; en los demás casos usa la de vegetación. Los colores ayudan a
+ver el mapa, pero no representan clases ni umbrales.
+}
+\section{Archivos de salida}{
+
+
+Los archivos se guardan en \verb{RES_INDICES/}, con una carpeta por escena. Su
+nombre se forma con la fecha, la misión y la zona, más el nombre del polígono. Por ejemplo,
+\verb{RES_INDICES/20250308_L8_020049_lagos/} puede contener:\tabular{ll}{
+   Archivo \tab Contenido \cr
+   \verb{20250308_L8_NDVI_30m.tif} \tab El mapa del índice. Fuera del polígono y donde el píxel se excluyó no hay dato. \cr
+   \verb{20250308_L8_NDVI_30m.qml} \tab Los colores. QGIS los aplica si el archivo está junto al mapa y con el mismo nombre. \cr
+   \verb{20250308_L8_NDVI_30m.tif.aux.xml} \tab Las estadísticas del mapa y su procedencia. \cr
+   \verb{20250308_L8_REFL_NEGATIVA_30m.tif} \tab Las bandas con reflectancia negativa en cada píxel. \cr
+   \verb{20250308_L8_AEROSOL_ALTO_30m.tif} \tab Aerosol en Landsat 8 y 9 (1 es aerosol alto). En las demás misiones, \code{..._AEROSOL_30m.tif} (opacidad, Landsat 4, 5 y 7) o \code{..._AEROSOL_20m.tif} (espesor óptico, Sentinel-2). \cr
+   \verb{20250308_L8_resumen.csv} \tab La tabla de \code{\link[=diagnostico]{diagnostico()}} con los datos del cálculo. \cr
+   \verb{20250308_L8_CITA.txt} \tab El texto de \code{\link[=citar_datos]{citar_datos()}}. \cr
 }
 
-En QGIS, agrega solo los archivos \code{.tif}.
 
-\strong{Si ya hay resultados.} Con \code{sobrescribir = FALSE}, si existe alguno de los
-archivos de una escena no se guarda nada de esa escena, para no mezclar mapas
-de un cálculo con la tabla de otro. Para tener vegetación y agua en la misma
-carpeta, calcúlalas juntas.
-
-\strong{Colores.} El NDVI usa la escala de agua cuando se calculó con índices de
-agua y sin otros de vegetación; en los demás casos usa la de vegetación. Los
-colores ayudan a ver el mapa, no son clases ni umbrales.
+El archivo \code{.csv} se abre en Excel; en R se lee con
+\code{read.csv(archivo, fileEncoding = "UTF-8-BOM")}. En QGIS solo se agregan los archivos
+\code{.tif}.
 }
+
 \examples{
 # Imágenes de ejemplo que vienen con el paquete
 carpeta <- system.file("ejemplos", package = "Respectrales")
@@ -73,18 +72,18 @@ tabla <- buscar_escenas(carpeta)
 esc <- leer_escenas(tabla[tabla$mision == "L8", ], poligono = zonas)
 res <- calcular_indices(esc, "NDVI")
 
-# Se guarda en una carpeta temporal; con tus datos, escribe la tuya
+# Se guarda en una carpeta temporal; con datos propios se indica otra
 salida <- tempfile("resultados_")
 guardado <- resultados(res, carpeta_salida = salida)
 guardado[, c("fecha", "zona", "indice", "media", "confianza")]
 list.files(salida, recursive = TRUE)
 
 \dontrun{
-# Con tus imágenes, en tu carpeta y reemplazando lo anterior
+# Con imágenes propias, reemplazando lo anterior
 resultados(res, carpeta_salida = "C:/proyecto/resultados", sobrescribir = TRUE)
 }
 }
 \seealso{
-\code{\link[=calcular_indices]{calcular_indices()}}, \code{\link[=diagnostico]{diagnostico()}}, \code{\link[=citar_datos]{citar_datos()}} y
-\code{\link[=combinar_bandas]{combinar_bandas()}}, que guarda sus propias imágenes.
+\code{\link[=calcular_indices]{calcular_indices()}}, \code{\link[=diagnostico]{diagnostico()}}, \code{\link[=citar_datos]{citar_datos()}} y \code{\link[=combinar_bandas]{combinar_bandas()}},
+que guarda sus propias imágenes.
 }

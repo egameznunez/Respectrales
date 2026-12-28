@@ -8,47 +8,46 @@ procesar_interactivo()
 }
 \value{
 De forma invisible, el mismo resultado que \code{\link[=procesar_escenas]{procesar_escenas()}} o
-\code{\link[=procesar_multitemp]{procesar_multitemp()}} (una lista con las tablas \code{resumen} y \code{estado}), o
-\code{NULL} si cancelas o no eliges ninguna opción.
+\code{\link[=procesar_multitemp]{procesar_multitemp()}} (una lista con las tablas \code{resumen} y \code{estado}), o \code{NULL}
+si se cancela o no se elige ninguna opción.
 }
 \description{
-Guía paso a paso con ventanas para procesar imágenes Sentinel-2 y Landsat sin
-escribir código. Si no se pueden abrir ventanas, hace las mismas preguntas en
-la consola.
+Guía el procesamiento de imágenes Sentinel-2 y Landsat por medio de ventanas, sin
+necesidad de escribir código. Si no se pueden abrir ventanas, las mismas preguntas
+se hacen en la consola.
 }
 \details{
-\strong{Pasos que sigue.} Pregunta en orden:
+Las ventanas preguntan, en orden:
 \enumerate{
-\item La carpeta donde están tus imágenes.
-\item Qué imágenes procesar (si hay más de una). Si eliges Landsat de sensores
-distintos, ofrece compararlos con \code{\link[=procesar_multitemp]{procesar_multitemp()}}.
-\item Si recortar a un polígono (\code{.shp}, \code{.kml}, \code{.kmz} o \code{.gpkg}) o usar la
-imagen completa.
-\item Qué índices o familias de índices calcular.
-\item Dónde guardar los resultados (junto a las imágenes o en otra carpeta).
-\item Un resumen para confirmar antes de empezar.
+\item La carpeta donde están las imágenes.
+\item Las imágenes que se procesan, si hay más de una. Si se eligen imágenes Landsat
+de sensores distintos, se ofrece compararlas con \code{\link[=procesar_multitemp]{procesar_multitemp()}}.
+\item El recorte a un polígono (\code{.shp}, \code{.kml}, \code{.kmz} o \code{.gpkg}) o la imagen
+completa.
+\item Los índices o las familias de índices que se calculan.
+\item La carpeta donde se guardan los resultados.
+\item La confirmación, con un resumen de lo elegido.
 }
 
-Al terminar —o aunque algo falle o se interrumpa el proceso— muestra la
-instrucción equivalente de \code{\link[=procesar_escenas]{procesar_escenas()}} o \code{\link[=procesar_multitemp]{procesar_multitemp()}} para
-que puedas copiarla y repetir el trabajo sin ventanas.
+Al terminar, o si el proceso falla o se interrumpe, se muestra la instrucción
+equivalente de \code{\link[=procesar_escenas]{procesar_escenas()}} o \code{\link[=procesar_multitemp]{procesar_multitemp()}}, para copiarla y
+repetir el trabajo sin ventanas.
 
-\strong{Cómo usar las ventanas.} Cancelar en cualquier paso detiene el asistente
-sin crear ni modificar ningún archivo. Si al abrir una ventana no la ves al
-frente, búscala detrás de R o en la barra de tareas. Para elegir varias
-opciones de una lista, haz clic en cada una; otro clic la quita.
+Cancelar en cualquier paso detiene el asistente sin crear ni modificar archivos. Si
+una ventana no aparece al frente, puede estar detrás de R o en la barra de tareas.
+Para elegir varias opciones de una lista se hace clic en cada una, y con otro clic
+se quitan.
 
-\strong{Imagen de color y otras opciones.} Cuando procesa un solo grupo de
-sensores con \code{\link[=procesar_escenas]{procesar_escenas()}}, crea además la imagen de color verdadero
-(\code{"color_verdadero"}). Al comparar sensores distintos de Landsat con
-\code{\link[=procesar_multitemp]{procesar_multitemp()}}, no crea imágenes de color. Para opciones adicionales
-—elegir meses específicos, usar varios núcleos, pedir otras imágenes de color
-o volver a hacer resultados con \code{sobrescribir = TRUE}— usa directamente
+Al procesar un solo grupo de sensores se crea, además, la imagen de color verdadero.
+Por el contrario, al comparar sensores distintos de Landsat no se crean imágenes de
+color. Para elegir meses, usar varios núcleos, pedir otras imágenes de color o
+reemplazar resultados con \code{sobrescribir = TRUE} se utilizan directamente
 \code{\link[=procesar_escenas]{procesar_escenas()}} o \code{\link[=procesar_multitemp]{procesar_multitemp()}}.
-
-\strong{Ejecútala sola.} Corre \code{procesar_interactivo()} en su propia línea, nunca
-seleccionada junto con las líneas que siguen en un script: si el asistente
-pregunta en la consola, R tomaría esas líneas siguientes como respuestas.
+}
+\note{
+La instrucción debe ejecutarse sola, en su propia línea. Si se selecciona junto
+con las líneas que siguen en un script y el asistente pregunta en la consola, R
+toma esas líneas como respuestas.
 }
 \examples{
 \dontrun{
@@ -56,6 +55,6 @@ procesar_interactivo()
 }
 }
 \seealso{
-\code{\link[=procesar_escenas]{procesar_escenas()}}, \code{\link[=procesar_multitemp]{procesar_multitemp()}}, \code{\link[=buscar_escenas]{buscar_escenas()}} y
+\code{\link[=procesar_escenas]{procesar_escenas()}}, \code{\link[=procesar_multitemp]{procesar_multitemp()}}, \code{\link[=buscar_escenas]{buscar_escenas()}} e
 \code{\link[=indices]{indices()}}.
 }

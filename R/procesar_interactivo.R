@@ -1,45 +1,44 @@
 #' Procesar imágenes con ventanas, sin escribir código
 #'
-#' Guía paso a paso con ventanas para procesar imágenes Sentinel-2 y Landsat sin
-#' escribir código. Si no se pueden abrir ventanas, hace las mismas preguntas en
-#' la consola.
+#' Guía el procesamiento de imágenes Sentinel-2 y Landsat por medio de ventanas, sin
+#' necesidad de escribir código. Si no se pueden abrir ventanas, las mismas preguntas
+#' se hacen en la consola.
 #'
-#' **Pasos que sigue.** Pregunta en orden:
-#' 1. La carpeta donde están tus imágenes.
-#' 2. Qué imágenes procesar (si hay más de una). Si eliges Landsat de sensores
-#'    distintos, ofrece compararlos con [procesar_multitemp()].
-#' 3. Si recortar a un polígono (`.shp`, `.kml`, `.kmz` o `.gpkg`) o usar la
-#'    imagen completa.
-#' 4. Qué índices o familias de índices calcular.
-#' 5. Dónde guardar los resultados (junto a las imágenes o en otra carpeta).
-#' 6. Un resumen para confirmar antes de empezar.
+#' Las ventanas preguntan, en orden:
 #'
-#' Al terminar —o aunque algo falle o se interrumpa el proceso— muestra la
-#' instrucción equivalente de [procesar_escenas()] o [procesar_multitemp()] para
-#' que puedas copiarla y repetir el trabajo sin ventanas.
+#' 1. La carpeta donde están las imágenes.
+#' 2. Las imágenes que se procesan, si hay más de una. Si se eligen imágenes Landsat
+#'    de sensores distintos, se ofrece compararlas con [procesar_multitemp()].
+#' 3. El recorte a un polígono (`.shp`, `.kml`, `.kmz` o `.gpkg`) o la imagen
+#'    completa.
+#' 4. Los índices o las familias de índices que se calculan.
+#' 5. La carpeta donde se guardan los resultados.
+#' 6. La confirmación, con un resumen de lo elegido.
 #'
-#' **Cómo usar las ventanas.** Cancelar en cualquier paso detiene el asistente
-#' sin crear ni modificar ningún archivo. Si al abrir una ventana no la ves al
-#' frente, búscala detrás de R o en la barra de tareas. Para elegir varias
-#' opciones de una lista, haz clic en cada una; otro clic la quita.
+#' Al terminar, o si el proceso falla o se interrumpe, se muestra la instrucción
+#' equivalente de [procesar_escenas()] o [procesar_multitemp()], para copiarla y
+#' repetir el trabajo sin ventanas.
 #'
-#' **Imagen de color y otras opciones.** Cuando procesa un solo grupo de
-#' sensores con [procesar_escenas()], crea además la imagen de color verdadero
-#' (`"color_verdadero"`). Al comparar sensores distintos de Landsat con
-#' [procesar_multitemp()], no crea imágenes de color. Para opciones adicionales
-#' —elegir meses específicos, usar varios núcleos, pedir otras imágenes de color
-#' o volver a hacer resultados con `sobrescribir = TRUE`— usa directamente
+#' Cancelar en cualquier paso detiene el asistente sin crear ni modificar archivos. Si
+#' una ventana no aparece al frente, puede estar detrás de R o en la barra de tareas.
+#' Para elegir varias opciones de una lista se hace clic en cada una, y con otro clic
+#' se quitan.
+#'
+#' Al procesar un solo grupo de sensores se crea, además, la imagen de color verdadero.
+#' Por el contrario, al comparar sensores distintos de Landsat no se crean imágenes de
+#' color. Para elegir meses, usar varios núcleos, pedir otras imágenes de color o
+#' reemplazar resultados con `sobrescribir = TRUE` se utilizan directamente
 #' [procesar_escenas()] o [procesar_multitemp()].
 #'
-#' **Ejecútala sola.** Corre `procesar_interactivo()` en su propia línea, nunca
-#' seleccionada junto con las líneas que siguen en un script: si el asistente
-#' pregunta en la consola, R tomaría esas líneas siguientes como respuestas.
+#' @note La instrucción debe ejecutarse sola, en su propia línea. Si se selecciona junto
+#'   con las líneas que siguen en un script y el asistente pregunta en la consola, R
+#'   toma esas líneas como respuestas.
 #'
 #' @return De forma invisible, el mismo resultado que [procesar_escenas()] o
-#'   [procesar_multitemp()] (una lista con las tablas `resumen` y `estado`), o
-#'   `NULL` si cancelas o no eliges ninguna opción.
+#'   [procesar_multitemp()] (una lista con las tablas `resumen` y `estado`), o `NULL`
+#'   si se cancela o no se elige ninguna opción.
 #'
-#' @seealso [procesar_escenas()], [procesar_multitemp()], [buscar_escenas()] y
+#' @seealso [procesar_escenas()], [procesar_multitemp()], [buscar_escenas()] e
 #'   [indices()].
 #'
 #' @export

@@ -1,33 +1,32 @@
 #' Leer y validar un polígono de zona de estudio
 #'
-#' Lee un archivo vectorial de polígonos (`.shp`, `.kml`, `.kmz` o `.gpkg`),
-#' verifica que tenga sistema de coordenadas y geometría de polígonos, repara
-#' automáticamente los cruces si existen y devuelve el resultado listo para
-#' recortar imágenes satelitales.
+#' Lee un archivo vectorial de polígonos (`.shp`, `.kml`, `.kmz` o `.gpkg`), verifica
+#' que tenga sistema de coordenadas y geometría de polígonos, repara los cruces si
+#' existen y devuelve el resultado listo para recortar imágenes satelitales.
 #'
-#' La función conserva el sistema de coordenadas original del archivo y no
-#' reproyecta: `leer_escenas()` reproyecta el polígono al sistema de coordenadas
-#' de cada escena. Tampoco modifica el archivo de entrada ni escribe archivos
+#' La función conserva el sistema de coordenadas original del archivo. La
+#' reproyección al sistema de coordenadas de cada escena se realiza en
+#' [leer_escenas()]. El archivo de entrada no se modifica ni se escriben archivos
 #' junto a él.
 #'
-#' En archivos `.kml` y `.kmz` se usa un lector propio con sistema de
-#' coordenadas `EPSG:4326` que conserva huecos y polígonos múltiples; la única
-#' columna disponible para `campo_id` es `"name"`. En archivos GeoPackage
-#' (`.gpkg`) con varias capas, se usa la primera capa que contenga polígonos y
-#' se emite una advertencia indicando cuál se eligió.
+#' En archivos `.kml` y `.kmz` se utiliza un lector propio con sistema de coordenadas
+#' `EPSG:4326`, que conserva huecos y polígonos múltiples; la única columna disponible
+#' para `campo_id` es `"name"`. En archivos GeoPackage (`.gpkg`) con varias capas se
+#' utiliza la primera que contenga polígonos y se emite una advertencia que indica
+#' cuál se eligió.
 #'
 #' @param archivo Ruta a un solo archivo de polígonos en formato `.shp`, `.kml`,
-#'   `.kmz` o `.gpkg` (sin distinguir mayúsculas ni minúsculas en la extensión).
+#'   `.kmz` o `.gpkg`, sin distinguir mayúsculas ni minúsculas en la extensión.
 #' @param campo_id Nombre de la columna que separa varias zonas de estudio. Por
 #'   defecto es `NULL`, que une todos los polígonos en una sola zona llamada
-#'   `"zona_total"`. Si se indica una columna, los valores repetidos se unen en
-#'   una sola zona y los valores vacíos o `NA` reciben el nombre `"unidad_1"`,
-#'   `"unidad_2"`, según su posición en el archivo. En `.kml` y `.kmz` la columna
-#'   disponible es `"name"`.
+#'   `"zona_total"`. Si se indica una columna, los valores repetidos se unen en una
+#'   sola zona y los valores vacíos o `NA` reciben el nombre `"unidad_1"`,
+#'   `"unidad_2"`, según su posición en el archivo.
 #'
 #' @return Un objeto `SpatVector` de polígonos de `terra`, en el sistema de
-#'   coordenadas del archivo de entrada, con una sola columna llamada
-#'   `id_unidad`.
+#'   coordenadas del archivo de entrada, con una sola columna llamada `id_unidad`.
+#'
+#' @seealso [leer_escenas()] para abrir las imágenes recortadas a la zona.
 #'
 #' @export
 #'
@@ -45,7 +44,7 @@
 #' terra::plot(zonas, "id_unidad")
 #'
 #' \dontrun{
-#' # Con tus archivos
+#' # Con archivos propios
 #' leer_poligono("C:/proyecto/area_estudio.kml")
 #' leer_poligono("C:/proyecto/parques.shp", campo_id = "nombre")
 #' }

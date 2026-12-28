@@ -1,58 +1,56 @@
 #' Guardar los índices, su tabla de resultados y las citas
 #'
-#' Guarda en tu computadora lo que calculó [calcular_indices()]: un mapa por
-#' índice con sus colores para QGIS, las capas de calidad, la tabla de
-#' [diagnostico()] y el texto para citar. Hasta usar esta función, los mapas son
-#' temporales y se pierden al cerrar R.
+#' Guarda en la computadora lo que se calculó con [calcular_indices()]: un mapa por
+#' índice con sus colores para QGIS, las capas de calidad, la tabla de [diagnostico()] y
+#' el texto para citar. Mientras no se use esta función, los mapas son temporales y se
+#' pierden al cerrar R.
 #'
-#' **¿Dónde quedan?** En `RES_INDICES/`, con una carpeta por escena llamada
-#' `<fecha>_<misión>_<zona>`, más el nombre de tu polígono. Por ejemplo,
-#' `RES_INDICES/20250308_L8_020049_lagos/` puede tener:
+#' Con `sobrescribir = FALSE`, si ya existe alguno de los archivos de una escena, no se
+#' guarda ninguno de esa escena, con el fin de no mezclar los mapas de un cálculo con la
+#' tabla de otro. Para tener vegetación y agua en la misma carpeta deben calcularse
+#' juntas.
 #'
-#' - `20250308_L8_NDVI_30m.tif`: el mapa. Fuera del polígono, y donde el píxel
-#'   se excluyó, no tiene dato.
-#' - `20250308_L8_NDVI_30m.qml`: los colores. QGIS los aplica solo, si está junto
-#'   al mapa y con el mismo nombre.
-#' - `20250308_L8_NDVI_30m.tif.aux.xml`: estadísticas del mapa y de dónde salió.
-#' - `20250308_L8_REFL_NEGATIVA_30m.tif`: qué bandas tenían reflectancia
-#'   negativa en cada píxel.
-#' - `20250308_L8_AEROSOL_ALTO_30m.tif` en Landsat 8 y 9 (1 = aerosol alto), o
-#'   `..._AEROSOL_30m.tif` (opacidad) y `..._AEROSOL_20m.tif` (espesor óptico) en
-#'   Landsat 4, 5 y 7 y Sentinel-2.
-#' - `20250308_L8_resumen.csv`: la tabla de [diagnostico()] con los datos del
-#'   cálculo. Se abre en Excel. En R: `read.csv(archivo, fileEncoding = "UTF-8-BOM")`.
-#' - `20250308_L8_CITA.txt`: el texto de [citar_datos()].
+#' El NDVI usa la escala de colores de agua cuando se calculó con índices de agua y sin
+#' otros de vegetación; en los demás casos usa la de vegetación. Los colores ayudan a
+#' ver el mapa, pero no representan clases ni umbrales.
 #'
-#' En QGIS, agrega solo los archivos `.tif`.
+#' @section Archivos de salida:
 #'
-#' **Si ya hay resultados.** Con `sobrescribir = FALSE`, si existe alguno de los
-#' archivos de una escena no se guarda nada de esa escena, para no mezclar mapas
-#' de un cálculo con la tabla de otro. Para tener vegetación y agua en la misma
-#' carpeta, calcúlalas juntas.
+#' Los archivos se guardan en `RES_INDICES/`, con una carpeta por escena. Su
+#' nombre se forma con la fecha, la misión y la zona, más el nombre del polígono. Por ejemplo,
+#' `RES_INDICES/20250308_L8_020049_lagos/` puede contener:
 #'
-#' **Colores.** El NDVI usa la escala de agua cuando se calculó con índices de
-#' agua y sin otros de vegetación; en los demás casos usa la de vegetación. Los
-#' colores ayudan a ver el mapa, no son clases ni umbrales.
+#' | Archivo | Contenido |
+#' |:---|:---|
+#' | `20250308_L8_NDVI_30m.tif` | El mapa del índice. Fuera del polígono y donde el píxel se excluyó no hay dato. |
+#' | `20250308_L8_NDVI_30m.qml` | Los colores. QGIS los aplica si el archivo está junto al mapa y con el mismo nombre. |
+#' | `20250308_L8_NDVI_30m.tif.aux.xml` | Las estadísticas del mapa y su procedencia. |
+#' | `20250308_L8_REFL_NEGATIVA_30m.tif` | Las bandas con reflectancia negativa en cada píxel. |
+#' | `20250308_L8_AEROSOL_ALTO_30m.tif` | Aerosol en Landsat 8 y 9 (1 es aerosol alto). En las demás misiones, `..._AEROSOL_30m.tif` (opacidad, Landsat 4, 5 y 7) o `..._AEROSOL_20m.tif` (espesor óptico, Sentinel-2). |
+#' | `20250308_L8_resumen.csv` | La tabla de [diagnostico()] con los datos del cálculo. |
+#' | `20250308_L8_CITA.txt` | El texto de [citar_datos()]. |
+#'
+#' El archivo `.csv` se abre en Excel; en R se lee con
+#' `read.csv(archivo, fileEncoding = "UTF-8-BOM")`. En QGIS solo se agregan los archivos
+#' `.tif`.
 #'
 #' @param indices Resultado de [calcular_indices()], completo o una parte.
-#' @param carpeta_salida Carpeta donde se creará `RES_INDICES/`. Por defecto es
-#'   `NULL`: junto a cada imagen, nunca dentro de ella.
-#' @param sobrescribir Por defecto es `FALSE`. Con `TRUE` reemplaza los archivos
-#'   que se llamen igual.
-#' @param ... Argumentos de [diagnostico()] para la tabla: `buffer_interno`
-#'   (por defecto `0`), `min_pixeles_validos` (`30`) y `min_porcentaje_valido`
-#'   (`50`).
+#' @param carpeta_salida Carpeta donde se crea `RES_INDICES/`. Por defecto es `NULL`,
+#'   junto a cada imagen y nunca dentro de ella.
+#' @param sobrescribir Por defecto es `FALSE`. Con `TRUE` se reemplazan los archivos que
+#'   se llamen igual.
+#' @param ... Argumentos de [diagnostico()] para la tabla: `buffer_interno` (por defecto
+#'   `0`), `min_pixeles_validos` (`30`) y `min_porcentaje_valido` (`50`).
 #'
-#' @return De forma invisible, la tabla de [diagnostico()] de lo que se guardó,
-#'   con la columna `archivo` (ruta de cada mapa) y las del cálculo: `bandas`,
-#'   `conversion_reflectancia` (`multiplicador/suma` por banda),
-#'   `longitudes_fai_nm`, `excluir_aerosol`, `excluir_sin_clasificar`,
-#'   `conservar_sombras`, `denominador_minimo`, `min_pixeles_validos`,
-#'   `min_porcentaje_valido`, `area_poligono_ha`, `linea_base`,
-#'   `version_paquete`, `cita_datos` y `atribucion`.
+#' @return De forma invisible, la tabla de [diagnostico()] de lo que se guardó, con la
+#'   columna `archivo` (ruta de cada mapa) y las del cálculo: `bandas`,
+#'   `conversion_reflectancia` (`multiplicador/suma` por banda), `longitudes_fai_nm`,
+#'   `excluir_aerosol`, `excluir_sin_clasificar`, `conservar_sombras`,
+#'   `denominador_minimo`, `min_pixeles_validos`, `min_porcentaje_valido`,
+#'   `area_poligono_ha`, `linea_base`, `version_paquete`, `cita_datos` y `atribucion`.
 #'
-#' @seealso [calcular_indices()], [diagnostico()], [citar_datos()] y
-#'   [combinar_bandas()], que guarda sus propias imágenes.
+#' @seealso [calcular_indices()], [diagnostico()], [citar_datos()] y [combinar_bandas()],
+#'   que guarda sus propias imágenes.
 #'
 #' @export
 #'
@@ -64,14 +62,14 @@
 #' esc <- leer_escenas(tabla[tabla$mision == "L8", ], poligono = zonas)
 #' res <- calcular_indices(esc, "NDVI")
 #'
-#' # Se guarda en una carpeta temporal; con tus datos, escribe la tuya
+#' # Se guarda en una carpeta temporal; con datos propios se indica otra
 #' salida <- tempfile("resultados_")
 #' guardado <- resultados(res, carpeta_salida = salida)
 #' guardado[, c("fecha", "zona", "indice", "media", "confianza")]
 #' list.files(salida, recursive = TRUE)
 #'
 #' \dontrun{
-#' # Con tus imágenes, en tu carpeta y reemplazando lo anterior
+#' # Con imágenes propias, reemplazando lo anterior
 #' resultados(res, carpeta_salida = "C:/proyecto/resultados", sobrescribir = TRUE)
 #' }
 resultados <- function(indices, carpeta_salida = NULL, sobrescribir = FALSE, ...) {
