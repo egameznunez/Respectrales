@@ -221,7 +221,7 @@ informar_antes_de_procesar <- function(tabla, plan) {
   s2 <- tabla$grupo[1L] == "S2"
   if (s2 && is.null(plan$zona$vect)) {
     informar(
-      "Son im\u00e1genes Sentinel-2 completas, sin pol\u00edgono: con todos los \u00edndices, cada una necesita unos 6 GB libres ",
+      "Son im\u00e1genes Sentinel-2 completas, sin pol\u00edgono: con todos los \u00edndices, cada una necesita unos 7 GB libres ",
       "en el disco y puede tardar m\u00e1s de 10 minutos. Conviene usar un pol\u00edgono o pedir menos \u00edndices."
     )
   }

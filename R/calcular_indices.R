@@ -1327,6 +1327,8 @@ calcular_una_escena <- function(esc, indices_esc, args, cat, max_filas_bloque,
     "COMPRESS=DEFLATE",
     "ZLEVEL=1",
     "TILED=YES",
+    # Cada mapa se lee después por separado: así no se descomprimen los demás
+    "INTERLEAVE=BAND",
     "BIGTIFF=IF_SAFER"
   )
   codigos_todos <- codigos_estado_orden()

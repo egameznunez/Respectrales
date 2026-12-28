@@ -104,13 +104,52 @@ sola tabla, lista para graficar en Excel o en R.
 
 \strong{Espacio y memoria.} Procesa una imagen a la vez y borra sus archivos
 temporales al terminarla. Con todos los índices, una imagen completa de
-Sentinel-2 necesita unos 6 GB libres en el disco y 2 GB de memoria, y puede
-tardar más de 10 minutos; una de Landsat, unos 2 GB de cada cosa y cerca de 5
-minutos. Con un polígono tarda mucho menos. Con \code{nucleos = 2} o más procesa
-varias al mismo tiempo, y cada una usa esa memoria. Windows puede preguntar si
-permites que R use la red: es para comunicarse dentro de tu computadora y no
-sale a internet.
+Sentinel-2 necesita unos 7 GB libres en el disco y una de Landsat, unos 3 GB.
+Con un polígono necesita y tarda mucho menos. Con \code{nucleos = 2} o más, Windows
+puede preguntar si permites que R use la red: es para comunicarse dentro de tu
+computadora y no sale a internet.
 }
+\section{Cuánto tarda y qué computadora necesito}{
+
+
+Estos tiempos son \strong{orientativos}: cambian con el procesador, el disco, los
+programas abiertos y la imagen. Son imágenes completas, con todos los índices
+y la imagen de color verdadero, en una laptop con Windows 11, procesador AMD
+Ryzen 7 5825U (8 núcleos), 16 GB de RAM y disco SSD, conectada a la corriente.\tabular{llll}{
+   Qué se procesó \tab \code{nucleos} \tab Tiempo \tab Memoria que usó R \cr
+   1 Landsat 9 \tab 1 \tab 3 a 4 minutos \tab 1.6 GB \cr
+   1 Sentinel-2 \tab 1 \tab 7 a 8 minutos \tab 1.6 GB \cr
+   2 Landsat (8 y 9) \tab 1 \tab cerca de 7 minutos \tab 1.6 GB \cr
+   2 Landsat (8 y 9) \tab 2 \tab cerca de 4 minutos \tab 3.2 GB \cr
+}
+
+
+\code{nucleos} es cuántas imágenes se procesan a la vez. \strong{No acelera una sola
+imagen}, y los mapas son los mismos con cualquier valor. Para elegirlo, mira
+cuánta memoria RAM tienes \emph{libre} (en Windows, en el Administrador de tareas)
+y calcula unos 3 GB por cada imagen completa:\tabular{ll}{
+   Memoria RAM libre \tab \code{nucleos} \cr
+   Menos de 6 GB \tab 1 \cr
+   De 6 a 12 GB \tab 2 \cr
+   Más de 12 GB \tab 1 por cada 3 GB libres, sin pasar de los núcleos de tu procesador \cr
+}
+
+
+Solo se midió hasta \code{nucleos = 2}; lo demás es un cálculo. Si tu computadora se
+pone muy lenta, usa un número menor.
+
+Para tardar menos:
+\itemize{
+\item Usa un polígono de tu zona: es lo que más ayuda.
+\item Pide solo los índices que necesitas: \code{indices = c("NDVI", "NDWI")}.
+\item Si no quieres la imagen de color, escribe \code{combinacion = NULL}.
+\item Cierra otros programas, conecta la laptop a la corriente y guarda las
+imágenes en el disco interno, no en una USB.
+}
+
+La tarjeta gráfica no se usa.
+}
+
 \examples{
 \dontrun{
 # Todas las imágenes de la carpeta, recortadas a una zona
