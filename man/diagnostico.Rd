@@ -14,92 +14,130 @@ diagnostico(
 \arguments{
 \item{indices}{Resultado de \code{\link[=calcular_indices]{calcular_indices()}}, completo o una parte.}
 
-\item{buffer_interno}{Por defecto es \code{0}. Número de píxeles de la orilla que
-se quitan para calcular las estadísticas sin borde. No cambia el mapa. En
-Sentinel-2 un píxel puede medir 10 o 20 m; la columna \code{buffer_m} lo dice.}
+\item{buffer_interno}{Por defecto es \code{0}. Número de píxeles de la orilla que se
+quitan para calcular las estadísticas sin borde. No cambia el mapa. En
+Sentinel-2 un píxel puede medir 10 o 20 m, lo cual se indica en la columna
+\code{buffer_m}.}
 
-\item{min_pixeles_validos}{Por defecto es \code{30}. Con menos píxeles en la media,
+\item{min_pixeles_validos}{Por defecto es \code{30}. Con menos píxeles en la media, la
+confianza es baja.}
+
+\item{min_porcentaje_valido}{Por defecto es \code{50}. Con un porcentaje válido menor,
 la confianza es baja.}
-
-\item{min_porcentaje_valido}{Por defecto es \code{50}. Con un porcentaje válido
-menor, la confianza es baja.}
 }
 \value{
-Un \code{data.frame} de clase \code{"diagnostico"} con una fila por escena, zona
-e índice y estas columnas:
-\itemize{
-\item \code{fecha}, \code{mision}, \code{escena}, \code{zona_imagen} (path y row, o tesela), \code{zona}
-(el nombre de tu polígono, o \code{"escena completa"}), \code{indice} y
-\code{resolucion_m}.
-\item \code{confianza} (\code{"suficiente"} o \code{"baja"}) y \code{aviso}, que explica por qué.
-\item \code{media}, \code{desviacion}, \code{minimo}, \code{maximo} y \code{pixeles_media}: sin los
-píxeles ajustados. \code{media_con_ajustados}: con ellos.
-\item \code{area_zona_ha}, \code{area_valida_ha}, \code{pixeles_zona}, \code{pixeles_validos} y
-\code{porcentaje_valido}.
-\item \code{pixeles_ajustados}, \code{porcentaje_ajustados} y \code{negativos_sin_ajustar}
-(en EVI y FAI, que usan el valor original).
-\item Píxeles excluidos, por motivo: \code{sin_dato}, \code{nube_sombra_nieve},
-\code{saturado}, \code{aerosol_excluido}, \code{sin_clasificar_excluido},
-\code{reflectancia_mayor_1}, \code{denominador_casi_cero} y \code{evi_fuera_de_rango}.
-\item \code{sin_clasificar_conservado}: píxeles válidos que Sentinel-2 no supo
-clasificar (clase 7).
-\item \code{buffer_interno}, \code{buffer_m}, \code{pixeles_sin_borde}, \code{media_sin_borde},
-\code{desviacion_sin_borde}, \code{minimo_sin_borde} y \code{maximo_sin_borde}.
-\item \code{aerosol_media}, \code{aerosol_p90} y \code{aerosol_mayor_03} (porcentaje) en
-Landsat 4, 5 y 7 y Sentinel-2; \code{aerosol_alto}, \code{aerosol_alto_agua},
-\code{aerosol_alto_tierra} y \code{aerosol_alto_tierra_imagen} (porcentajes) en
-Landsat 8 y 9.
-}
-
-Lo que no aplica queda como \code{NA}.
+Un \code{data.frame} de clase \code{"diagnostico"} con una fila por escena, zona e
+índice. Lo que no aplica queda como \code{NA}. Las columnas son:
+\item{fecha, mision, escena, indice, resolucion_m}{Datos de la imagen y del
+índice.}
+\item{zona_imagen}{Path y row, o tesela. En \code{\link[=buscar_escenas]{buscar_escenas()}} esta columna se
+llama \code{zona}.}
+\item{zona}{Nombre del polígono, o \code{"escena completa"}.}
+\item{confianza, aviso}{\code{"suficiente"} o \code{"baja"}, y el motivo.}
+\item{media, desviacion, minimo, maximo, pixeles_media}{Estadísticas sin los
+píxeles ajustados.}
+\item{media_con_ajustados}{Media que incluye los píxeles ajustados.}
+\item{area_zona_ha, area_valida_ha}{Superficie de la zona y superficie válida, en
+hectáreas.}
+\item{pixeles_zona, pixeles_validos, porcentaje_valido}{Píxeles de la zona,
+píxeles válidos y su porcentaje.}
+\item{pixeles_ajustados, porcentaje_ajustados}{Píxeles con alguna banda negativa
+llevada a 0.}
+\item{negativos_sin_ajustar}{Píxeles con bandas negativas en \code{EVI} y \code{FAI}, que
+usan el valor original y entran en la media.}
+\item{sin_dato, nube_sombra_nieve, saturado}{Píxeles excluidos por falta de dato,
+por nube, sombra o nieve, y por saturación.}
+\item{aerosol_excluido, sin_clasificar_excluido}{Píxeles excluidos con
+\code{excluir_aerosol} y con \code{excluir_sin_clasificar}.}
+\item{reflectancia_mayor_1, denominador_casi_cero, evi_fuera_de_rango}{Píxeles
+excluidos por el valor de la reflectancia o del índice.}
+\item{sin_clasificar_conservado}{Píxeles válidos que Sentinel-2 no clasificó
+(clase 7).}
+\item{buffer_interno, buffer_m, pixeles_sin_borde}{Orilla que se quitó, en píxeles
+y en metros, y píxeles que quedaron.}
+\item{media_sin_borde, desviacion_sin_borde}{Media y desviación sin la orilla.}
+\item{minimo_sin_borde, maximo_sin_borde}{Valores extremos sin la orilla.}
+\item{aerosol_media, aerosol_p90, aerosol_mayor_03}{Aerosol en Landsat 4, 5 y 7
+y Sentinel-2; la última es un porcentaje.}
+\item{aerosol_alto, aerosol_alto_agua}{Porcentaje de aerosol alto en la zona y en
+el agua, en Landsat 8 y 9.}
+\item{aerosol_alto_tierra, aerosol_alto_tierra_imagen}{Porcentaje de aerosol alto
+en la tierra de la zona y de la imagen, en Landsat 8 y 9.}
 }
 \description{
-Resume cada índice en una tabla, con una fila por escena, zona e índice: la
-media y otras estadísticas, cuántos píxeles sirvieron, por qué se excluyeron
-los demás y un aviso cuando el resultado es poco confiable. Sirve para decidir
-qué fechas y zonas usar. No cambia los mapas ni borra nada.
+Resume cada índice en una tabla, con una fila por escena, zona e índice: la media
+y otras estadísticas, cuántos píxeles sirvieron, por qué se excluyeron los demás y
+un aviso cuando el resultado es poco confiable. Sirve para decidir qué fechas y
+zonas usar. No cambia los mapas ni borra archivos.
 }
 \details{
-\strong{¿Cuándo dice que la confianza es baja?} Cuando la media se calculó con
-menos de 30 píxeles o cuando menos del 50 \% de la zona es válida. Son valores
-de partida que puedes cambiar; no son una regla científica.
+La confianza se considera baja cuando la media se calculó con menos de 30 píxeles
+o cuando menos del 50 \% de la zona es válida. Ambos son valores de partida que
+pueden modificarse, no una regla científica.
 
-\strong{Píxeles ajustados.} Donde una banda tenía reflectancia negativa y se llevó
-a 0, el índice queda en el mapa pero no entra en \code{media}, \code{desviacion},
-\code{minimo} ni \code{maximo}. La columna \code{media_con_ajustados} los incluye, para que
-compares. Si las dos medias son muy distintas, revisa esa zona: suele pasar en
-agua y en sombras.
+Sin polígono, el porcentaje válido se calcula sobre los píxeles que tienen imagen,
+sin contar el borde vacío ni, en Landsat 7, las franjas sin dato. Con polígono, esas
+franjas cuentan como parte de la zona y reducen el porcentaje.
 
-\strong{Borde de la zona.} Los píxeles de la orilla mezclan lo de adentro con lo de
-afuera. Con \code{buffer_interno = 1} se agregan las estadísticas sin esa orilla.
-Conviene en lagos y presas; en canales angostos puede dejar la zona sin
-píxeles.
-
-\strong{Aerosol.} El aerosol (bruma, humo o polvo) no se quita, solo se informa. En
-Landsat 8 y 9 hay dos avisos: para los índices de agua, si más del 50 \% del
-agua tiene aerosol alto; para los de vegetación y manglares, si más del 10 \%
-de la tierra lo tiene. En las demás misiones se da la media, el percentil 90
-y el porcentaje mayor que 0.3. Son indicadores, no mediciones validadas.
-
-\strong{Escena completa.} Sin polígono, el porcentaje válido se calcula sobre los
-píxeles que tienen imagen, sin contar el borde vacío ni, en Landsat 7, las
-franjas sin dato.
+La desviación estándar es poblacional, es decir, se divide entre el número de
+píxeles (n) y no entre n - 1.
 }
-\examples{
-\dontrun{
-zona <- leer_poligono("C:/proyecto/lagos.gpkg", campo_id = "nombre")
-esc <- leer_escenas("C:/imagenes", poligono = zona)
-res <- calcular_indices(esc, "agua")
+\section{Píxeles ajustados}{
 
+
+Donde una banda tenía reflectancia negativa y se llevó a 0, el índice se conserva
+en el mapa, pero no entra en \code{media}, \code{desviacion}, \code{minimo} ni \code{maximo}. La
+columna \code{media_con_ajustados} sí los incluye, con el fin de comparar ambos
+valores. Si las dos medias son muy distintas, conviene revisar esa zona; esto suele
+ocurrir en agua y en sombras.
+
+En \code{EVI} y \code{FAI} las bandas negativas conservan su valor original (código 3), por lo
+que esos píxeles sí entran en las estadísticas.
+}
+
+\section{Borde de la zona}{
+
+
+Los píxeles de la orilla mezclan la señal de adentro con la de afuera. Con
+\code{buffer_interno = 1} se agregan las estadísticas sin esa orilla. La orilla se quita
+en el ráster, sin modificar el polígono: un píxel se conserva si todos sus vecinos,
+hasta \code{buffer_interno} píxeles en cualquier dirección, están en la zona. Conviene
+utilizarlo en lagos y presas; sin embargo, en canales angostos puede dejar la zona
+sin píxeles.
+}
+
+\section{Aerosol}{
+
+
+El aerosol (bruma, humo o polvo) no se quita, únicamente se informa. En Landsat 8 y
+9 hay dos avisos: i) para los índices de agua, si más del 50 \% del agua tiene
+aerosol alto, y ii) para los de vegetación y manglares, si más del 10 \% de la
+tierra lo tiene. En las demás misiones se reportan la media, el percentil 90 y el
+porcentaje mayor que 0.3. Son indicadores, no mediciones validadas.
+}
+
+\examples{
+# Imágenes de ejemplo que vienen con el paquete
+carpeta <- system.file("ejemplos", package = "Respectrales")
+zonas <- leer_poligono(file.path(carpeta, "zonas.gpkg"), campo_id = "nombre")
+tabla <- buscar_escenas(carpeta, sensor = "landsat", fecha_inicio = "2020-01-01")
+esc <- leer_escenas(tabla, poligono = zonas)
+res <- calcular_indices(esc, "MNDWI")
+
+# Una fila por fecha, zona e índice
 tabla <- diagnostico(res)
 tabla
 
-# Solo lo confiable
-tabla[tabla$confianza == "suficiente", c("fecha", "zona", "indice", "media")]
+# Píxeles excluidos por nube o sombra
+tabla[, c("fecha", "zona", "nube_sombra_nieve", "porcentaje_valido")]
 
-# Sin la orilla de los lagos
-diagnostico(res, buffer_interno = 1)
-}
+# Con al menos 90 \% de la zona válida
+estricta <- diagnostico(res, min_porcentaje_valido = 90)
+estricta$aviso
+
+# Sin la orilla de cada zona
+sin_borde <- diagnostico(res, buffer_interno = 1)
+sin_borde[, c("fecha", "zona", "media", "media_sin_borde")]
 }
 \seealso{
 \code{\link[=calcular_indices]{calcular_indices()}} para calcular los índices.

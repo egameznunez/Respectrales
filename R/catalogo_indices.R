@@ -106,7 +106,7 @@ catalogo_indices <- function() {
       res_s2         = 20L,
       para_que_sirve = "Contenido de agua de la vegetaci\u00f3n",
       notas          = "No mide la humedad del suelo",
-      referencia     = "Gao 1996, DOI 10.1016/S0034-4257(96)00067-3 (el autor lo llam\u00f3 NDWI)"
+      referencia     = "Hardisky et al. 1983, Photogrammetric Engineering and Remote Sensing 49(1), 85-92"
     ),
     definir(
       indice         = "NDRE",

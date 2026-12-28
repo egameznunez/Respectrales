@@ -1,69 +1,69 @@
 #' Buscar escenas Landsat y Sentinel-2 en una carpeta
 #'
-#' Revisa una carpeta en busca de imágenes **Landsat 4, 5, 7, 8 y 9
-#' (Collection 2, Level-2: L2SP y L2SR)** y **Sentinel-2 Level-2A**, y devuelve
-#' una tabla numerada ordenada por fecha y nombre de escena. Solo lee los
-#' archivos de metadatos (`*_MTL.txt` y `MTD_MSIL2A.xml`): no abre bandas ni
-#' descomprime imágenes completas.
+#' Revisa una carpeta en busca de imágenes Landsat 4, 5, 7, 8 y 9 (Collection 2,
+#' Level-2: L2SP y L2SR) y Sentinel-2 Level-2A, y devuelve una tabla numerada,
+#' ordenada por fecha y nombre de escena. Únicamente se leen los archivos de
+#' metadatos (`*_MTL.txt` y `MTD_MSIL2A.xml`), por lo que no se abren las bandas
+#' ni se descomprimen las imágenes completas.
 #'
 #' Si la misma escena aparece en más de un formato, se conserva la de mayor
 #' prioridad: carpeta descomprimida, luego `.tar` o `.zip`, y por último
-#' `.tar.gz` / `.tgz`. Las carpetas de resultados cuyo nombre empieza con
-#' `RES_` se ignoran.
+#' `.tar.gz` o `.tgz`. Las carpetas de resultados cuyo nombre empieza con `RES_`
+#' se ignoran.
 #'
-#' El número de escena (`n`) se asigna **antes** de filtrar por `sensor`,
-#' `fecha_inicio` o `fecha_fin`, de modo que cada escena mantiene el mismo
-#' número aunque la tabla esté filtrada.
+#' El número de escena (`n`) se asigna antes de filtrar por `sensor`,
+#' `fecha_inicio` o `fecha_fin`. Así, cada escena mantiene el mismo número aunque
+#' la tabla esté filtrada.
 #'
-#' @param carpeta Ruta a una carpeta existente que contiene las escenas (o que
-#'   es ella misma una escena descomprimida). Por defecto es `getwd()`, la
-#'   carpeta de trabajo actual de R.
-#' @param sensor Sensor a incluir en la tabla devuelta: `"todos"` (por
-#'   defecto), `"landsat"` o `"sentinel2"`, sin distinguir mayúsculas ni
-#'   minúsculas.
+#' @param carpeta Ruta a una carpeta existente que contiene las escenas, o que es
+#'   ella misma una escena descomprimida. Por defecto es `getwd()`, la carpeta de
+#'   trabajo actual de R.
+#' @param sensor Sensor que se incluye en la tabla: `"todos"` (por defecto),
+#'   `"landsat"` o `"sentinel2"`, sin distinguir mayúsculas ni minúsculas.
 #' @param fecha_inicio Fecha inicial del filtro (incluida). Acepta `NULL` (por
 #'   defecto, sin límite inicial), un objeto `Date` o texto en formato
 #'   `"AAAA-MM-DD"`.
-#' @param fecha_fin Fecha final del filtro (incluida). Acepta `NULL` (por
-#'   defecto, sin límite final), un objeto `Date` o texto en formato
-#'   `"AAAA-MM-DD"`.
-#' @param subcarpetas Valor lógico que indica si se revisan subcarpetas de
-#'   forma recursiva. Por defecto es `TRUE`. Con `FALSE`, revisa únicamente la
-#'   carpeta indicada y las escenas descomprimidas ubicadas directamente dentro
-#'   de ella.
+#' @param fecha_fin Fecha final del filtro (incluida). Acepta `NULL` (por defecto,
+#'   sin límite final), un objeto `Date` o texto en formato `"AAAA-MM-DD"`.
+#' @param subcarpetas Valor lógico que indica si también se revisan las
+#'   subcarpetas. Por defecto es `TRUE`. Con `FALSE` se revisan únicamente la
+#'   carpeta indicada y las escenas descomprimidas que estén directamente dentro de
+#'   ella.
 #'
-#' @return Un `data.frame` ordenado por `fecha` y `escena` con las columnas:
-#'   - `n`: número entero de la escena (asignado antes de filtrar).
-#'   - `fecha`: fecha de adquisición (clase `Date`).
-#'   - `satelite`: programa satelital (`"Landsat"` o `"Sentinel-2"`).
-#'   - `mision`: satélite (`"L4"`, `"L5"`, `"L7"`, `"L8"`, `"L9"`, `"S2A"`,
-#'     `"S2B"`, `"S2C"` o `"S2D"`).
-#'   - `grupo`: grupo de sensores compatibles (`"TM"`, `"ETM"`, `"OLI"` o
-#'     `"S2"`).
-#'   - `zona`: path/row de Landsat (por ejemplo `"026047"`) o tesela de
-#'     Sentinel-2 (por ejemplo `"T14QMG"`).
-#'   - `escena`: identificador del producto (`LANDSAT_PRODUCT_ID` o
-#'     `PRODUCT_URI`).
-#'   - `formato`: `"carpeta"`, `"tar"`, `"zip"` o `"tar.gz"`.
-#'   - `ruta`: ruta completa con separadores `/`.
+#' @return Un `data.frame` ordenado por `fecha` y `escena`, con las columnas:
+#'   \item{n}{Número entero de la escena, asignado antes de filtrar.}
+#'   \item{fecha}{Fecha de adquisición (clase `Date`).}
+#'   \item{satelite}{Programa satelital: `"Landsat"` o `"Sentinel-2"`.}
+#'   \item{mision}{Satélite: `"L4"`, `"L5"`, `"L7"`, `"L8"`, `"L9"`, `"S2A"`,
+#'   `"S2B"`, `"S2C"` o `"S2D"`.}
+#'   \item{grupo}{Grupo de sensores compatibles: `"TM"`, `"ETM"`, `"OLI"` o `"S2"`.}
+#'   \item{zona}{Path y row de Landsat (por ejemplo, `"026047"`) o tesela de
+#'   Sentinel-2 (por ejemplo, `"T14QMG"`). En las tablas de resultados este dato se
+#'   llama `zona_imagen`, y `zona` es el nombre del polígono.}
+#'   \item{escena}{Identificador del producto (`LANDSAT_PRODUCT_ID` o
+#'   `PRODUCT_URI`).}
+#'   \item{formato}{`"carpeta"`, `"tar"`, `"zip"` o `"tar.gz"`.}
+#'   \item{ruta}{Ruta completa, con separadores `/`.}
 #'
-#'   Si no se encuentran escenas válidas (o ninguna cumple los filtros),
-#'   devuelve la misma tabla con cero filas conservando los tipos de columna.
+#'   Si no se encuentran escenas válidas, o ninguna cumple los filtros, se devuelve
+#'   la misma tabla con cero filas y los mismos tipos de columna.
 #'
 #' @export
 #'
 #' @examples
-#' \dontrun{
-#' # Buscar todas las escenas en la carpeta de trabajo
-#' escenas <- buscar_escenas()
+#' # Imágenes de ejemplo que vienen con el paquete
+#' carpeta <- system.file("ejemplos", package = "Respectrales")
 #'
-#' # Buscar solo Sentinel-2 en un rango de fechas
-#' s2 <- buscar_escenas(
-#'   carpeta = "C:/imagenes_satelitales",
-#'   sensor = "sentinel2",
-#'   fecha_inicio = "2024-01-01",
-#'   fecha_fin = "2024-06-30"
-#' )
+#' # Todas las imágenes de la carpeta
+#' tabla <- buscar_escenas(carpeta)
+#' tabla[, c("n", "fecha", "mision", "zona", "formato")]
+#'
+#' # Solo Landsat, desde 2020
+#' buscar_escenas(carpeta, sensor = "landsat", fecha_inicio = "2020-01-01")[, 1:6]
+#'
+#' \dontrun{
+#' # Con imágenes propias se cambia la ruta por la de la carpeta
+#' buscar_escenas("C:/imagenes")
 #' }
 buscar_escenas <- function(carpeta = getwd(), sensor = "todos",
                            fecha_inicio = NULL, fecha_fin = NULL,

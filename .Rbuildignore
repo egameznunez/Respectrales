@@ -4,3 +4,5 @@
 ^referencia$
 ^\.github$
 ^LICENSE\.md$
+^data-raw$
+^documentacion$

@@ -55,6 +55,18 @@ remotes::install_github("egameznunez/Respectrales")
 Mientras el repositorio permanezca privado, se requiere permiso de acceso y un
 token personal de GitHub configurado en R (`GITHUB_PAT`).
 
+## Para practicar
+
+El paquete trae imágenes de ejemplo pequeñas e inventadas:
+
+```r
+library(Respectrales)
+carpeta <- system.file("ejemplos", package = "Respectrales")
+buscar_escenas(carpeta)
+```
+
+Todas las funciones están en `?Respectrales`.
+
 ## Nota sobre el desarrollo
 
 > Basado en scripts originales del autor. La reestructuración como paquete se realizó con asistencia de inteligencia artificial; la metodología y la validación son del autor.

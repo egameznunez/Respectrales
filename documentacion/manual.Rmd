@@ -1,0 +1,664 @@
+```{r preparar, include=FALSE}
+knitr::opts_chunk$set(message = FALSE, warning = FALSE, collapse = FALSE, comment = "##", dpi = 200,
+  fig.width = 6, fig.height = 4.4, fig.path = "figuras/", dev.args = list(type = "cairo"))
+options(width = 84, digits = 4)
+library(Respectrales)
+carpeta <- system.file("ejemplos", package = "Respectrales")
+```
+
+```{=latex}
+\part{Uso del paquete}
+```
+
+# Descripción general
+
+Respectrales es un paquete de R que calcula trece índices espectrales de vegetación, agua y manglares, y genera composiciones de color, a partir de imágenes de Sentinel-2 y de Landsat 4, 5, 7, 8 y 9. Está dirigido a estudiantes y tesistas que trabajan con imágenes satelitales y no programan, por lo que puede utilizarse por medio de ventanas o con una sola instrucción.
+
+El procesamiento de cada imagen inicia con la conversión de los números digitales a reflectancia de superficie, con los coeficientes que incluye la propia imagen. Posteriormente, se excluyen nubes, sombras de nube, nieve y píxeles defectuosos, y se recorta la zona de estudio si se proporcionó un polígono. Finalmente, se calculan los índices y se guardan los mapas con su escala de colores para QGIS, junto con una tabla que contiene los promedios, el número de píxeles válidos y un aviso cuando el resultado es poco confiable.
+
+```{=latex}
+\begin{aviso}
+```
+
+**Nota.** El paquete funciona únicamente con imágenes descargadas de las plataformas oficiales (EarthExplorer para Landsat y Copernicus Browser para Sentinel-2), de la colección y el nivel que ya incluyen la corrección atmosférica: Collection 2, Level-2 en Landsat y Level-2A en Sentinel-2 (Tabla \ref{tab:productos}). Los productos Level-1 y los de la Collection 1 de Landsat no son compatibles.
+
+```{=latex}
+\end{aviso}
+```
+
+| Satélite | Producto | Inicio del nombre |
+|:-------------|:------------------------|:------------------------------------|
+| Sentinel-2 | Level-2A | `S2A_MSIL2A_`, `S2B_MSIL2A_`, `S2C_MSIL2A_` |
+| Landsat 8 y 9 | Collection 2, Level-2 | `LC08_L2SP_`, `LC09_L2SP_` |
+| Landsat 7 | Collection 2, Level-2 | `LE07_L2SP_` |
+| Landsat 4 y 5 | Collection 2, Level-2 | `LT04_L2SP_`, `LT05_L2SP_` |
+
+: Productos compatibles. En Landsat también se aceptan los productos `L2SR`.\label{tab:productos}
+
+El nombre de Sentinel-2D (`S2D_MSIL2A_`) también se reconoce, aunque no se ha probado con una imagen real.
+
+El paquete no realiza lo siguiente:
+
+- Aplicar la corrección atmosférica a productos Level-1.
+- Unir imágenes vecinas en un mosaico.
+- Armonizar Landsat con Sentinel-2.
+- Corregir el efecto del relieve (sección \ref{sec:relieve}).
+- Rellenar las franjas sin dato de Landsat 7 (sección \ref{sec:franjas}).
+- Calcular tendencias o pruebas estadísticas.
+
+# Instalación
+
+El paquete se probó en Windows y en Linux. En Mac no se ha probado.
+
+## Windows
+
+1. Se instala R 4.1 o una versión posterior desde <https://cran.r-project.org/bin/windows/base/>, con las opciones predeterminadas. De manera opcional, puede instalarse RStudio Desktop desde <https://posit.co/download/rstudio-desktop/>.
+2. En R se instala `terra` (Hijmans, s. f.), el paquete con el que se leen las imágenes:
+
+    ```r
+    install.packages("terra")
+    ```
+
+3. Se instala Respectrales. La siguiente línea abre una ventana en la que se elige el archivo `.tar.gz` del paquete, sin descomprimirlo:
+
+    ```r
+    install.packages(file.choose(), repos = NULL, type = "source")
+    ```
+
+Si Windows pregunta por *Rtools*, no es necesario instalarlo para Respectrales.
+
+## Linux
+
+R se instala con el gestor de paquetes de la distribución. Adicionalmente, `terra` requiere las bibliotecas GDAL, GEOS, PROJ y SQLite con sus archivos de desarrollo, cuyos nombres cambian según la distribución (por lo general terminan en `-dev` o `-devel`). Posteriormente se siguen los pasos 2 y 3 de la sección anterior. La instalación de `terra` puede tardar varios minutos; sus requisitos se describen en <https://github.com/rspatial/terra>.
+
+Las ventanas de `procesar_interactivo()` requieren un escritorio gráfico y que R incluya Tcl/Tk, lo cual se comprueba con `capabilities("tcltk")`. Si falta alguno, las mismas preguntas se hacen en la consola.
+
+## Comprobación
+
+El paquete se carga cada vez que se abre R:
+
+```r
+library(Respectrales)
+```
+
+Al cargarlo se muestran la versión, el autor y el texto "Cargado correctamente". La lista de funciones se consulta con `?Respectrales`.
+
+# Imágenes y zona de estudio
+
+Las imágenes se descargan sin costo de dos páginas, ambas con registro previo. Los archivos deben conservarse como se descargan, sin descomprimirlos ni cambiarles el nombre. Los nombres de los botones que se mencionan a continuación pueden cambiar.
+
+## Landsat
+
+1. Se inicia sesión en EarthExplorer (<https://earthexplorer.usgs.gov/>).
+2. En *Search Criteria* se marca la zona en el mapa y se indican las fechas. En *Cloud Cover* se establece un máximo de nubosidad, por ejemplo, 20 %.
+3. En *Data Sets* se abre *Landsat*, luego *Landsat Collection 2 Level-2*, y se marca el satélite, por ejemplo, *Landsat 8-9 OLI/TIRS C2 L2*. Debe verificarse que diga L2 y no L1.
+4. En *Results* se utiliza *Download Options*, luego *Product Options*, y se descarga el producto completo (*Bundle*), que es un archivo `.tar`.
+
+## Sentinel-2
+
+1. Se inicia sesión en Copernicus Browser (<https://browser.dataspace.copernicus.eu/>).
+2. Se ubica la zona en el mapa y se abre la pestaña *Search*.
+3. En *Sentinel-2* se elige *MSI* y *L2A* (no L1C), se indican las fechas y se realiza la búsqueda.
+4. Se descarga el producto completo de la imagen elegida, que es un archivo `.zip`.
+
+## Polígono de la zona de estudio
+
+El polígono puede dibujarse en Google Earth (`.kml` o `.kmz`) o en QGIS (`.gpkg` o `.shp`). Con un polígono, los promedios corresponden únicamente a la zona de estudio, el cálculo tarda menos y los archivos ocupan menos espacio. Un archivo `.shp` requiere a su lado los archivos `.shx`, `.dbf` y `.prj` con el mismo nombre.
+
+# Primeros pasos
+
+La función que conviene utilizar depende de lo que se necesita (Tabla \ref{tab:elegir}).
+
+| Necesidad | Función |
+|:------------------------------------------|:---------------------------------------------|
+| Procesar imágenes sin escribir código | `procesar_interactivo()` |
+| Procesar una o varias imágenes del mismo tipo de sensor | `procesar_escenas()` |
+| Comparar fechas de distintos satélites Landsat | `procesar_multitemp()` |
+| Revisar o modificar los datos en cada paso | `buscar_escenas()`, `leer_poligono()`, `leer_escenas()`, `calcular_indices()`, `diagnostico()` y `resultados()` |
+| Crear solo imágenes de color | `buscar_escenas()`, `leer_escenas()` y `combinar_bandas()` |
+
+: Función que se utiliza según la necesidad.\label{tab:elegir}
+
+## Imágenes de ejemplo
+
+El paquete incluye cuatro imágenes pequeñas para practicar sin descargar nada. Son imágenes inventadas que representan un paisaje con un bosque, cultivos, un pueblo y un lago que disminuye con los años (Figura \ref{fig:lago}), por lo que no sirven para ningún análisis. Todos los ejemplos de este documento las utilizan y pueden copiarse sin cambios. Los renglones que empiezan con `##` son la respuesta de R, sin los mensajes de avance.
+
+```{r}
+carpeta <- system.file("ejemplos", package = "Respectrales")
+tabla <- buscar_escenas(carpeta)
+tabla[, c("n", "fecha", "mision", "formato")]
+```
+
+```{r lago, echo=FALSE, fig.width=7.2, fig.height=2.5, fig.cap="Imágenes Landsat de ejemplo en color verdadero. Las líneas amarillas corresponden a las zonas de estudio incluidas: el lago y el bosque."}
+z <- leer_poligono(file.path(carpeta, "zonas.gpkg"), campo_id = "nombre")
+e <- leer_escenas(tabla[tabla$satelite == "Landsat", ])
+k <- combinar_bandas(e, "color_verdadero", guardar = FALSE)
+op <- par(mfrow = c(1, 3))
+ti <- c("Landsat 7, 2015", "Landsat 8, 2020", "Landsat 9, 2025")
+for (i in 1:3) {
+  r <- terra::clamp(k[[i]]$reflectancia$color_verdadero, 0, 0.2)
+  terra::plotRGB(r * 1275, main = ti[i], mar = c(0.3, 0.6, 1.6, 0.6), smooth = FALSE)
+  terra::lines(z, col = "yellow", lwd = 1.4)
+}
+par(op)
+```
+
+## Procesamiento con ventanas
+
+```r
+procesar_interactivo()
+```
+
+Las ventanas preguntan, en orden, la carpeta de las imágenes, cuáles se procesan, el polígono de recorte, los índices y la carpeta de resultados. Antes de iniciar se muestra un resumen para confirmar y, al terminar, se escribe en la consola la instrucción equivalente, con la cual puede repetirse el trabajo sin ventanas. Si una ventana no aparece al frente, puede estar detrás de R o en la barra de tareas.
+
+```{=latex}
+\reserva{5cm}
+```
+
+## Procesamiento con una instrucción
+
+```r
+procesar_escenas(
+  "C:/imagenes",
+  poligono = "C:/proyecto/mi_zona.gpkg",
+  indices = c("NDVI", "NDWI"),
+  carpeta_salida = "C:/resultados"
+)
+```
+
+Las rutas se escriben con la diagonal `/`, aunque Windows las muestre con `\`. Se procesan todas las imágenes de la carpeta. Si estas provienen de sensores que no deben compararse entre sí, la función se detiene e indica cómo separarlas.
+
+## Procesamiento por pasos
+
+Cada función utiliza el resultado de la anterior, lo que permite revisar o modificar los datos entre un paso y otro. Primero se buscan las imágenes con `buscar_escenas()` y se lee el polígono con `leer_poligono()`. Posteriormente, las bandas se abren con `leer_escenas()`, los índices se calculan con `calcular_indices()` y se revisan con `diagnostico()`. Los mapas son temporales hasta que se guardan con `resultados()`. Por su parte, las composiciones de color se obtienen con `combinar_bandas()`, a partir de las mismas escenas abiertas.
+
+```{r paso-a-paso, fig.width=6.4, fig.height=3.7}
+zonas <- leer_poligono(file.path(carpeta, "zonas.gpkg"), campo_id = "nombre")
+esc <- leer_escenas(tabla[tabla$mision == "L8", ], poligono = zonas)
+res <- calcular_indices(esc, "NDVI")
+terra::plot(res[[1]]$indices$r30$NDVI, axes = FALSE)
+
+diagnostico(res)[, c("fecha", "zona", "indice", "media", "confianza")]
+```
+
+# Archivos de salida
+
+Los resultados se organizan en carpetas según su contenido (Tabla \ref{tab:carpetas}). Si no se indica `carpeta_salida`, las carpetas se crean junto a las imágenes. Dentro de cada una hay una carpeta por imagen.
+
+| Carpeta | Contenido | Función que la crea |
+|:-----------------------|:----------------------------|:--------------------------------|
+| `RES_INDICES/` | Mapas de índices, tablas y citas | `procesar_escenas()`, `resultados()` |
+| `RES_COMPOSICIONES/` | Composiciones de color | `procesar_escenas()`, `combinar_bandas()` |
+| `RES_MULTITEMP/` | Comparación de fechas de Landsat | `procesar_multitemp()` |
+| `RES_REFLECTANCIA/` | Bandas en reflectancia | `leer_escenas(guardar = TRUE)` |
+
+: Carpetas de resultados.\label{tab:carpetas}
+
+El nombre de cada archivo indica la fecha, el satélite, el contenido y el tamaño del píxel (Tabla \ref{tab:archivos}; la lista completa se encuentra en la ayuda de `resultados()`). Por ejemplo, `20250308_L9_NDVI_30m.tif` es el NDVI de una imagen Landsat 9 del 8 de marzo de 2025, a 30 m.
+
+| Final del nombre | Contenido |
+|:-----------------------------|:--------------------------------------------------|
+| `_NDVI_30m.tif` | Mapa del índice |
+| `_NDVI_30m.qml` | Escala de colores, que QGIS aplica al abrir el mapa |
+| `_resumen.csv` | Tabla con promedios, píxeles válidos y avisos |
+| `_CITA.txt` | Citas de las imágenes, los índices y el paquete |
+| `_REFL_NEGATIVA_30m.tif` | Píxeles con reflectancia negativa y las bandas en que ocurrió |
+| `_AEROSOL_ALTO_30m.tif` | Píxeles con aerosol alto (bruma, humo o polvo) en Landsat 8 y 9 |
+| `_AEROSOL_30m.tif` | Opacidad atmosférica en Landsat 4, 5 y 7 |
+| `_AEROSOL_20m.tif` | Espesor óptico de aerosoles en Sentinel-2 |
+| `lote_..._resumen.csv` | Tabla con los resultados de todas las imágenes |
+| `lote_..._estado.csv` | Estado final de cada imagen y su motivo |
+
+: Archivos principales.\label{tab:archivos}
+
+En QGIS se agregan solo los archivos `.tif`. La escala de colores se aplica si el archivo `.qml` permanece en la misma carpeta y con el mismo nombre. 
+
+Los archivos `.csv` pueden abrirse en Excel. Si el contenido aparece en una sola columna, como puede ocurrir en equipos que usan coma decimal, se importa desde el menú *Datos*, con la opción *De texto/CSV*, el origen *65001: Unicode (UTF-8)* y la coma como delimitador.
+
+# Confiabilidad de los resultados
+
+Antes de utilizar un promedio conviene revisar las columnas de la Tabla \ref{tab:confianza}. De manera predeterminada, la confianza se considera baja con menos de 30 píxeles o con menos del 50 % de la zona válida. Ambos son valores de partida que pueden modificarse, no una regla científica.
+
+| Columna | Significado | Precaución |
+|:------------------------|:----------------------------------|:-----------------------------------|
+| `confianza` | Suficiencia de los píxeles válidos | Si indica `"baja"`, el motivo está en la columna `aviso` |
+| `porcentaje_valido` | Parte de la zona que pudo utilizarse | Valores menores que 50 % |
+| `nube_sombra_nieve` | Píxeles excluidos por nubes, sombras o nieve | Si son muchos o cubren el objeto de estudio |
+| `media`, `media_con_ajustados` | Promedio sin y con los píxeles de reflectancia negativa | Si son muy distintos, lo que suele ocurrir en agua y sombras |
+| `aerosol_alto` | Porcentaje con aerosol alto en Landsat 8 y 9 | Si se menciona en `aviso`. En las demás misiones queda vacía |
+| `aerosol_media`, `aerosol_p90`, `aerosol_mayor_03` | Media, percentil 90 y porcentaje mayor que 0.3 del aerosol en Landsat 4, 5 y 7 y Sentinel-2 | Si son altos con respecto a otras fechas. En Landsat 8 y 9 quedan vacías |
+
+: Columnas para evaluar la confiabilidad de un resultado.\label{tab:confianza}
+
+En el siguiente ejemplo, una nube cubre parte del lago y el porcentaje mínimo se elevó a 90 %:
+
+```{r}
+esc <- leer_escenas(tabla[tabla$mision == "L9", ], poligono = zonas)
+revision <- diagnostico(calcular_indices(esc, "MNDWI"), min_porcentaje_valido = 90)
+revision[, c("zona", "media", "nube_sombra_nieve", "porcentaje_valido", "confianza")]
+revision$aviso
+```
+
+La máscara de nubes no es perfecta y puede conservar nubes delgadas. Por ende, el resultado debe revisarse también con la composición de color.
+
+# Comparación de fechas
+
+La función adecuada depende de los satélites que se comparan (Tabla \ref{tab:comparar}). Landsat y Sentinel-2 no se comparan entre sí, debido a que sus valores no son equivalentes.
+
+| Imágenes | Función | Tratamiento |
+|:------------------------------|:-------------------------|:----------------------------------|
+| Landsat 7 con Landsat 8 y 9 | `procesar_multitemp()` | Se ajustan los índices de vegetación de Landsat 7 |
+| Landsat 8 con Landsat 9 | `procesar_escenas()` | No requieren ajuste |
+| Landsat 4 con Landsat 5 | `procesar_escenas()` | No requieren ajuste |
+| Varias de Sentinel-2 | `procesar_escenas()` | No requieren ajuste |
+| Landsat 4 o 5 con Landsat 7, 8 o 9 | `procesar_multitemp()` | Se calculan sin ajuste y se emite un aviso |
+
+: Función que se utiliza según las imágenes que se comparan.\label{tab:comparar}
+
+Conviene comparar los mismos meses de cada año, con el fin de no confundir la época de lluvias o de secas con un cambio en el terreno. Los colores de las composiciones no deben compararse entre fechas, dado que el contraste se ajusta a cada imagen. El paquete no calcula tendencias ni pruebas estadísticas, pero la tabla que entrega puede utilizarse para realizarlas.
+
+# Índices espectrales
+
+Un índice espectral combina la reflectancia de dos o más bandas para resaltar un rasgo de la superficie. Se trata de un indicador relativo, no de una medición directa. Por ejemplo, el NDTI y el NDCI permiten comparar turbidez o clorofila entre zonas, pero no se expresan en NTU ni en mg/m³. Los índices se agrupan en tres familias: vegetación, agua y manglares. Las fórmulas se presentan en la Tabla \ref{tab:formulas} y las bandas de cada sensor en la Tabla \ref{tab:bandas}.
+
+```{r tabla-formulas, echo=FALSE, results="asis"}
+t <- indices()
+m <- c(
+  NDVI = "\\frac{N - R}{N + R}", GNDVI = "\\frac{N - V}{N + V}",
+  SAVI = "\\frac{1.5\\,(N - R)}{N + R + 0.5}", EVI = "\\frac{2.5\\,(N - R)}{N + 6R - 7.5A + 1}",
+  NDMI = "\\frac{N - S_1}{N + S_1}", NDRE = "\\frac{N - B}{N + B}",
+  NDWI = "\\frac{V - N}{V + N}", MNDWI = "\\frac{V - S_1}{V + S_1}",
+  NDTI = "\\frac{R - V}{R + V}", NDCI = "\\frac{B - R}{B + R}",
+  FAI = "N - \\left[R + (S_1 - R)\\frac{\\lambda_N - \\lambda_R}{\\lambda_{S_1} - \\lambda_R}\\right]",
+  MMRI = "\\frac{|\\mathrm{MNDWI}| - |\\mathrm{NDVI}|}{|\\mathrm{MNDWI}| + |\\mathrm{NDVI}|}",
+  MVI = "\\frac{|N - V|}{|S_1 - V|}")
+cita <- c(NDVI = "Rouse et al. (1974)", GNDVI = "Gitelson et al. (1996)", SAVI = "Huete (1988)",
+  EVI = "Huete et al. (2002)", NDMI = "Hardisky et al. (1983)", NDRE = "Gitelson y Merzlyak (1994); Barnes et al. (2000)",
+  NDWI = "McFeeters (1996)", MNDWI = "Xu (2006)", NDTI = "Lacaux et al. (2007)",
+  NDCI = "Mishra y Mishra (2012)", FAI = "Hu (2009)", MMRI = "Diniz et al. (2019)", MVI = "Baloloy et al. (2020)")
+stopifnot(identical(names(m), t$indice), identical(names(cita), t$indice))
+fam <- c(vegetacion = "Vegetación", agua = "Agua", manglares = "Manglares")
+filas <- character()
+for (f in unique(t$familia)) {
+  i <- which(t$familia == f)
+  filas <- c(filas, if (length(filas)) "\\addlinespace[2pt]\\midrule", sprintf("\\multicolumn{4}{l}{\\textit{%s}} \\\\*[2pt]", fam[[f]]),
+    sprintf("%s & $\\displaystyle %s$ & %s & %s \\\\[8pt]", t$indice[i], m[i],
+      paste0(t$bandas_sentinel2[i], ifelse(t$landsat[i] == "si", "", "; no disponible en Landsat")), cita[i]))
+}
+cat("```{=latex}\n\\begin{longtable}{@{}l@{\\hspace{1.2em}}l@{\\hspace{1.2em}}>{\\raggedright\\arraybackslash}p{4.4cm}@{\\hspace{0.8em}}>{\\raggedright\\arraybackslash}p{4.5cm}@{}}\n",
+  "\\caption{Fórmulas de los trece índices. $A$, $V$ y $R$ son la reflectancia en azul, verde y rojo; $B$, en el borde rojo; $N$, en el infrarrojo cercano; $S_1$, en el infrarrojo de onda corta (SWIR1), y $\\lambda$ es la longitud de onda central.\\label{tab:formulas}}\\\\\n",
+  "\\toprule Índice & Fórmula & Bandas en Sentinel-2 & Referencia \\\\ \\midrule\\endfirsthead\n",
+  "\\toprule Índice & Fórmula & Bandas en Sentinel-2 & Referencia \\\\ \\midrule\\endhead\n\\bottomrule\\endlastfoot\n",
+  paste(filas, collapse = "\n"), "\n\\end{longtable}\n```\n", sep = "")
+```
+
+| Banda | Sentinel-2 | Landsat 4, 5 y 7 | Landsat 8 y 9 |
+|:--------------------------|:--------------------|:------------------|:-----------------|
+| Azul | B02 (10 y 20 m) | 1 | 2 |
+| Verde | B03 (10 y 20 m) | 2 | 3 |
+| Rojo | B04 (10 y 20 m) | 3 | 4 |
+| Borde rojo | B05 (20 m) | No disponible | No disponible |
+| Infrarrojo cercano | B08 (10 m), B8A (20 m) | 4 | 5 |
+| SWIR1 | B11 (20 m) | 5 | 6 |
+| SWIR2 | B12 (20 m) | 7 | 7 |
+
+: Bandas que se utilizan en cada sensor. Todas las bandas de Landsat son de 30 m. El producto Level-2A incluye las bandas B02, B03 y B04 a 10 y a 20 m, por lo que no se remuestrean.\label{tab:bandas}
+
+```{r tabla-usos, echo=FALSE, results="asis"}
+nota <- t$notas
+nota[t$indice == "NDCI"] <- "Indicador relativo: no mide concentración de clorofila-a en mg/m³"
+nota[t$indice == "NDRE"] <- "Disponible solo en Sentinel-2"
+nota[t$indice == "MMRI"] <- "Los valores van de \u22121 a 1 y el manglar presenta valores muy negativos. No tiene un umbral universal"
+nota[t$indice == "MVI"] <- "Los valores más altos indican mayor probabilidad de manglar. No tiene límite superior"
+nota <- gsub("-1 a 1", "\u22121 a 1", nota, fixed = TRUE)
+uso <- sub(" \\(.*", "", t$para_que_sirve)
+cat("| Índice | Uso | Consideraciones |", "|:--------|:------------------------------|:------------------------------------------------|",
+  sprintf("| %s | %s | %s |", t$indice, uso, nota), "",
+  ": Uso y consideraciones de cada índice.\\label{tab:usos}", "", sep = "\n")
+```
+
+Con `indices = "todos"` se calculan las familias de vegetación y agua. Los índices de manglares se piden por separado, debido a que requieren las condiciones descritas en la sección \ref{sec:manglares}. Con `indices = "agua"` también se obtiene el NDVI, como referencia de la vegetación de la orilla.
+
+La misma información puede consultarse en R con `indices()`, que de manera predeterminada (`"todas"`) muestra los trece índices, incluidos los de manglares.
+
+# Composiciones de color
+
+El paquete incluye cinco combinaciones de bandas (Tabla \ref{tab:color} y Figura \ref{fig:colores}). Sirven para interpretar la imagen a simple vista, no para medir. A diferencia de los índices, las composiciones se generan sin máscara de calidad, con el fin de no borrar el humo ni el fuego.
+
+| Nombre | Rojo, verde y azul | Sentinel-2 | Landsat 8 y 9 | Landsat 4, 5 y 7 |
+|:------------------------|:-------------------------|:------------------------|:---------------|:------------------|
+| `"color_verdadero"` | rojo, verde, azul | B04, B03, B02 (10 m) | 4, 3, 2 | 3, 2, 1 |
+| `"infrarrojo"` | infrarrojo cercano, rojo, verde | B08, B04, B03 (10 m) | 5, 4, 3 | 4, 3, 2 |
+| `"urbano"` | SWIR2, SWIR1, rojo | B12, B11, B04 (20 m) | 7, 6, 4 | 7, 5, 3 |
+| `"vegetacion_ciudad"` | SWIR1, infrarrojo cercano, azul | B11, B8A, B02 (20 m) | 6, 5, 2 | 5, 4, 1 |
+| `"incendios"` | SWIR2, infrarrojo cercano, rojo | B12, B8A, B04 (20 m) | 7, 5, 4 | 7, 4, 3 |
+
+: Combinaciones de bandas disponibles. Las de Landsat tienen una resolución de 30 m.\label{tab:color}
+
+```{r colores, echo=FALSE, fig.width=7.2, fig.height=5, fig.cap="Imagen Sentinel-2 de ejemplo en las cinco combinaciones. En la esquina superior derecha se observa la parte quemada del bosque, que en la combinación \\texttt{incendios} aparece en rojo."}
+s <- leer_escenas(tabla[tabla$mision == "S2B", ])
+k <- combinar_bandas(s, guardar = FALSE)[[1]]$reflectancia
+op <- par(mfrow = c(2, 3))
+for (i in names(k)) {
+  r <- k[[i]]
+  q <- terra::global(r, quantile, probs = c(.02, .98), na.rm = TRUE)
+  for (j in 1:3) r[[j]] <- terra::clamp((r[[j]] - q[j, 1]) / (q[j, 2] - q[j, 1]), 0, 1) * 255
+  terra::plotRGB(r, main = i, mar = c(0.3, 0.6, 1.8, 0.6), smooth = FALSE)
+}
+par(op)
+```
+
+# Consideraciones del cálculo {#sec:calculo}
+
+## Reflectancia de superficie
+
+Los números digitales (ND) se convierten a reflectancia ($\rho$) con los coeficientes de los metadatos de cada imagen. En Landsat se utilizan el factor multiplicativo ($M$) y el aditivo ($A$) del archivo MTL (USGS, 2021, 2024):
+
+$$\rho = M \times \mathrm{ND} + A$$
+
+En Sentinel-2 se emplean el desplazamiento radiométrico y el valor de cuantificación del archivo `MTD_MSIL2A.xml`:
+
+$$\rho = \frac{\mathrm{ND} + \mathrm{BOA\_ADD\_OFFSET}}{\mathrm{BOA\_QUANTIFICATION\_VALUE}}$$
+
+El desplazamiento existe desde la línea base 04.00, que inició en enero de 2022 (ESA, s. f.). En las imágenes anteriores su valor es 0. Si una imagen con línea base 04.00 o posterior no lo incluye, la función se detiene, debido a que omitirlo produciría un cambio falso entre las imágenes anteriores y las posteriores a esa fecha.
+
+## Resolución
+
+Las bandas no se remuestrean, por lo que cada índice se obtiene a la resolución de las bandas que utiliza: 30 m en Landsat, y 10 o 20 m en Sentinel-2. Con `nir = "B8A"`, los índices de 10 m se calculan con las bandas de 20 m que incluye el producto, con el fin de que todas las capas compartan resolución. Únicamente las capas de calidad de Sentinel-2 se llevan de 20 a 10 m, por vecino más cercano.
+
+## Máscara de calidad
+
+En Landsat se utiliza la capa `QA_PIXEL`, con la cual se excluyen relleno, nube, nube dilatada, sombra de nube y nieve, además de cirros en Landsat 8 y 9. La saturación se revisa con `QA_RADSAT`, únicamente en las bandas que intervienen en cada índice (USGS, 2021, 2024). El agua se conserva.
+
+En Sentinel-2 se utiliza la clasificación de escena (en adelante SCL, por sus siglas en inglés). Se excluyen las clases 0 (sin dato), 1 (saturado o defectuoso), 2 (áreas oscuras o sombras topográficas), 3 (sombra de nube), 8 y 9 (nubes), 10 (cirros) y 11 (nieve). Se conservan las clases 4 (vegetación), 5 (sin vegetación), 6 (agua) y 7 (sin clasificar); el número de píxeles de esta última se reporta en la tabla de resultados. La clase 2 puede conservarse con `conservar_sombras = TRUE` y la 7 puede excluirse con `excluir_sin_clasificar = TRUE`.
+
+El motivo de exclusión de cada píxel se registra en la capa `estado`, cuyos códigos se describen en la ayuda de `calcular_indices()`.
+
+## Valores extremos
+
+La corrección atmosférica puede producir reflectancias negativas, sobre todo en agua y en sombras, así como valores mayores que 1 en superficies muy brillantes. El tratamiento de estos valores se resume en la Tabla \ref{tab:extremos}.
+
+| Caso | Tratamiento |
+|:------------------------------------------|:-------------------------------------------------------|
+| Número digital igual a 0 | Sin dato |
+| Reflectancia mayor que 1 en alguna banda del índice | Píxel excluido (código 21) |
+| Reflectancia negativa en índices normalizados, SAVI, MMRI y MVI | La banda se lleva a 0 y el píxel se conserva en el mapa (código 2) |
+| Reflectancia negativa en FAI y EVI | Se utiliza el valor original (código 3) |
+| Denominador menor que 0.005 (en EVI, en valor absoluto), o ambas bandas negativas en SAVI | Píxel excluido (código 22) |
+| EVI fuera del intervalo de −1 a 1 | Píxel excluido (código 23) |
+
+: Tratamiento de los valores extremos.\label{tab:extremos}
+
+Los píxeles con alguna banda llevada a 0 no intervienen en la media ni en las demás estadísticas, debido a que un valor negativo llevado a 0 produce índices en el límite de su intervalo. La tabla de resultados incluye también la media con esos píxeles, para comparar ambas. Por el contrario, los píxeles con código 3 sí intervienen en las estadísticas, debido a que conservan su valor original.
+
+La capa `REFL_NEGATIVA` indica qué bandas fueron negativas en cada píxel, por medio de la suma de los valores de la Tabla \ref{tab:negativa}. Por ejemplo, el valor 5 corresponde a azul y rojo (1 + 4), y el 0, a ninguna banda negativa. En QGIS, el archivo `.qml` ya muestra el nombre de las bandas.
+
+| Azul | Verde | Rojo | Infrarrojo cercano | SWIR1 | Borde rojo |
+|:------|:------|:------|:-------------------|:------|:-----------|
+| 1 | 2 | 4 | 8 | 16 | 32 |
+
+: Valor de cada banda en la capa `REFL_NEGATIVA`.\label{tab:negativa}
+
+## Aerosoles
+
+Los píxeles con aerosol alto se conservan y se reportan en una capa aparte, ya que excluirlos puede eliminar una parte importante de la zona. Con `excluir_aerosol = TRUE` se excluyen los píxeles con nivel de aerosol alto en `SR_QA_AEROSOL` (Landsat 8 y 9), con opacidad atmosférica mayor que 0.3 (Landsat 4, 5 y 7) o con espesor óptico de aerosoles mayor que 0.3 (Sentinel-2). En Landsat 4, 5 y 7, el límite de 0.3 proviene de la guía del producto, que relaciona los valores mayores con bruma o nubes (USGS, 2021). En Sentinel-2 es un criterio práctico del paquete.
+
+En Landsat 8 y 9 se emite un aviso cuando más del 50 % del agua tiene aerosol alto, para los índices de agua, o más del 10 % de la tierra, para los de vegetación y manglares. Sobre el agua el algoritmo estima el aerosol en lugar de medirlo, por lo que el primer aviso puede reflejar una limitación del algoritmo y no una condición real de la atmósfera.
+
+## Efecto del relieve {#sec:relieve}
+
+En terrenos montañosos, las laderas sombreadas reflejan menos luz que las iluminadas, aunque tengan la misma cubierta. Los productos Level-2A de Sentinel-2 ya incluyen una corrección de este efecto, que puede ser excesiva en zonas sombreadas debido a imprecisiones del modelo de elevación (ESA, 2022). Por su parte, las guías de Landsat no describen una corrección similar (USGS, 2021, 2024). El paquete no aplica ninguna corrección adicional.
+
+Por ende, en las laderas sombreadas los resultados deben interpretarse con cautela, sobre todo los del EVI, el SAVI y el FAI, cuyas fórmulas no compensan por completo los cambios de iluminación.
+
+## Índice de algas flotantes
+
+El FAI de Hu (2009) se definió con reflectancia corregida únicamente por dispersión de Rayleigh. En el paquete se calcula con reflectancia de superficie, por lo que sus valores no deben compararse directamente con los del artículo original. Las nubes delgadas y el brillo solar pueden producir falsos positivos. Las longitudes de onda se toman de los metadatos en Sentinel-2 y del sensor en Landsat (Tabla \ref{tab:longitudes}).
+
+| Sensor | Rojo (nm) | Infrarrojo cercano (nm) | SWIR1 (nm) |
+|:-------------------------|:-----------|:-----------------------|:-----------|
+| Landsat 4 y 5 | 660 | 830 | 1650 |
+| Landsat 7 | 660 | 835 | 1650 |
+| Landsat 8 y 9 | 655 | 865 | 1609 |
+
+: Longitudes de onda centrales para el cálculo del FAI en Landsat.\label{tab:longitudes}
+
+## Índices de manglares {#sec:manglares}
+
+El MMRI (Diniz et al., 2019) se desarrolló para series de Landsat y el MVI (Baloloy et al., 2020) para Sentinel-2 y Landsat 8. Ambos resaltan el manglar frente a otra vegetación, suelo y agua, pero no producen un mapa de manglar por sí solos, por lo que deben revisarse con datos de campo o cartografía.
+
+De preferencia se utilizan imágenes tomadas en bajamar, debido a que en pleamar disminuye la exactitud, sobre todo la del MVI. Adicionalmente, conviene recortar con un polígono de la zona costera, dado que tierra adentro se obtienen falsos positivos. El MVI puede confundir palma, cultivos de riego y estanques.
+
+Los umbrales publicados para el MVI son 4.5 en Sentinel-2 y 4.6 en Landsat 8 (Baloloy et al., 2020). Estos valores son orientativos y deben ajustarse en cada sitio. Por otra parte, el umbral de Sentinel-2 se obtuvo con la banda B08, mientras que en el paquete se utiliza B8A a 20 m. El MVI no tiene límite superior, por lo que pocos píxeles pueden elevar la media.
+
+# Armonización de Landsat 7
+
+## Fundamento
+
+Los sensores de Landsat 7 (ETM+) y de Landsat 8 y 9 (OLI) registran las mismas regiones del espectro con bandas de ancho distinto, por lo que una misma superficie puede presentar valores diferentes en cada satélite. En Estados Unidos, el NDVI y el EVI de OLI resultaron mayores que los de ETM+, y omitir el ajuste incrementó de manera artificial las tendencias de reverdecimiento (Jensen et al., 2026). La armonización reduce esa diferencia al transformar los valores de Landsat 7 para que se parezcan a los de Landsat 8 y 9.
+
+## Decisiones
+
+La función `procesar_multitemp()` ajusta únicamente Landsat 7. Landsat 8 y 9 se consideran la referencia y no se modifican. Landsat 4 y 5 se calculan sin ajuste y quedan identificados en la tabla. Sentinel-2 no se armoniza. El tratamiento depende del índice (Tabla \ref{tab:armonizacion}).
+
+| Índices | `"jensen2026"` (predeterminado) | `"roy2016"` |
+|:--------------------------|:-----------------------------------|:-------------------------|
+| NDVI y EVI | Polinomio sobre el índice | Recta en cada banda |
+| GNDVI, SAVI y NDMI | Recta en cada banda | Recta en cada banda |
+| NDWI, MNDWI, NDTI y FAI | Sin ajuste | Sin ajuste |
+| MMRI y MVI | Sin ajuste | Sin ajuste |
+
+: Ajuste que se aplica a cada índice. Con `metodo = "ninguno"` no se ajusta ninguno.\label{tab:armonizacion}
+
+Se eligió Jensen et al. (2026) como método predeterminado, debido a que sus coeficientes se obtuvieron con la Collection 2, que es la versión de las imágenes que utiliza el paquete. Roy et al. (2016) se incluye como alternativa; sus coeficientes son anteriores a esa colección.
+
+Los píxeles válidos se determinan con la reflectancia original. Así, la máscara y los códigos de estado son los mismos con ajuste y sin él, y solo cambia el valor del índice. La única excepción es el EVI con `"roy2016"`, en el que un píxel queda sin dato si el valor ajustado sale del intervalo permitido.
+
+## Ecuaciones y coeficientes
+
+El NDVI y el EVI se ajustan con un polinomio de tercer grado, donde $x$ es el índice de Landsat 7 y $y$ el valor ajustado. Los valores negativos no se modifican.
+
+$$y = b_0 + b_1 x + b_2 x^2 + b_3 x^3$$
+
+```{r coef-indice, echo=FALSE, results="asis"}
+j <- Respectrales:::coeficientes_armonizacion("jensen2026")
+f4 <- function(x) sub("^-", "\u2212", formatC(x, format = "f", digits = 4))
+cat("| Índice | $b_0$ | $b_1$ | $b_2$ | $b_3$ |", "|:---|---:|---:|---:|---:|",
+  vapply(names(j$indice), function(i) sprintf("| %s | %s |", i, paste(f4(j$indice[[i]]), collapse = " | ")), ""), "",
+  ": Coeficientes de Jensen et al. (2026) para el NDVI y el EVI, de Landsat 7 a Landsat 8 y 9.\\label{tab:coefindice}", "", sep = "\n")
+```
+
+Por ejemplo, un NDVI de 0.5 en Landsat 7 corresponde a $0.0055 + 1.2289(0.5) - 0.3197(0.5)^2 + 0.0575(0.5)^3 = 0.547$.
+
+Los demás ajustes se realizan en cada banda, con $y = b_0 + b_1 x$, donde $x$ es la reflectancia de Landsat 7. Posteriormente, el índice se calcula con las bandas ajustadas. En los cálculos se utilizan los coeficientes con todos los decimales publicados; las tablas los muestran redondeados.
+
+```{r coef-banda, echo=FALSE, results="asis"}
+r <- Respectrales:::coeficientes_armonizacion("roy2016")
+nb <- c(azul = "Azul", verde = "Verde", rojo = "Rojo", nir = "Infrarrojo cercano", swir1 = "SWIR1")
+cat("| Banda | $b_0$, Jensen | $b_1$, Jensen | $b_0$, Roy | $b_1$, Roy |", "|:---|---:|---:|---:|---:|",
+  vapply(names(nb), function(i) sprintf("| %s | %s |", nb[[i]], paste(f4(c(j$banda[[i]], r$banda[[i]])), collapse = " | ")), ""), "",
+  ": Coeficientes por banda para la reflectancia de superficie, de Jensen et al. (2026) y de Roy et al. (2016, tabla 2, mínimos cuadrados ordinarios).\\label{tab:coefbanda}", "", sep = "\n")
+```
+
+## Limitaciones
+
+El ajuste reduce la diferencia promedio entre satélites, pero no corrige cada píxel. En el NDVI, el error típico bajó de 0.060 a 0.048 (Jensen et al., 2026), por lo que es adecuado para promedios de una zona y no para comparar píxeles aislados.
+
+Los coeficientes de Jensen et al. (2026) y los de Roy et al. (2016) se obtuvieron en Estados Unidos; los primeros, con imágenes de abril a octubre de 2013 a 2021. Su aplicación en México y en otras temporadas supone que la diferencia entre sensores es similar, lo cual no se ha comprobado. Adicionalmente, Landsat 7 terminó su misión normal en abril de 2022, por lo que sus imágenes posteriores se ajustan con menos respaldo.
+
+El ajuste del GNDVI, el SAVI y el NDMI no tiene validación publicada, y así se indica en la tabla de resultados. Estos tres índices, una vez ajustados, no deben utilizarse sobre agua, debido a que los coeficientes por banda se obtuvieron para tierra.
+
+## Franjas sin dato (SLC-off) {#sec:franjas}
+
+El 31 de mayo de 2003 falló el corrector de línea de barrido (en adelante SLC, por sus siglas en inglés) de Landsat 7. Desde entonces, las imágenes tienen franjas diagonales sin dato que abarcan cerca del 22 % de la escena (Storey et al., 2005) y son más anchas hacia los bordes. El paquete no las rellena ni las interpola, por lo que permanecen sin dato en los mapas.
+
+Con un polígono, las franjas cuentan como parte de la zona y reducen `porcentaje_valido`; sin polígono, no se cuentan. Debido a que su posición cambia entre imágenes, el promedio de cada fecha puede corresponder a partes distintas de la zona. Por ende, antes de comparar fechas conviene revisar `porcentaje_valido` y el mapa, sobre todo en zonas pequeñas.
+
+# Procedimientos experimentales {#sec:experimental}
+
+## Ajuste de los índices de agua
+
+Los índices de agua de Landsat 7 no se ajustan de manera predeterminada. Los coeficientes disponibles no se obtuvieron para agua, cuya reflectancia en el infrarrojo cercano es casi nula, y la recta suma en esa banda 0.026 (Jensen et al., 2026) o 0.041 (Roy et al., 2016). Por ende, el agua puede confundirse con tierra. En una imagen real de Landsat 7, los píxeles de agua con NDWI mayor que 0 bajaron de 54 % a 10 % con los primeros coeficientes y a 1 % con los segundos.
+
+El ajuste se conserva como un experimento que solo se activa de forma explícita:
+
+```r
+procesar_multitemp("C:/imagenes", indices = "agua",
+                   armonizar_agua = "experimental",
+                   carpeta_salida = "C:/resultados_experimento")
+```
+
+Al activarlo se emite una advertencia, y en la tabla esas filas se identifican como ajuste experimental. Los mapas deben compararse siempre con los que no tienen ajuste, y no deben utilizarse para medir agua ni para reportar resultados.
+
+## Otros resultados que requieren cautela
+
+El ajuste por banda del GNDVI, el SAVI y el NDMI se aplica con ambos métodos, pero no cuenta con validación publicada. El FAI con reflectancia de superficie y el MVI con la banda B8A difieren de las condiciones de los artículos originales. Los límites de confianza (30 píxeles y 50 % de la zona), los avisos de aerosol y el límite de 0.3 en Sentinel-2 son criterios prácticos del paquete. En todos estos casos, los valores sirven para comparar zonas o fechas procesadas de la misma forma, y conviene mencionarlo si se reportan.
+
+# Tiempo de cálculo, memoria y núcleos {#sec:tiempo}
+
+## Tiempos de referencia
+
+Los tiempos de la Tabla \ref{tab:tiempos} son orientativos, debido a que cambian con el procesador, el disco, los programas abiertos y la imagen. Se midieron con imágenes completas, todos los índices de vegetación y agua, y la composición de color verdadero, en una laptop con Windows 11, procesador AMD Ryzen 7 5825U (8 núcleos), 16 GB de memoria RAM y disco SSD, conectada a la corriente.
+
+| Imágenes procesadas | `nucleos` | Tiempo | Memoria usada por R |
+|:--------------------|:----------|:--------------------|:---------------------|
+| 1 Landsat 9 | 1 | 3 a 4 minutos | 1.6 GB |
+| 1 Sentinel-2 | 1 | 7 a 8 minutos | 1.6 GB |
+| 2 Landsat (8 y 9) | 1 | cerca de 7 minutos | 1.6 GB |
+| 2 Landsat (8 y 9) | 2 | cerca de 4 minutos | 3.2 GB |
+
+: Tiempos y memoria medidos con imágenes completas.\label{tab:tiempos}
+
+## Número de núcleos según la memoria RAM
+
+El argumento `nucleos` de `procesar_escenas()` y `procesar_multitemp()` indica cuántas imágenes se procesan al mismo tiempo. No acelera una sola imagen, y los mapas son los mismos con cualquier valor. Para elegirlo se consideran unos 3 GB de memoria RAM libre por cada imagen completa (Tabla \ref{tab:ram}). La memoria libre se consulta en Windows en el Administrador de tareas, pestaña Rendimiento.
+
+| Memoria RAM libre | `nucleos` recomendado |
+|:--------------------|:------------------------------------------------------------|
+| Menos de 6 GB | 1 |
+| De 6 a 12 GB | 2 |
+| Más de 12 GB | 1 por cada 3 GB libres, sin pasar de los núcleos del procesador |
+
+: Valor recomendado de `nucleos` según la memoria RAM libre.\label{tab:ram}
+
+La memoria libre es menor que la instalada, dado que el sistema y los programas abiertos ocupan una parte. Así, en una computadora con 8 GB de RAM conviene usar `nucleos = 1`, y en una con 16 GB, probablemente 2. Únicamente se midió hasta `nucleos = 2`; los demás valores son una estimación. Si la computadora se vuelve muy lenta, debe usarse un número menor.
+
+```r
+procesar_escenas("C:/imagenes", poligono = "C:/proyecto/mi_zona.gpkg", nucleos = 2)
+```
+
+Con dos o más núcleos, Windows puede preguntar si se permite que R use la red. Esto, debido a que los procesos se comunican dentro de la misma computadora, sin salir a internet.
+
+## Espacio en disco
+
+Con todos los índices, una imagen completa de Sentinel-2 necesita unos 7 GB libres y una de Landsat, unos 3 GB. Una parte corresponde a archivos temporales, que se borran al terminar cada imagen.
+
+## Recomendaciones para computadoras modestas
+
+El tiempo, la memoria y el espacio se reducen, sobre todo, al recortar con un polígono de la zona de estudio. También conviene pedir solo los índices necesarios, por ejemplo, `indices = c("NDVI", "NDWI")`; omitir la composición de color con `combinacion = NULL`; cerrar otros programas; conectar la laptop a la corriente, y guardar las imágenes en el disco interno en lugar de una memoria USB. La tarjeta gráfica no se utiliza.
+
+# Problemas comunes
+
+| Situación | Solución |
+|:-------------------------------------|:-----------------------------------------------------|
+| `could not find function "procesar_escenas"` | Falta cargar el paquete con `library(Respectrales)`. |
+| No se encuentran imágenes | Se revisa la ruta y que la carpeta contenga los archivos `.tar` o `.zip`. |
+| La imagen es Level-1C o no es Collection 2 Level-2 | Se descarga el producto correcto: `MSIL2A` en Sentinel-2 o `L2SP` (o `L2SR`) en Landsat. |
+| El archivo está dañado o incompleto | La descarga se interrumpió y debe repetirse. |
+| Hay imágenes de sensores distintos | Se procesan por separado con `lotes`, como indica el mensaje, o con `procesar_multitemp()` si todas son Landsat. |
+| Landsat 7 presenta franjas sin dato | Es una falla del sensor desde mayo de 2003 (sección \ref{sec:franjas}). |
+| El polígono no toca la imagen | Se revisa en QGIS que ambos estén en el mismo lugar. |
+| El polígono no tiene sistema de coordenadas | Se asigna en QGIS y se guarda de nuevo, de preferencia como `.gpkg`. |
+| La ruta supera 240 caracteres | Es un límite de Windows. Se utiliza una carpeta corta, como `C:/resultados`. |
+| No se pudo reemplazar un archivo | Está abierto en QGIS o en Excel. Se cierra y se repite la instrucción. |
+| La imagen ya estaba terminada | Los resultados existentes no se recalculan, salvo con `sobrescribir = TRUE`. |
+| El proceso tarda mucho o el equipo se vuelve lento | Se consultan las recomendaciones de la sección \ref{sec:tiempo}. |
+| El disco se llena | Se recorta con un polígono o se indica una `carpeta_salida` en otro disco. |
+| El proceso se interrumpió | Se repite la misma instrucción, con lo que solo se procesan las imágenes que faltan. |
+
+: Problemas comunes y su solución.\label{tab:problemas}
+
+```{=latex}
+\clearpage
+\part{Referencia de funciones}
+```
+
+```{r funciones, echo=FALSE, results="asis"}
+cat(fichas_de_ayuda(), sep = "\n")
+```
+
+```{=latex}
+\clearpage
+\markboth{Licencia, cita y desarrollo}{Licencia, cita y desarrollo}
+```
+
+# Licencia, cita y desarrollo {.unnumbered}
+
+Respectrales es software libre con licencia GPL (>= 3). La cita recomendada es:
+
+```{r cita, echo=FALSE, results="asis"}
+p <- citar_datos()$paquete
+cat("> ", sub("(https://\\S+)", "<\\1>", p), "\n", sep = "")
+```
+
+Las citas de las imágenes y de los índices utilizados se encuentran en el archivo `_CITA.txt` de los resultados, o se obtienen con `citar_datos()`.
+
+El paquete se basa en scripts originales del autor. La reestructuración como paquete se realizó con asistencia de inteligencia artificial; la metodología y la validación son del autor.
+
+# Referencias {.unnumbered}
+
+```{=latex}
+\markboth{Referencias}{Referencias}
+```
+
+```{=latex}
+\begin{referencias}
+```
+
+Baloloy, A. B., Blanco, A. C., Sta. Ana, R. R. C., y Nadaoka, K. (2020). Development and application of a new mangrove vegetation index (MVI) for rapid and accurate mangrove mapping. *ISPRS Journal of Photogrammetry and Remote Sensing*, 166, 95–117. <https://doi.org/10.1016/j.isprsjprs.2020.06.001>
+
+Barnes, E. M., Clarke, T. R., Richards, S. E., Colaizzi, P. D., Haberland, J., Kostrzewski, M., Waller, P., Choi, C., Riley, E., Thompson, T., Lascano, R. J., Li, H., y Moran, M. S. (2000). Coincident detection of crop water stress, nitrogen status and canopy density using ground based multispectral data. *Proceedings of the 5th International Conference on Precision Agriculture*. Bloomington, MN, Estados Unidos.
+
+Diniz, C., Cortinhas, L., Nerino, G., Rodrigues, J., Sadeck, L., Adami, M., y Souza-Filho, P. W. M. (2019). Brazilian mangrove status: Three decades of satellite data analysis. *Remote Sensing*, 11(7), 808. <https://doi.org/10.3390/rs11070808>
+
+ESA. (2022). *Data Quality Report: Sentinel-2 MSI L2A* (OMPC.CS.DQR.002.05-2022, edición 50). European Space Agency.
+
+ESA. (s. f.). S2 Processing. *SentiWiki*. European Space Agency, Copernicus. <https://sentiwiki.copernicus.eu/web/s2-processing>
+
+Gitelson, A., y Merzlyak, M. N. (1994). Spectral reflectance changes associated with autumn senescence of *Aesculus hippocastanum* L. and *Acer platanoides* L. leaves. Spectral features and relation to chlorophyll estimation. *Journal of Plant Physiology*, 143(3), 286–292. <https://doi.org/10.1016/S0176-1617(11)81633-0>
+
+Gitelson, A. A., Kaufman, Y. J., y Merzlyak, M. N. (1996). Use of a green channel in remote sensing of global vegetation from EOS-MODIS. *Remote Sensing of Environment*, 58(3), 289–298. <https://doi.org/10.1016/S0034-4257(96)00072-7>
+
+Hardisky, M. A., Smart, R. M., y Klemas, V. (1983). Seasonal spectral characteristics and aboveground biomass of the tidal marsh plant, *Spartina alterniflora*. *Photogrammetric Engineering and Remote Sensing*, 49(1), 85–92.
+
+Hijmans, R. J. (s. f.). *terra: Spatial Data Analysis* [Paquete de R]. <https://CRAN.R-project.org/package=terra>
+
+Hu, C. (2009). A novel ocean color index to detect floating algae in the global oceans. *Remote Sensing of Environment*, 113(10), 2118–2129. <https://doi.org/10.1016/j.rse.2009.05.012>
+
+Huete, A. R. (1988). A soil-adjusted vegetation index (SAVI). *Remote Sensing of Environment*, 25(3), 295–309. <https://doi.org/10.1016/0034-4257(88)90106-X>
+
+Huete, A., Didan, K., Miura, T., Rodriguez, E. P., Gao, X., y Ferreira, L. G. (2002). Overview of the radiometric and biophysical performance of the MODIS vegetation indices. *Remote Sensing of Environment*, 83(1–2), 195–213. <https://doi.org/10.1016/S0034-4257(02)00096-2>
+
+Jensen, E. R., Brooks, A. C., Albano, C. M., McGwire, K. C., Morton, C., Arab, S., Crawford, C. J., y Huntington, J. L. (2026). Cross-sensor differences in Landsat Collection 2 spectral vegetation indices alter environmental inference. *Environmental Research Letters*, 21, 234033. <https://doi.org/10.1088/1748-9326/aec6b3>
+
+Lacaux, J. P., Tourre, Y. M., Vignolles, C., Ndione, J. A., y Lafaye, M. (2007). Classification of ponds from high-spatial resolution remote sensing: Application to Rift Valley Fever epidemics in Senegal. *Remote Sensing of Environment*, 106(1), 66–74. <https://doi.org/10.1016/j.rse.2006.07.012>
+
+McFeeters, S. K. (1996). The use of the Normalized Difference Water Index (NDWI) in the delineation of open water features. *International Journal of Remote Sensing*, 17(7), 1425–1432. <https://doi.org/10.1080/01431169608948714>
+
+Mishra, S., y Mishra, D. R. (2012). Normalized difference chlorophyll index: A novel model for remote estimation of chlorophyll-a concentration in turbid productive waters. *Remote Sensing of Environment*, 117, 394–406. <https://doi.org/10.1016/j.rse.2011.10.016>
+
+Rouse, J. W., Haas, R. H., Schell, J. A., y Deering, D. W. (1974). Monitoring vegetation systems in the Great Plains with ERTS. *Third ERTS-1 Symposium*, NASA SP-351, 309–317.
+
+Roy, D. P., Kovalskyy, V., Zhang, H. K., Vermote, E. F., Yan, L., Kumar, S. S., y Egorov, A. (2016). Characterization of Landsat-7 to Landsat-8 reflective wavelength and normalized difference vegetation index continuity. *Remote Sensing of Environment*, 185, 57–70. <https://doi.org/10.1016/j.rse.2015.12.024>
+
+Storey, J. C., Scaramuzza, P., Schmidt, G. L., y Barsi, J. (2005). Landsat 7 scan line corrector-off gap-filled product development. *16th William T. Pecora Memorial Symposium on Remote Sensing*. Sioux Falls, SD, Estados Unidos.
+
+USGS. (2021). *Landsat 4-7 Collection 2 Level 2 Science Product Guide* (LSDS-1618, versión 4.0). U.S. Geological Survey.
+
+USGS. (2024). *Landsat 8-9 Collection 2 Level 2 Science Product Guide* (LSDS-1619, versión 6.0). U.S. Geological Survey.
+
+Xu, H. (2006). Modification of normalised difference water index (NDWI) to enhance open water features in remotely sensed imagery. *International Journal of Remote Sensing*, 27(14), 3025–3033. <https://doi.org/10.1080/01431160600589179>
+
+```{=latex}
+\end{referencias}
+```

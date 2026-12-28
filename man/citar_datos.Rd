@@ -7,57 +7,51 @@
 citar_datos(escenas = NULL)
 }
 \arguments{
-\item{escenas}{Por defecto es \code{NULL} y da las citas de todos los productos que
-usa el paquete, con \code{AAAA} donde va el año. También acepta la tabla de
-\code{\link[=buscar_escenas]{buscar_escenas()}} o el resultado de \code{\link[=leer_escenas]{leer_escenas()}}, \code{\link[=calcular_indices]{calcular_indices()}}
-o \code{\link[=combinar_bandas]{combinar_bandas()}}, completo o una parte.}
+\item{escenas}{Por defecto es \code{NULL} y se obtienen las citas de todos los
+productos que usa el paquete, con \code{AAAA} donde va el año. También acepta la
+tabla de \code{\link[=buscar_escenas]{buscar_escenas()}} o el resultado de \code{\link[=leer_escenas]{leer_escenas()}},
+\code{\link[=calcular_indices]{calcular_indices()}} o \code{\link[=combinar_bandas]{combinar_bandas()}}, completo o una parte.}
 }
 \value{
 Una lista de clase \code{"citas"} con:
-\itemize{
-\item \code{datos}: cita de cada producto usado, sin repetir.
-\item \code{atribucion}: texto para mapas y figuras, uno por misión.
-\item \code{credito}: una línea de crédito para el pie del mapa.
-\item \code{indices}: referencias de los índices calculados; vacío si no hay índices.
-\item \code{paquete}: cita de Respectrales.
-\item \code{programas}: R y \code{terra}, con la versión instalada.
-\item \code{escenas}: \code{data.frame} con \code{escena}, \code{mision}, \code{fecha}, \code{zona} y
-\code{linea_base}.
-\item \code{armonizacion}: referencia del ajuste de Landsat 7. Solo existe si algún
-índice se ajustó con \code{\link[=procesar_multitemp]{procesar_multitemp()}}.
-\item \code{texto}: todo lo anterior por renglones, como se ve al imprimir.
-}
+\item{datos}{Cita de cada producto usado, sin repetir.}
+\item{atribucion}{Texto para mapas y figuras, uno por misión.}
+\item{credito}{Una línea de crédito para el pie del mapa.}
+\item{indices}{Referencias de los índices calculados; vacío si no hay índices.}
+\item{paquete}{Cita de Respectrales.}
+\item{programas}{R y \code{terra}, con la versión instalada.}
+\item{escenas}{\code{data.frame} con \code{escena}, \code{mision}, \code{fecha}, \code{zona} (path y row,
+o tesela) y \code{linea_base}.}
+\item{armonizacion}{Referencia del ajuste de Landsat 7. Solo existe si algún
+índice se ajustó con \code{\link[=procesar_multitemp]{procesar_multitemp()}}.}
+\item{texto}{Todo lo anterior por renglones, como se ve al imprimir.}
 }
 \description{
-Da los textos listos para copiar en una tesis, un artículo o un mapa: la cita
-de las imágenes, la atribución para mapas y figuras, la línea de crédito, las
+Genera los textos para citar en una tesis, un artículo o un mapa: la cita de las
+imágenes, la atribución para mapas y figuras, la línea de crédito, las
 referencias de los índices y la cita del paquete.
 }
 \details{
-Solo usa los datos de las escenas, así que funciona aunque las imágenes ya no
-estén en la carpeta. No necesita internet y no guarda archivos.
+Únicamente se utilizan los datos de las escenas, por lo que funciona aunque las
+imágenes ya no estén en la carpeta. No necesita internet y no guarda archivos.
 
-\strong{Sentinel-2.} El DOI de la ESA corresponde a la Colección 1, que empieza en
-la línea base 05.00. Las imágenes con una línea base anterior se citan sin
+El DOI de la ESA para Sentinel-2 corresponde a la Colección 1, que empieza en la
+línea base 05.00. Por ende, las imágenes con una línea base anterior se citan sin
 DOI.
 
-Revisa el formato que pide tu escuela o revista: puede cambiar el orden de los
-datos, pero no quites el DOI ni la atribución.
+El formato puede cambiar según la escuela o la revista. Se puede modificar el
+orden de los datos, pero deben conservarse el DOI y la atribución.
 }
 \examples{
 # Citas de todos los productos
 citar_datos()
 
-\dontrun{
-# Citas de las imágenes de una carpeta
-tabla <- buscar_escenas("C:/imagenes")
-citar_datos(tabla)
-
-# Con índices calculados agrega sus referencias
-res <- calcular_indices(leer_escenas(tabla), "NDVI")
-citas <- citar_datos(res)
-citas$atribucion
-}
+# Solo las de las imágenes utilizadas (aquí, las de ejemplo)
+carpeta <- system.file("ejemplos", package = "Respectrales")
+tabla <- buscar_escenas(carpeta, sensor = "sentinel2")
+citas <- citar_datos(tabla)
+citas$datos
+citas$credito
 }
 \seealso{
 \code{\link[=indices]{indices()}} para consultar la referencia de cada índice.

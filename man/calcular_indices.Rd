@@ -15,158 +15,162 @@ calcular_indices(
 )
 }
 \arguments{
-\item{escenas}{Resultado de \code{\link[=leer_escenas]{leer_escenas()}}: el objeto completo (\code{todas}),
-un subconjunto con corchetes simples (\code{todas[1:3]}) o una sola escena
-(\code{todas[[1]]}). Pasar una ruta de texto o la tabla de \code{\link[=buscar_escenas]{buscar_escenas()}}
-detiene la ejecución e indica usar antes \code{\link[=leer_escenas]{leer_escenas()}}.}
+\item{escenas}{Resultado de \code{\link[=leer_escenas]{leer_escenas()}}: el objeto completo (\code{todas}), un
+subconjunto con corchetes simples (\code{todas[1:3]}) o una sola escena
+(\code{todas[[1]]}). Si se indica una ruta de texto o la tabla de
+\code{\link[=buscar_escenas]{buscar_escenas()}}, la función se detiene y pide usar antes \code{\link[=leer_escenas]{leer_escenas()}}.}
 
-\item{indices}{Índices a calcular. Por defecto es \code{"todos"} (vegetación y
-agua, \strong{sin manglares}). Acepta \code{"todos"}, nombres de familia
-(\code{"vegetacion"}, \code{"agua"}, \code{"manglares"}), nombres individuales (\code{"NDVI"},
-\code{"MNDWI"}, \code{"MMRI"}, etc.) o cualquier combinación en un vector, sin
-distinguir mayúsculas ni acentos. Los repetidos se eliminan y el resultado
-respeta el orden de \code{\link[=indices]{indices()}}.}
+\item{indices}{Índices que se calculan. Por defecto es \code{"todos"} (vegetación y
+agua, sin manglares). Acepta nombres de familia (\code{"vegetacion"}, \code{"agua"},
+\code{"manglares"}), nombres individuales (\code{"NDVI"}, \code{"MNDWI"}, \code{"MMRI"}, etc.) o
+cualquier combinación en un vector, sin distinguir mayúsculas ni acentos. Los
+repetidos se eliminan y el resultado respeta el orden de \code{\link[=indices]{indices()}}.}
 
-\item{nir}{Banda del infrarrojo cercano para los índices de 10 m en
-Sentinel-2: \code{"B08"} (por defecto, salen a 10 m) o \code{"B8A"} (todos los
-índices de 10 m, incluido \code{NDTI}, se calculan a 20 m con las bandas de
-20 m del producto para que todas las capas compartan resolución). En
-Landsat no cambia el cálculo.}
+\item{nir}{Banda del infrarrojo cercano para los índices de 10 m en Sentinel-2.
+Con \code{"B08"} (por defecto) se obtienen a 10 m. Con \code{"B8A"}, todos los índices de
+10 m, incluido \code{NDTI}, se calculan a 20 m con las bandas de 20 m del producto,
+para que todas las capas compartan resolución. En Landsat no cambia el cálculo.}
 
-\item{excluir_aerosol}{Valor lógico. Por defecto es \code{FALSE}. Con \code{TRUE}
-excluye con código \code{14} los píxeles con aerosol alto. Si un píxel no tiene
-dato de aerosol se conserva; si la escena no incluye capa de aerosol,
-emite una advertencia y calcula sin ese filtro.}
+\item{excluir_aerosol}{Valor lógico. Por defecto es \code{FALSE}. Con \code{TRUE} se
+excluyen, con código \code{14}, los píxeles con aerosol alto. Si un píxel no tiene
+dato de aerosol, se conserva; si la escena no incluye la capa de aerosol, se
+emite una advertencia y se calcula sin ese filtro.}
 
-\item{excluir_sin_clasificar}{Valor lógico. Por defecto es \code{FALSE}. Con
-\code{TRUE} excluye con código \code{15} la clase \code{7} (\emph{sin clasificar}) de la capa
-\code{SCL} en Sentinel-2.}
+\item{excluir_sin_clasificar}{Valor lógico. Por defecto es \code{FALSE}. Con \code{TRUE} se
+excluye, con código \code{15}, la clase 7 (sin clasificar) de la capa \code{SCL} en
+Sentinel-2.}
 
-\item{conservar_sombras}{Valor lógico. Por defecto es \code{FALSE}. Con \code{TRUE}
-conserva la clase \code{2} (\emph{áreas oscuras / sombras topográficas}) de \code{SCL} en
-Sentinel-2. La clase \code{3} (\emph{sombra de nube}) se excluye siempre.}
+\item{conservar_sombras}{Valor lógico. Por defecto es \code{FALSE}. Con \code{TRUE} se
+conserva la clase 2 (áreas oscuras o sombras topográficas) de \code{SCL} en
+Sentinel-2. La clase 3 (sombra de nube) se excluye siempre.}
 
-\item{carpeta_temporal}{Ruta opcional a una carpeta donde guardar los
-archivos GeoTIFF temporales del cálculo. Por defecto es \code{NULL} (usa la
-carpeta temporal de R). Si se indica una ruta, se crea si no existe y
-dentro de ella se genera una subcarpeta corta \code{t_XXXX} para todos los
-archivos temporales (incluida la máscara del polígono), la cual se borra
-automáticamente al cerrar R con \code{q()} sin modificar ningún otro archivo de
-esa carpeta. Si cierras la ventana de R directamente o se apaga el equipo,
-\code{t_XXXX} puede quedarse; la próxima vez que uses la misma carpeta se te
-informará para que la borres.}
+\item{carpeta_temporal}{Ruta opcional a una carpeta para los archivos GeoTIFF
+temporales del cálculo. Por defecto es \code{NULL}, que usa la carpeta temporal de
+R. Si se indica una ruta, se crea si no existe y dentro de ella se genera una
+subcarpeta \code{t_XXXX} para todos los archivos temporales, incluida la máscara del
+polígono, la cual se borra al cerrar R con \code{q()}. Si se cierra directamente la
+ventana de R o se apaga el equipo, \code{t_XXXX} puede quedarse; la próxima vez que
+se use la misma carpeta se informa para poder borrarla.}
 }
 \value{
-Una lista de clase \code{"indices_calculados"} (siempre lista, nombrada
-con el identificador \code{meta$escena} de cada escena), cuyos elementos son
-listas de clase \code{"indices_escena"} con:
-\itemize{
-\item \code{indices}: lista con \code{r30} en Landsat, o con \code{r10} y/o \code{r20} en
-Sentinel-2 (solo las resoluciones con índices calculados). Cada elemento
-es un \code{SpatRaster} en disco con una capa por índice.
-\item \code{estado}: misma estructura y mismos nombres de capa que \code{indices}, con
-los códigos enteros de estado (\code{0}, \code{1}..\code{3}, \code{11}..\code{15}, \code{21}..\code{23}).
-\item \code{negativa}: misma lista de resoluciones, con una capa \code{REFL_NEGATIVA} que
-suma los bits de las bandas con reflectancia negativa entre las bandas
-usadas en esa resolución (\code{azul = 1}, \code{verde = 2}, \code{rojo = 4},
-\code{nir / nir_estrecho = 8}, \code{swir1 = 16}, \code{borde_rojo = 32}).
-\item \code{conteo}: \code{data.frame} con \code{resolucion} (\code{10L}, \code{20L} o \code{30L}), \code{indice},
-\code{codigo} y \code{pixeles}, incluyendo los doce códigos para cada índice aunque
-tengan \code{0} píxeles.
-\item \code{calidad}, \code{saturacion}, \code{aerosol}, \code{poligono}: los mismos objetos de la
-escena de entrada, sin cambios.
-\item \code{meta}: los metadatos de la escena más \code{calculo} (lista con \code{indices}
-calculados en esa escena, \code{nir}, \code{excluir_aerosol},
-\code{excluir_sin_clasificar}, \code{conservar_sombras}, \code{denominador_minimo},
-\code{l_savi}, \code{resolucion} por índice y \code{bandas} usadas por índice).
-}
+Una lista de clase \code{"indices_calculados"} (siempre lista, nombrada con el
+identificador \code{meta$escena} de cada escena), cuyos elementos son listas de
+clase \code{"indices_escena"} con:
+\item{indices}{Lista con \code{r30} en Landsat, o con \code{r10}, \code{r20} o ambos en
+Sentinel-2, según las resoluciones calculadas. Cada elemento es un
+\code{SpatRaster} en disco con una capa por índice.}
+\item{estado}{La misma estructura y los mismos nombres de capa que \code{indices},
+con los códigos enteros de estado.}
+\item{negativa}{La misma lista de resoluciones, con una capa \code{REFL_NEGATIVA}
+que suma los valores de las bandas con reflectancia negativa entre las usadas en
+esa resolución (\code{azul = 1}, \code{verde = 2}, \code{rojo = 4}, \code{nir} o
+\code{nir_estrecho = 8}, \code{swir1 = 16}, \code{borde_rojo = 32}).}
+\item{conteo}{\code{data.frame} con \code{resolucion} (\code{10L}, \code{20L} o \code{30L}), \code{indice},
+\code{codigo} y \code{pixeles}. Incluye los doce códigos para cada índice, aunque tengan 0
+píxeles.}
+\item{calidad, saturacion, aerosol, poligono}{Los mismos objetos de la escena
+de entrada, sin cambios.}
+\item{meta}{Los metadatos de la escena más \code{calculo}: lista con los \code{indices}
+calculados en esa escena, \code{nir}, \code{excluir_aerosol}, \code{excluir_sin_clasificar},
+\code{conservar_sombras}, \code{denominador_minimo}, \code{l_savi}, \code{resolucion} por índice y
+\code{bandas} usadas por índice.}
 }
 \description{
-Calcula índices espectrales de vegetación, agua y manglares sobre una o
-varias escenas abiertas con \code{\link[=leer_escenas]{leer_escenas()}}, leyendo y escribiendo por
-bloques sin cargar las imágenes completas en memoria. Junto con cada índice
-genera un ráster \code{estado} que explica por qué se aceptó o excluyó cada píxel,
-una capa \code{REFL_NEGATIVA} con las bandas que presentaron reflectancia negativa
-y una tabla \code{conteo} con el número de píxeles en cada código.
+Calcula índices espectrales de vegetación, agua y manglares sobre una o varias
+escenas abiertas con \code{\link[=leer_escenas]{leer_escenas()}}. La lectura y la escritura se realizan por
+bloques, sin cargar las imágenes completas en memoria. Junto con cada índice se
+genera un ráster \code{estado}, que explica por qué se aceptó o excluyó cada píxel;
+una capa \code{REFL_NEGATIVA}, con las bandas que presentaron reflectancia negativa, y
+una tabla \code{conteo}, con el número de píxeles en cada código.
 }
 \details{
-\strong{¿Qué índices existen y cómo elegirlos?} Consulta \code{indices()} para ver la
-tabla completa con fórmulas, bandas y referencias. Un índice espectral es un
-\strong{indicador relativo}, no una medición directa en unidades físicas:
-\itemize{
-\item Con \code{indices = "todos"} (por defecto) se calculan los índices de
-\strong{vegetación} (\code{NDVI}, \code{GNDVI}, \code{SAVI}, \code{EVI}, \code{NDMI}, y \code{NDRE} en
-Sentinel-2) y de \strong{agua} (\code{NDWI}, \code{MNDWI}, \code{NDTI}, \code{FAI}, y \code{NDCI} en
-Sentinel-2), \strong{sin incluir manglares}.
-\item Para \strong{agua} (\code{indices = "agua"}), se incluye también \code{NDVI}.
-\item Los índices de \strong{manglares} (\code{"manglares"}, \code{"MMRI"} o \code{"MVI"}) se piden
-de forma explícita por familia o por nombre. Recuerda que resaltan el
-manglar frente a otra vegetación, suelo y agua, pero \strong{no hacen un mapa de
-manglar por sí solos} (revisa siempre con datos de campo o cartografía):
-usa de preferencia imágenes en \strong{bajamar} (en pleamar baja la exactitud,
-sobre todo la de \code{MVI}), aplica un \strong{polígono de la zona costera} (tierra
-adentro dan falsos positivos), ten en cuenta que \code{MVI} confunde palma,
-cultivos de riego y estanques, y que el mejor índice cambia según el sitio.
-En Sentinel-2 se calculan siempre a 20 m con \code{B8A}, aunque \code{nir = "B08"}.
+Las fórmulas, las bandas y las referencias de cada índice se consultan con
+\code{\link[=indices]{indices()}}. Un índice espectral es un indicador relativo, no una medición
+directa en unidades físicas.
+
+Con \code{indices = "todos"} se calculan los índices de vegetación (\code{NDVI}, \code{GNDVI},
+\code{SAVI}, \code{EVI}, \code{NDMI} y, en Sentinel-2, \code{NDRE}) y los de agua (\code{NDWI}, \code{MNDWI},
+\code{NDTI}, \code{FAI} y, en Sentinel-2, \code{NDCI}), sin incluir los de manglares. Con
+\code{indices = "agua"} también se incluye \code{NDVI}.
+}
+\section{Índices de manglares}{
+
+
+Los índices de manglares se piden de forma explícita, ya sea por familia
+(\code{"manglares"}) o por nombre (\code{"MMRI"} o \code{"MVI"}). Estos índices resaltan el
+manglar frente a otra vegetación, suelo y agua, pero no producen un mapa de
+manglar por sí solos, por lo que deben revisarse con datos de campo o
+cartografía.
+
+De preferencia se utilizan imágenes tomadas en bajamar, debido a que en pleamar
+disminuye la exactitud, sobre todo la de \code{MVI}. Adicionalmente, conviene aplicar
+un polígono de la zona costera, dado que tierra adentro se obtienen falsos
+positivos. El \code{MVI} puede confundir palma, cultivos de riego y estanques, y el
+índice que mejor funciona cambia según el sitio. En Sentinel-2 se calculan
+siempre a 20 m con \code{B8A}, aunque se indique \code{nir = "B08"}.
 }
 
-\strong{¿Qué significa cada código de \code{estado}?} A cada píxel se le asigna un solo
-código, el primero que se cumpla en este orden:
-\itemize{
-\item \code{0}: fuera del polígono (el centro del píxel cae fuera de la zona).
-\item \code{11}: sin dato en alguna banda del índice o en las capas de calidad
-(\code{QA_PIXEL} bit 0 o ausente, \code{QA_RADSAT} ausente, o \code{SCL} 0 o ausente).
-\item \code{12}: nube, nube dilatada, sombra, nieve o cirro (\code{QA_PIXEL} bits 1, 3, 4 y
-5, más el bit 2 de cirro en Landsat 8/9; en Sentinel-2, \code{SCL} 3, 8, 9, 10 y
-11, y también \code{SCL} 2 salvo \code{conservar_sombras = TRUE}).
-\item \code{13}: píxel saturado o defectuoso (\code{QA_RADSAT} en las bandas que usa ese
-índice más oclusión de terreno o píxel perdido; \code{SCL} 1 en Sentinel-2).
-\item \code{14}: aerosol alto, únicamente cuando \code{excluir_aerosol = TRUE} (\code{SR_QA_AEROSOL}
-bits 6 y 7 encendidos en Landsat 8/9; opacidad > 0.3 en Landsat 4/5/7;
-\code{AOT} > 0.3 en Sentinel-2).
-\item \code{15}: píxel sin clasificar (\code{SCL} 7 en Sentinel-2), únicamente cuando
-\code{excluir_sin_clasificar = TRUE}.
-\item \code{21}: reflectancia mayor que \code{1} en alguna banda del índice.
-\item \code{22}: denominador casi cero (menor que \code{0.005}, o ambas bandas negativas en
-\code{SAVI}).
-\item \code{23}: valor de \code{EVI} fuera del intervalo \verb{[-1, 1]}.
-\item \code{2}: píxel \strong{válido} con alguna banda negativa ajustada a \code{0} (índices
-normalizados, \code{SAVI}, \code{MMRI} y \code{MVI}).
-\item \code{3}: píxel \strong{válido} con alguna banda negativa conservada sin ajustar
-(\code{FAI} y \code{EVI}).
-\item \code{1}: píxel \strong{válido} sin reflectancias negativas.
+\section{Códigos de estado}{
+
+
+A cada píxel se le asigna un solo código, el primero que se cumpla en el orden de
+la tabla. El ráster del índice tiene valor numérico únicamente donde \code{estado} es
+\code{1}, \code{2} o \code{3}; en los demás códigos queda sin dato (\code{NA}).\tabular{ll}{
+   Código \tab Significado \cr
+   \code{0} \tab Fuera del polígono: el centro del píxel cae fuera de la zona. \cr
+   \code{11} \tab Sin dato en alguna banda del índice o en las capas de calidad (\code{QA_PIXEL} bit 0 o ausente, \code{QA_RADSAT} ausente, o \code{SCL} 0 o ausente). \cr
+   \code{12} \tab Nube, nube dilatada, sombra, nieve o cirro (\code{QA_PIXEL} bits 1, 3, 4 y 5, más el bit 2 de cirro en Landsat 8 y 9; en Sentinel-2, \code{SCL} 3, 8, 9, 10 y 11, y también \code{SCL} 2, salvo con \code{conservar_sombras = TRUE}). \cr
+   \code{13} \tab Píxel saturado o defectuoso (\code{QA_RADSAT} en las bandas que usa ese índice, más oclusión de terreno o píxel perdido; \code{SCL} 1 en Sentinel-2). \cr
+   \code{14} \tab Aerosol alto, únicamente con \code{excluir_aerosol = TRUE} (\code{SR_QA_AEROSOL} bits 6 y 7 encendidos en Landsat 8 y 9; opacidad mayor que 0.3 en Landsat 4, 5 y 7; \code{AOT} mayor que 0.3 en Sentinel-2). \cr
+   \code{15} \tab Píxel sin clasificar (\code{SCL} 7 en Sentinel-2), únicamente con \code{excluir_sin_clasificar = TRUE}. \cr
+   \code{21} \tab Reflectancia mayor que 1 en alguna banda del índice. \cr
+   \code{22} \tab Denominador casi cero: menor que 0.005 (en \code{EVI}, en valor absoluto), o ambas bandas negativas en \code{SAVI}. \cr
+   \code{23} \tab Valor de \code{EVI} fuera del intervalo de -1 a 1. \cr
+   \code{2} \tab Píxel válido con alguna banda negativa ajustada a 0 (índices normalizados, \code{SAVI}, \code{MMRI} y \code{MVI}). \cr
+   \code{3} \tab Píxel válido con alguna banda negativa conservada sin ajustar (\code{FAI} y \code{EVI}). \cr
+   \code{1} \tab Píxel válido sin reflectancias negativas. \cr
+}
 }
 
-El ráster del índice tiene valor numérico únicamente donde \code{estado} es \code{1},
-\code{2} o \code{3}; en todos los demás códigos queda sin dato (\code{NA}).
+\section{Archivos temporales}{
 
-\strong{Resultados temporales (no usar \code{saveRDS()}).} Los mapas generados por
-\code{calcular_indices()} se escriben en archivos GeoTIFF temporales para cuidar
-la memoria RAM y \strong{se pierden automáticamente al cerrar R}. Con
-\code{carpeta_temporal = NULL} (por defecto) se usa la carpeta temporal de la
-sesión de R; si trabajas con escenas grandes (por ejemplo Sentinel-2 sin
-recortar) y tu disco principal tiene poco espacio, puedes indicar otra
-ubicación en \code{carpeta_temporal} (por ejemplo un disco externo), donde se
-creará una subcarpeta corta \code{t_XXXX} que también se borra sola al cerrar R
-sin tocar ningún otro archivo tuyo. No guardes el objeto devuelto con
-\code{saveRDS()}: en otra sesión de R los enlaces a los archivos temporales dejan
-de existir y habrá que volver a llamar a \code{\link[=leer_escenas]{leer_escenas()}} y
-\code{calcular_indices()}.
+
+Los mapas se escriben en archivos GeoTIFF temporales, con el fin de cuidar la
+memoria RAM, y se pierden al cerrar R. Para conservarlos se utiliza
+\code{\link[=resultados]{resultados()}}. No conviene guardar el objeto con \code{saveRDS()}, debido a que en
+otra sesión de R los enlaces a los archivos temporales dejan de existir y es
+necesario volver a llamar a \code{\link[=leer_escenas]{leer_escenas()}} y \code{calcular_indices()}.
+
+Si se trabaja con escenas grandes (por ejemplo, Sentinel-2 sin recortar) y el
+disco principal tiene poco espacio, en \code{carpeta_temporal} puede indicarse otra
+ubicación, como un disco externo. Ahí se crea una subcarpeta \code{t_XXXX}, que se
+borra al cerrar R sin tocar ningún otro archivo.
 }
+
 \examples{
+# Imágenes de ejemplo que vienen con el paquete
+carpeta <- system.file("ejemplos", package = "Respectrales")
+tabla <- buscar_escenas(carpeta)
+esc <- leer_escenas(tabla[tabla$mision == "L9", ])
+
+# Dos índices de una Landsat 9
+res <- calcular_indices(esc, c("NDVI", "MNDWI"))
+res
+terra::plot(res[[1]]$indices$r30, axes = FALSE, mar = c(1, 1, 2, 5))
+
+# Por qué se excluyó cada píxel: 1 es válido y 12 es nube o sombra
+terra::plot(res[[1]]$estado$r30$NDVI, type = "classes", axes = FALSE)
+subset(res[[1]]$conteo, indice == "NDVI" & pixeles > 0)
+
 \dontrun{
-# Abrir escenas recortadas a una zona de estudio y calcular vegetación y agua
+# Con imágenes propias, recortadas a la zona de estudio
 zona <- leer_poligono("C:/proyecto/area_estudio.gpkg")
 esc <- leer_escenas("C:/imagenes", poligono = zona)
-res <- calcular_indices(esc)
-print(res)
+calcular_indices(esc)
 
-# Graficar el primer índice calculado
-terra::plot(res[[1]]$indices[[1]][[1]])
-
-# Calcular índices específicos incluyendo manglares a 20 m en Sentinel-2
-manglar <- calcular_indices(
-  escenas = esc[[1]],
+# Manglares a 20 m en Sentinel-2, sin píxeles con aerosol alto
+calcular_indices(
+  esc,
   indices = c("NDVI", "MNDWI", "MMRI", "MVI"),
   nir = "B8A",
   excluir_aerosol = TRUE
@@ -174,6 +178,6 @@ manglar <- calcular_indices(
 }
 }
 \seealso{
-\code{\link[=indices]{indices()}} para consultar el catálogo de índices y \code{\link[=leer_escenas]{leer_escenas()}}
-para abrir las imágenes antes de calcular.
+\code{\link[=indices]{indices()}} para consultar el catálogo de índices, \code{\link[=leer_escenas]{leer_escenas()}} para
+abrir las imágenes y \code{\link[=resultados]{resultados()}} para guardar los mapas.
 }

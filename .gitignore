@@ -12,3 +12,7 @@ referencia/
 # Excepción para archivos sintéticos pequeños de pruebas
 !tests/testthat/fixtures/
 !tests/testthat/fixtures/**
+
+# Excepción para las imágenes de ejemplo, que son inventadas (data-raw/ejemplos.R)
+!inst/ejemplos/*.tar
+!inst/ejemplos/*.zip

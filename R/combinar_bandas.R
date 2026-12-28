@@ -1,36 +1,34 @@
 #' Crear imágenes de color combinando tres bandas
 #'
 #' Junta tres bandas de cada escena en una imagen de color para interpretarla a
-#' simple vista en QGIS. Guarda un GeoTIFF en reflectancia con su estilo `.qml`,
-#' que ya trae el contraste ajustado, y si se pide, otra versión de 8 bits lista
-#' para un documento.
+#' simple vista en QGIS. Se guarda un GeoTIFF en reflectancia con su estilo `.qml`,
+#' que ya incluye el contraste ajustado y, si se pide, otra versión de 8 bits para
+#' insertarla en un documento.
 #'
-#' **¿Qué resalta cada combinación?**
-#' - `"color_verdadero"`: como lo vería una persona desde el aire. La vegetación
-#'   se ve verde; el agua, oscura o azulada; lo construido, gris o claro.
-#' - `"infrarrojo"`: la vegetación se ve roja, más intensa cuanto más densa y
-#'   vigorosa; el agua, casi negra; lo construido, celeste, gris o verdoso.
-#' - `"urbano"`: lo construido se ve en tonos claros, grises o rosados; la
-#'   vegetación, verde; el agua, casi negra. Atraviesa mejor la bruma.
-#' - `"vegetacion_ciudad"`: la vegetación se ve verde brillante; lo
-#'   construido y el suelo desnudo, en tonos morados, rosados o anaranjados; el
-#'   agua, azul oscuro o negra.
-#' - `"incendios"`: lo quemado hace poco se ve rojo o café rojizo; la vegetación
-#'   sana, verde; lo construido, rosado; el fuego activo, naranja o amarillo muy
-#'   brillante.
+#' Las imágenes de color sirven para interpretar a simple vista, no para medir. Las
+#' nubes, el humo y el fuego no se quitan. El contraste se ajusta a cada imagen,
+#' entre los percentiles 2 y 98 de los píxeles dentro del polígono; por ende, no
+#' deben compararse los colores entre fechas ni calcularse índices con la versión de
+#' 8 bits, para lo cual se utiliza [calcular_indices()].
+#'
+#' Una imagen con muchas nubes puede verse oscura, debido a que las nubes también
+#' cuentan en el contraste. Por su parte, el fuego activo puede saturar la banda
+#' `swir2` y perder detalle.
+#'
+#' Una escena Sentinel-2 completa ocupa cerca de 1 GB por cada combinación de 10 m,
+#' por lo que conviene abrirla con un polígono.
+#'
+#' @section Combinaciones disponibles:
 #'
 #' Los tonos cambian según el lugar, la época y el contraste de cada imagen.
 #'
-#' **Sirve para interpretar a simple vista, no para medir.** Las nubes, el humo
-#' y el fuego no se quitan. El contraste se ajusta a cada imagen, entre los
-#' percentiles 2 y 98 de los píxeles dentro del polígono, así que **no compares
-#' colores entre fechas** y no calcules índices con la versión de 8 bits: para
-#' eso está [calcular_indices()]. Una imagen con muchas nubes puede verse
-#' oscura, porque las nubes también cuentan en el contraste. El fuego activo
-#' puede saturar la banda `swir2` y perder detalle.
-#'
-#' **Espacio en disco.** Una escena Sentinel-2 completa ocupa cerca de 1 GB por
-#' cada combinación de 10 m. Conviene abrirla con un polígono.
+#' | Nombre | Cómo se ve la superficie |
+#' |:---|:---|
+#' | `"color_verdadero"` | Como la vería una persona desde el aire. La vegetación se ve verde; el agua, oscura o azulada; lo construido, gris o claro. |
+#' | `"infrarrojo"` | La vegetación se ve roja, más intensa cuanto más densa y vigorosa; el agua, casi negra; lo construido, celeste, gris o verdoso. |
+#' | `"urbano"` | Lo construido se ve en tonos claros, grises o rosados; la vegetación, verde; el agua, casi negra. Atraviesa mejor la bruma. |
+#' | `"vegetacion_ciudad"` | La vegetación se ve verde brillante; lo construido y el suelo desnudo, en tonos morados, rosados o anaranjados; el agua, azul oscuro o negra. |
+#' | `"incendios"` | Lo quemado hace poco se ve rojo o café rojizo; la vegetación sana, verde; lo construido, rosado; el fuego activo, naranja o amarillo muy brillante. |
 #'
 #' @param escenas Resultado de [leer_escenas()]: completo (`todas`), una parte
 #'   (`todas[1:3]`) o una sola escena (`todas[[1]]`).
@@ -38,30 +36,28 @@
 #'   (`"color_verdadero"`, `"infrarrojo"`, `"urbano"`, `"vegetacion_ciudad"`,
 #'   `"incendios"`) o tres bandas propias en orden rojo, verde y azul, como
 #'   `c("nir", "rojo", "verde")`. Bandas disponibles: `azul`, `verde`, `rojo`,
-#'   `nir`, `swir1`, `swir2` y, solo en Sentinel-2, `borde_rojo` y
-#'   `nir_estrecho`. En Sentinel-2, si alguna banda solo existe a 20 m, la imagen
-#'   sale a 20 m y `nir` se cambia por `nir_estrecho`. Ninguna banda se
-#'   remuestrea.
-#' @param ocho_bits Por defecto es `FALSE`. Con `TRUE` guarda **además** una
-#'   versión de 8 bits (valores de 1 a 255; 0 es sin dato) con el contraste ya
-#'   aplicado.
-#' @param guardar Por defecto es `TRUE` y guarda los archivos. Con `FALSE` los
-#'   deja en la carpeta temporal de R y se pierden al cerrarla.
-#' @param carpeta_salida Carpeta donde se crea `RES_COMPOSICIONES/`. Por defecto
-#'   es `NULL` y usa la carpeta donde está cada escena.
-#' @param sobrescribir Por defecto es `FALSE` y no toca los archivos que ya
-#'   existan. Con `TRUE` los reemplaza cuando el nuevo está completo.
+#'   `nir`, `swir1`, `swir2` y, solo en Sentinel-2, `borde_rojo` y `nir_estrecho`.
+#'   En Sentinel-2, si alguna banda solo existe a 20 m, la imagen se obtiene a 20 m
+#'   y `nir` se cambia por `nir_estrecho`. Ninguna banda se remuestrea.
+#' @param ocho_bits Por defecto es `FALSE`. Con `TRUE` se guarda, además, una versión
+#'   de 8 bits (valores de 1 a 255; 0 es sin dato) con el contraste ya aplicado.
+#' @param guardar Por defecto es `TRUE` y se guardan los archivos. Con `FALSE` se
+#'   dejan en la carpeta temporal de R y se pierden al cerrarla.
+#' @param carpeta_salida Carpeta donde se crea `RES_COMPOSICIONES/`. Por defecto es
+#'   `NULL`, que usa la carpeta donde está cada escena.
+#' @param sobrescribir Por defecto es `FALSE` y no se tocan los archivos que ya
+#'   existan. Con `TRUE` se reemplazan cuando el nuevo está completo.
 #'
-#' @return Una lista de clase `"composiciones"`, siempre lista, con los nombres
-#'   de las escenas. Cada elemento contiene:
-#'   - `reflectancia`: lista con un `SpatRaster` de tres capas por combinación,
-#'     en orden rojo, verde y azul. Los valores no se recortan.
-#'   - `ocho_bits`: igual, en 8 bits; `NULL` si no se pidió.
-#'   - `limites`: `data.frame` con `combinacion`, `canal`, `banda`, `codigo`,
-#'     `p2`, `p98` y `pixeles`, para las combinaciones calculadas en esta llamada.
-#'   - `archivos`: `data.frame` con `combinacion`, `tipo` (`"reflectancia"`,
-#'     `"ocho_bits"` o `"estilo"`), `ruta` y `nuevo`.
-#'   - `meta`: los metadatos de la escena.
+#' @return Una lista de clase `"composiciones"`, siempre lista, con los nombres de
+#'   las escenas. Cada elemento contiene:
+#'   \item{reflectancia}{Lista con un `SpatRaster` de tres capas por combinación, en
+#'   orden rojo, verde y azul. Los valores no se recortan.}
+#'   \item{ocho_bits}{Lo mismo en 8 bits; `NULL` si no se pidió.}
+#'   \item{limites}{`data.frame` con `combinacion`, `canal`, `banda`, `codigo`, `p2`,
+#'   `p98` y `pixeles`, para las combinaciones calculadas en esta llamada.}
+#'   \item{archivos}{`data.frame` con `combinacion`, `tipo` (`"reflectancia"`,
+#'   `"ocho_bits"` o `"estilo"`), `ruta` y `nuevo`.}
+#'   \item{meta}{Los metadatos de la escena.}
 #'
 #' @seealso [leer_escenas()] para abrir las imágenes y [calcular_indices()] para
 #'   calcular índices.
@@ -69,19 +65,27 @@
 #' @export
 #'
 #' @examples
+#' # Imágenes de ejemplo que vienen con el paquete
+#' carpeta <- system.file("ejemplos", package = "Respectrales")
+#' tabla <- buscar_escenas(carpeta)
+#' esc <- leer_escenas(tabla[tabla$mision == "S2B", ])
+#'
+#' # Color verdadero e incendios, sin guardar archivos
+#' col <- combinar_bandas(esc, c("color_verdadero", "incendios"), guardar = FALSE)
+#' terra::plotRGB(col[[1]]$reflectancia$color_verdadero, stretch = "lin")
+#' terra::plotRGB(col[[1]]$reflectancia$incendios, stretch = "lin")
+#'
+#' # Tres bandas propias, en orden rojo, verde y azul
+#' propia <- combinar_bandas(esc, c("swir1", "nir", "rojo"), guardar = FALSE)
+#' propia[[1]]$limites[, c("canal", "banda", "codigo", "p2", "p98")]
+#'
 #' \dontrun{
-#' zona <- leer_poligono("C:/proyecto/area_estudio.gpkg")
-#' esc <- leer_escenas("C:/imagenes", poligono = zona)
+#' # Con imágenes propias: las cinco combinaciones, guardadas para QGIS
+#' esc <- leer_escenas("C:/imagenes", poligono = "C:/proyecto/area_estudio.gpkg")
+#' combinar_bandas(esc, carpeta_salida = "C:/resultados")
 #'
-#' # Las cinco combinaciones de todas las escenas
-#' res <- combinar_bandas(esc, carpeta_salida = "C:/resultados")
-#' terra::plotRGB(res[[1]]$reflectancia$color_verdadero, stretch = "lin")
-#'
-#' # Solo infrarrojo, con una versión de 8 bits para un documento
+#' # Una versión de 8 bits para insertar en un documento
 #' combinar_bandas(esc, "infrarrojo", ocho_bits = TRUE)
-#'
-#' # Tres bandas propias
-#' combinar_bandas(esc, c("swir1", "nir", "rojo"))
 #' }
 combinar_bandas <- function(escenas, combinacion = "todas", ocho_bits = FALSE,
                             guardar = TRUE, carpeta_salida = NULL,

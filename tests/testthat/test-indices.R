@@ -38,7 +38,8 @@ test_that("indices() devuelve las 13 filas en orden, sin celdas vacias y con for
   # DOI verificados presentes en referencia
   expect_match(df$referencia[df$indice == "GNDVI"], "10\\.1016/S0034-4257\\(96\\)00072-7")
   expect_match(df$referencia[df$indice == "EVI"],   "10\\.1016/S0034-4257\\(02\\)00096-2")
-  expect_match(df$referencia[df$indice == "NDMI"],  "10\\.1016/S0034-4257\\(96\\)00067-3")
+  # NIR y SWIR1 (1.55 a 1.75 um): Hardisky; Gao 1996 usa 0.86 y 1.24 um
+  expect_match(df$referencia[df$indice == "NDMI"],  "^Hardisky et al\\. 1983, .*49\\(1\\), 85-92$")
   expect_match(df$referencia[df$indice == "NDRE"],  "10\\.1016/S0176-1617\\(11\\)81633-0")
 
   # Notas de manglares contienen advertencias clave del resumen

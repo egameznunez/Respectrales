@@ -7,94 +7,109 @@
 leer_escenas(escenas, poligono = NULL, guardar = FALSE, carpeta_salida = NULL)
 }
 \arguments{
-\item{escenas}{Tabla devuelta por \code{\link[=buscar_escenas]{buscar_escenas()}}, completa o filtrada.
-También acepta un vector de texto con una o varias rutas: una carpeta
-(llama internamente a \code{\link[=buscar_escenas]{buscar_escenas()}}), un archivo \code{.tar}, \code{.tar.gz},
-\code{.tgz} o \code{.zip}, o un archivo \verb{*_MTL.txt}.}
+\item{escenas}{Tabla devuelta por \code{\link[=buscar_escenas]{buscar_escenas()}}, completa o filtrada. También
+acepta un vector de texto con una o varias rutas: una carpeta (se llama a
+\code{\link[=buscar_escenas]{buscar_escenas()}}), un archivo \code{.tar}, \code{.tar.gz}, \code{.tgz} o \code{.zip}, o un archivo
+\verb{*_MTL.txt}.}
 
-\item{poligono}{Zona de estudio opcional. Por defecto es \code{NULL} (abre la
-escena completa). Acepta el objeto \code{SpatVector} devuelto por
-\code{\link[=leer_poligono]{leer_poligono()}} o la ruta en texto a un archivo \code{.shp}, \code{.kml}, \code{.kmz} o
-\code{.gpkg} (en cuyo caso llama a \code{\link[=leer_poligono]{leer_poligono()}} uniendo todas las partes en
-una sola zona).}
+\item{poligono}{Zona de estudio opcional. Por defecto es \code{NULL}, que abre la
+escena completa. Acepta el objeto \code{SpatVector} devuelto por \code{\link[=leer_poligono]{leer_poligono()}} o
+la ruta de un archivo \code{.shp}, \code{.kml}, \code{.kmz} o \code{.gpkg}, en cuyo caso todas las
+partes se unen en una sola zona.}
 
-\item{guardar}{Valor lógico. Por defecto es \code{FALSE}. Con \code{TRUE} escribe en
-disco los archivos GeoTIFF de reflectancia y calidad dentro de una carpeta
+\item{guardar}{Valor lógico. Por defecto es \code{FALSE}. Con \code{TRUE} se escriben los
+archivos GeoTIFF de reflectancia y calidad dentro de una carpeta
 \verb{RES_REFLECTANCIA/}, sin sobrescribir archivos existentes.}
 
-\item{carpeta_salida}{Ruta a la carpeta donde se creará \verb{RES_REFLECTANCIA/}
-cuando \code{guardar = TRUE}. Por defecto es \code{NULL}, que usa la carpeta padre
-donde se ubica cada escena (\code{dirname(ruta)}), nunca dentro de la escena.}
+\item{carpeta_salida}{Carpeta donde se crea \verb{RES_REFLECTANCIA/} cuando
+\code{guardar = TRUE}. Por defecto es \code{NULL}, que usa la carpeta donde se ubica cada
+escena, nunca dentro de la escena.}
 }
 \value{
-Una lista de clase \code{"escenas"} (siempre lista, aunque contenga una
-sola escena), cuyos elementos llevan por nombre el identificador \code{escena} y
-son listas de clase \code{"escena"} con:
-\itemize{
-\item \code{refl}: lista con \code{r30} en Landsat, o con \code{r10} y \code{r20} en Sentinel-2
-(objetos \code{SpatRaster} en reflectancia, sin máscara de calidad).
-\item \code{calidad}: \code{QA_PIXEL} en Landsat o \code{SCL} de 20 m en Sentinel-2, con sus
-valores originales.
-\item \code{saturacion}: \code{QA_RADSAT} en Landsat con valores originales, o \code{NULL} en
-Sentinel-2.
-\item \code{aerosol}: \code{SR_QA_AEROSOL} en OLI (valores originales),
-\code{SR_ATMOS_OPACITY * 0.001} en TM y ETM+, o \code{AOT / AOT_QUANTIFICATION_VALUE}
-de 20 m en Sentinel-2 (\code{NULL} con aviso si falta la opacidad o el AOT).
-\item \code{poligono}: \code{SpatVector} reproyectado al sistema de coordenadas de la
-escena y recortado a su extensión, con la columna \code{id_unidad}; o \code{NULL}.
-\item \code{meta}: lista con \code{escena}, \code{satelite}, \code{mision}, \code{grupo}, \code{fecha},
-\code{zona}, \code{formato}, \code{ruta}, \code{nivel}, \code{linea_base}, \code{longitudes},
-\code{area_poligono_ha}, \code{sufijo} (final del nombre de la carpeta de
-resultados) y la tabla \code{bandas} (\code{resolucion}, \code{nombre}, \code{codigo},
-\code{escala}, \code{suma}, \code{ruta}).
-}
+Una lista de clase \code{"escenas"} (siempre lista, aunque contenga una sola
+escena), cuyos elementos llevan por nombre el identificador \code{escena} y son listas
+de clase \code{"escena"} con:
+\item{refl}{Lista con \code{r30} en Landsat, o con \code{r10} y \code{r20} en Sentinel-2
+(objetos \code{SpatRaster} en reflectancia, sin máscara de calidad).}
+\item{calidad}{\code{QA_PIXEL} en Landsat o \code{SCL} de 20 m en Sentinel-2, con sus
+valores originales.}
+\item{saturacion}{\code{QA_RADSAT} en Landsat con valores originales, o \code{NULL} en
+Sentinel-2.}
+\item{aerosol}{\code{SR_QA_AEROSOL} en Landsat 8 y 9 (valores originales),
+\code{SR_ATMOS_OPACITY * 0.001} en Landsat 4, 5 y 7, o
+\code{AOT / AOT_QUANTIFICATION_VALUE} de 20 m en Sentinel-2. Es \code{NULL}, con aviso, si
+falta la opacidad o el AOT.}
+\item{poligono}{\code{SpatVector} reproyectado al sistema de coordenadas de la escena
+y recortado a su extensión, con la columna \code{id_unidad}; o \code{NULL}.}
+\item{meta}{Lista con \code{escena}, \code{satelite}, \code{mision}, \code{grupo}, \code{fecha}, \code{zona},
+\code{formato}, \code{ruta}, \code{nivel}, \code{linea_base}, \code{longitudes}, \code{area_poligono_ha},
+\code{sufijo} (final del nombre de la carpeta de resultados) y la tabla \code{bandas}
+(\code{resolucion}, \code{nombre}, \code{codigo}, \code{escala}, \code{suma}, \code{ruta}).}
 }
 \description{
-Abre una o varias escenas \strong{Landsat 4, 5, 7, 8 y 9 (Collection 2, Level-2)}
-y \strong{Sentinel-2 Level-2A}, configura sus bandas en \strong{reflectancia de
-superficie} desde los metadatos originales y, si se indica un polígono,
-recorta la ventana de lectura a la zona de estudio. El resultado es la
-entrada de \code{calcular_indices()} y \code{combinar_bandas()}.
+Abre una o varias escenas Landsat 4, 5, 7, 8 y 9 (Collection 2, Level-2) y
+Sentinel-2 Level-2A, configura sus bandas en reflectancia de superficie a partir
+de los metadatos originales y, si se indica un polígono, recorta la ventana de
+lectura a la zona de estudio. El resultado es la entrada de \code{\link[=calcular_indices]{calcular_indices()}} y
+\code{\link[=combinar_bandas]{combinar_bandas()}}.
 }
 \details{
-\strong{¿Qué es la reflectancia?} Es la proporción de luz solar que refleja cada
-punto de la superficie terrestre en cada banda del sensor (normalmente un
-valor entre \code{0} y \code{1}), ya corregida por el efecto de la atmósfera. Convertir
-los números digitales crudos de la imagen a reflectancia permite comparar
-fechas distintas y sensores distintos de forma consistente.
+La reflectancia es la proporción de luz solar que refleja cada punto de la
+superficie en cada banda del sensor, normalmente un valor entre 0 y 1, ya
+corregida por el efecto de la atmósfera. Convertir los números digitales de la
+imagen a reflectancia permite comparar fechas distintas de forma consistente.
+}
+\section{Enlace con los archivos originales}{
 
-\strong{No mueve ni carga las imágenes en memoria.} \code{leer_escenas()} abre enlaces
-directos a las bandas originales (incluso dentro de archivos \code{.tar} y \code{.zip})
-sin descomprimirlas ni copiar sus píxeles en la memoria RAM: los valores se
-leen por bloques recién cuando otra función los necesita. Por esta razón:
-\itemize{
-\item \strong{No muevas, renombres ni borres} las carpetas o archivos comprimidos
-originales mientras estés trabajando con el objeto devuelto.
-\item \strong{No guardes el resultado con \code{saveRDS()}}: los enlaces internos de
-\code{terra} a los archivos en disco no se conservan al cerrar R. Cuando vuelvas
-a abrir tu sesión, simplemente llama otra vez a \code{leer_escenas()}.
+
+La función abre enlaces directos a las bandas originales, incluso dentro de
+archivos \code{.tar} y \code{.zip}, sin descomprimirlas ni copiar sus píxeles en la memoria
+RAM. Los valores se leen por bloques cuando otra función los necesita. Por ende,
+las carpetas o los archivos originales no deben moverse, renombrarse ni borrarse
+mientras se trabaja con el objeto devuelto.
+
+Asimismo, el resultado no debe guardarse con \code{saveRDS()}, debido a que los enlaces
+de \code{terra} a los archivos en disco no se conservan al cerrar R. En una sesión nueva
+basta con volver a llamar a \code{leer_escenas()}.
 }
 
-\strong{Tamaño al guardar en disco.} Con \code{guardar = TRUE} se escriben en disco las
-bandas en reflectancia (en decimal de 32 bits, sin máscara de nubes) y las
-capas de calidad aparte, listas para abrir en QGIS. Ten en cuenta que guardar
-una escena Sentinel-2 completa \strong{sin recortar con polígono} puede ocupar
-alrededor de \strong{2 GB} en disco.
+\section{Tamaño en disco}{
+
+
+Con \code{guardar = TRUE} se escriben las bandas en reflectancia (en decimal de 32 bits,
+sin máscara de nubes) y, aparte, las capas de calidad, para abrirlas en QGIS. Una
+escena Sentinel-2 completa, sin recortar con un polígono, puede ocupar alrededor de
+2 GB.
 }
+
 \examples{
-\dontrun{
-# Buscar y abrir todas las escenas de una carpeta recortadas a un polígono
-tabla <- buscar_escenas("C:/imagenes")
-zona <- leer_poligono("C:/proyecto/area_estudio.gpkg")
-mis_escenas <- leer_escenas(tabla, poligono = zona)
-print(mis_escenas)
+# Imágenes de ejemplo que vienen con el paquete
+carpeta <- system.file("ejemplos", package = "Respectrales")
+tabla <- buscar_escenas(carpeta)
 
-# Abrir directamente un archivo comprimido y exportar reflectancia para QGIS
-s2 <- leer_escenas(
-  escenas = "C:/imagenes/S2B_MSIL2A_20240505_T14QMH.zip",
+# Abrir todas, completas
+todas <- leer_escenas(tabla)
+todas
+
+# Abrir solo la Landsat 8, recortada a dos zonas
+zonas <- leer_poligono(file.path(carpeta, "zonas.gpkg"), campo_id = "nombre")
+esc <- leer_escenas(tabla[tabla$mision == "L8", ], poligono = zonas)
+esc
+
+# Ver la banda del infrarrojo cercano en reflectancia
+terra::plot(esc[[1]]$refl$r30$nir, axes = FALSE)
+terra::lines(esc[[1]]$poligono)
+
+\dontrun{
+# Con una imagen propia, sin descomprimirla, y guardando la reflectancia
+leer_escenas(
+  "C:/imagenes/S2B_MSIL2A_20240505_T14QMH.zip",
   poligono = "C:/proyecto/area_estudio.gpkg",
   guardar = TRUE,
   carpeta_salida = "C:/resultados"
 )
 }
+}
+\seealso{
+\code{\link[=buscar_escenas]{buscar_escenas()}} y \code{\link[=leer_poligono]{leer_poligono()}} para preparar la entrada.
 }

@@ -8,47 +8,54 @@ leer_poligono(archivo, campo_id = NULL)
 }
 \arguments{
 \item{archivo}{Ruta a un solo archivo de polígonos en formato \code{.shp}, \code{.kml},
-\code{.kmz} o \code{.gpkg} (sin distinguir mayúsculas ni minúsculas en la extensión).}
+\code{.kmz} o \code{.gpkg}, sin distinguir mayúsculas ni minúsculas en la extensión.}
 
 \item{campo_id}{Nombre de la columna que separa varias zonas de estudio. Por
 defecto es \code{NULL}, que une todos los polígonos en una sola zona llamada
-\code{"zona_total"}. Si se indica una columna, los valores repetidos se unen en
-una sola zona y los valores vacíos o \code{NA} reciben el nombre \code{"unidad_1"},
-\code{"unidad_2"}, según su posición en el archivo. En \code{.kml} y \code{.kmz} la columna
-disponible es \code{"name"}.}
+\code{"zona_total"}. Si se indica una columna, los valores repetidos se unen en una
+sola zona y los valores vacíos o \code{NA} reciben el nombre \code{"unidad_1"},
+\code{"unidad_2"}, según su posición en el archivo.}
 }
 \value{
 Un objeto \code{SpatVector} de polígonos de \code{terra}, en el sistema de
-coordenadas del archivo de entrada, con una sola columna llamada
-\code{id_unidad}.
+coordenadas del archivo de entrada, con una sola columna llamada \code{id_unidad}.
 }
 \description{
-Lee un archivo vectorial de polígonos (\code{.shp}, \code{.kml}, \code{.kmz} o \code{.gpkg}),
-verifica que tenga sistema de coordenadas y geometría de polígonos, repara
-automáticamente los cruces si existen y devuelve el resultado listo para
-recortar imágenes satelitales.
+Lee un archivo vectorial de polígonos (\code{.shp}, \code{.kml}, \code{.kmz} o \code{.gpkg}), verifica
+que tenga sistema de coordenadas y geometría de polígonos, repara los cruces si
+existen y devuelve el resultado listo para recortar imágenes satelitales.
 }
 \details{
-La función conserva el sistema de coordenadas original del archivo y no
-reproyecta: \code{leer_escenas()} reproyecta el polígono al sistema de coordenadas
-de cada escena. Tampoco modifica el archivo de entrada ni escribe archivos
+La función conserva el sistema de coordenadas original del archivo. La
+reproyección al sistema de coordenadas de cada escena se realiza en
+\code{\link[=leer_escenas]{leer_escenas()}}. El archivo de entrada no se modifica ni se escriben archivos
 junto a él.
 
-En archivos \code{.kml} y \code{.kmz} se usa un lector propio con sistema de
-coordenadas \code{EPSG:4326} que conserva huecos y polígonos múltiples; la única
-columna disponible para \code{campo_id} es \code{"name"}. En archivos GeoPackage
-(\code{.gpkg}) con varias capas, se usa la primera capa que contenga polígonos y
-se emite una advertencia indicando cuál se eligió.
+En archivos \code{.kml} y \code{.kmz} se utiliza un lector propio con sistema de coordenadas
+\code{EPSG:4326}, que conserva huecos y polígonos múltiples; la única columna disponible
+para \code{campo_id} es \code{"name"}. En archivos GeoPackage (\code{.gpkg}) con varias capas se
+utiliza la primera que contenga polígonos y se emite una advertencia que indica
+cuál se eligió.
 }
 \examples{
-\dontrun{
-# Leer un polígono y unir todas sus partes en una sola zona
-zona <- leer_poligono("C:/proyecto/area_estudio.gpkg")
+# Polígonos de ejemplo que vienen con el paquete: un lago y un bosque
+archivo <- system.file("ejemplos", "zonas.gpkg", package = "Respectrales")
 
-# Leer varias zonas separadas por un campo de atributos
-parques <- leer_poligono(
-  archivo = "C:/proyecto/parques.shp",
-  campo_id = "nombre"
-)
+# Todo junto, como una sola zona
+zona <- leer_poligono(archivo)
+zona$id_unidad
+
+# Cada zona por separado, con el nombre que tiene en la columna "nombre"
+zonas <- leer_poligono(archivo, campo_id = "nombre")
+zonas$id_unidad
+terra::plot(zonas, "id_unidad", axes = FALSE)
+
+\dontrun{
+# Con archivos propios
+leer_poligono("C:/proyecto/area_estudio.kml")
+leer_poligono("C:/proyecto/parques.shp", campo_id = "nombre")
 }
+}
+\seealso{
+\code{\link[=leer_escenas]{leer_escenas()}} para abrir las imágenes recortadas a la zona.
 }

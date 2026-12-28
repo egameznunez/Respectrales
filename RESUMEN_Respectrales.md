@@ -128,6 +128,8 @@ R puro con `terra`, `roxygen2`, `testthat` y `devtools::check()`. Funciona en Wi
 
 **Avance en porcentaje.** Todo lo que tarde muestra su avance, como en los scripts originales: al buscar o procesar varias imágenes, cuál va y el porcentaje (`Leyendo 3 de 15 (20 %): nombre.tar`); al leer o calcular una imagen por bloques, el porcentaje de filas, cada 10 % aproximadamente. Usa `message()`, para que `suppressMessages()` lo pueda callar.
 
+**Documentación (Emmanuel, 28 de diciembre de 2026).** Dos documentos: i) uno completo, en LaTeX y sobrio, con redacción académica impersonal: capítulos de uso, fórmulas, consideraciones del cálculo, armonización, procedimientos experimentales, tiempos, memoria y núcleos, la ayuda de las 12 funciones con ejemplos y las referencias; se arma con `Rscript documentacion/crear.R`, a partir de `documentacion/manual.Rmd` y de la ayuda del paquete (necesita pandoc y pdflatex), y ii) una guía breve de 2 páginas como máximo, con un cuadro de las 12 funciones, para qué sirven y sus argumentos principales, y las familias de índices solo mencionadas; lo técnico va en el completo. La instalación se explica para Linux en general, sin nombrar distribuciones. Los ejemplos usan las imágenes inventadas de `inst/ejemplos/`, que se crean con `data-raw/ejemplos.R`; solo va en `\dontrun{}` lo que necesita imágenes del usuario.
+
 **Sin pruebas estadísticas.** El paquete no incluye pruebas de hipótesis ni tendencias.
 
 ## Para una versión posterior
@@ -137,6 +139,7 @@ No programar todavía.
 - **MVI por región (nota de Emmanuel, 25 de diciembre de 2026; para una versión posterior).** El umbral del MVI cambia según el lugar, así que conviene ajustarlo con puntos de calibración locales en vez de aplicar 4.5 o 4.6 (Baloloy et al. 2020) de forma rígida. Ejemplo en México: en el sistema lagunar Teacapán–Agua Brava (Marismas Nacionales), Berlanga-Robles (2024) usó Landsat 5 TM de 2005 y obtuvo en manglar valores de 0.91 a 15.7 (50 puntos; mediana 3.4, media 4.4, desviación estándar 3.5) y de 0 a 2.3 en lagunas, marismas y otras coberturas (150 puntos; mediana 0.52, media 0.8, desviación 0.53). Su umbral fue 1.8, con 92 % de exactitud global y kappa de 0.93.
   Cifras verificadas en la versión preliminar (DOI 10.21203/rs.3.rs-3783054/v1); falta compararlas con la publicada en la revista (DOI 10.1007/s13157-024-01877-6).
   El método de Otsu es otra opción para elegir el umbral, propuesta por Emmanuel; ese artículo no lo usa. En Filipinas, Otsu dio 8.6 donde el mapa usó 3.5 (DOI 10.5194/isprs-archives-XLVI-4-W6-2021-235-2021), así que también hay que revisarlo. Otros mínimos reportados: de 2.7 a 5.0 según el sitio (DOI 10.5194/isprs-archives-XLVIII-4-W6-2022-391-2023).
+- **Velocidad (Emmanuel, 28 de diciembre de 2026).** Calcular los índices, sacar las estadísticas y guardar los mapas en una sola pasada, sin releer los temporales. Los mapas deben salir idénticos. Medido con una Landsat 9 completa: calcular, 43 % del tiempo; estadísticas, 25 %; guardar, 24 %; color, 7 %. Comprimir con varios núcleos no ayudó en Windows.
 
 ## Quién hace qué
 
