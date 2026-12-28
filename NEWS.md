@@ -1,6 +1,6 @@
 # Respectrales 0.0.0.9000
 
-* Al cargar el paquete se muestra su versión, su autor y cómo citarlo. `citation("Respectrales")` da la cita en español.
+* Al cargar el paquete se muestra su autor, cómo citarlo y la confirmación de que cargó, con la versión. `citation("Respectrales")` da la cita en español.
 * En R para Windows los mensajes de avance aparecen al momento y no todos juntos al final.
 * Nueva función `procesar_interactivo()` para procesar imágenes con ventanas y sin escribir código: pregunta paso a paso carpeta, imágenes, polígono, índices y dónde guardar, ofrece `procesar_multitemp()` si se mezclan sensores distintos de Landsat, funciona también en consola si no hay ventanas y muestra al final la instrucción equivalente para repetirla sin ventanas.
 * Nueva función `procesar_multitemp()` para comparar varias fechas de Landsat: elige los meses, ajusta los índices de Landsat 7 hacia Landsat 8 y 9 con los coeficientes de Jensen et al. (2026) o de Roy et al. (2016), y guarda en `RES_MULTITEMP/` los mapas y una sola tabla que dice qué se ajustó, con qué números y por qué. El ajuste de los índices de agua es experimental y está apagado.
