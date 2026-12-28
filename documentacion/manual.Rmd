@@ -1,0 +1,306 @@
+```{r preparar, include=FALSE}
+knitr::opts_chunk$set(message = FALSE, warning = FALSE, collapse = FALSE, comment = "", dpi = 170,
+  fig.width = 6, fig.height = 4.4, fig.path = "figuras/", dev.args = list(type = "cairo"), fig.align = "left")
+options(width = 98, digits = 4)
+library(Respectrales)
+carpeta <- system.file("ejemplos", package = "Respectrales")
+```
+
+# Primera parte: cómo se usa {.parte}
+
+# Qué hace y qué imágenes acepta
+
+Respectrales calcula trece índices espectrales de vegetación, agua y manglares, y crea imágenes de color, con imágenes de **Sentinel-2** y **Landsat 4, 5, 7, 8 y 9**. Por cada imagen hace esto:
+
+1. Convierte los números de la imagen a reflectancia de superficie, con los datos que trae la propia imagen.
+2. Quita nubes, sombras de nube, nieve y píxeles dañados.
+3. Recorta a tu zona de estudio, si diste un polígono.
+4. Calcula los índices y guarda los mapas con sus colores para QGIS.
+5. Entrega una tabla con los promedios, cuántos píxeles sirvieron y un aviso cuando el resultado es poco confiable.
+
+Solo acepta productos que ya tienen corrección atmosférica:
+
+| Satélite | Producto que sirve | Cómo empieza el nombre | Lo que no sirve |
+|:---|:---|:---|:---|
+| Sentinel-2 | Level-2A | `S2A_MSIL2A_`, `S2B_MSIL2A_`, `S2C_MSIL2A_` | Level-1C (`MSIL1C`) |
+| Landsat 8 y 9 | Collection 2, Level-2 | `LC08_L2SP_`, `LC09_L2SP_` | Level-1 (`L1TP`) y Collection 1 |
+| Landsat 7 | Collection 2, Level-2 | `LE07_L2SP_` | Level-1 y Collection 1 |
+| Landsat 4 y 5 | Collection 2, Level-2 | `LT04_L2SP_`, `LT05_L2SP_` | Level-1 y Collection 1 |
+
+En Landsat también sirven los productos `L2SR`.
+
+# Instalar
+
+Está probado en **Windows** y en **Linux (Fedora)**. En Mac no se ha probado.
+
+## En Windows
+
+1. Instala R desde [cran.r-project.org](https://cran.r-project.org/bin/windows/base/) con las opciones que trae. Necesitas R 4.1 o una versión más nueva.
+2. Si quieres trabajar más cómodo, instala también [RStudio Desktop](https://posit.co/download/rstudio-desktop/). Es opcional.
+3. Abre R o RStudio e instala `terra`, el paquete que lee las imágenes:
+
+    ```r
+    install.packages("terra")
+    ```
+
+4. Instala Respectrales. Al correr esta línea se abre una ventana: elige el archivo `Respectrales_….tar.gz` que descargaste, sin descomprimirlo.
+
+    ```r
+    install.packages(file.choose(), repos = NULL, type = "source")
+    ```
+
+Si Windows pregunta por *Rtools*, no hace falta para Respectrales.
+
+## En Fedora
+
+Instala primero las bibliotecas que usa `terra` y después sigue los pasos 3 y 4 de Windows. La instalación de `terra` tarda varios minutos.
+
+```bash
+sudo dnf install R R-devel gdal gdal-devel geos-devel proj-devel sqlite-devel
+```
+
+## Comprobar que quedó bien
+
+Cada vez que abras R, carga el paquete antes de usarlo:
+
+```r
+library(Respectrales)
+```
+
+Debe aparecer la versión, el autor y, al final, "Cargado correctamente". Para ver la lista de funciones escribe `?Respectrales`.
+
+# Conseguir imágenes y zona de estudio
+
+Las dos páginas son gratuitas y piden crear una cuenta. Guarda las imágenes tal como se descargan: **no las descomprimas ni les cambies el nombre**.
+
+## Landsat, en EarthExplorer
+
+1. Entra a [earthexplorer.usgs.gov](https://earthexplorer.usgs.gov/) y abre tu sesión con *Login*.
+2. En *Search Criteria* marca tu zona en el mapa y escribe las fechas. En *Cloud Cover* pon un máximo, por ejemplo 20 %.
+3. En *Data Sets* abre **Landsat** y luego **Landsat Collection 2 Level-2**. Marca el satélite, por ejemplo *Landsat 8-9 OLI/TIRS C2 L2*. Cuida que diga **L2**, no L1.
+4. En *Results*, usa el botón *Download Options* de la imagen, luego *Product Options*, y descarga el paquete completo (*Bundle*), un archivo `.tar`.
+
+## Sentinel-2, en Copernicus Browser
+
+1. Entra a [browser.dataspace.copernicus.eu](https://browser.dataspace.copernicus.eu/) y abre tu sesión.
+2. Ubica tu zona en el mapa y abre la pestaña *Search*.
+3. En *Sentinel-2* elige *MSI* y **L2A**, no L1C. Escribe las fechas y presiona *Search*.
+4. En la imagen que quieras, usa el botón de descarga del producto completo. Es un archivo `.zip`.
+
+Los nombres de los botones de estas páginas pueden cambiar.
+
+## Tu zona de estudio
+
+Sirve un polígono dibujado en Google Earth (`.kml` o `.kmz`) o en QGIS (`.gpkg` o `.shp`). Con un polígono, los promedios salen solo de tu zona, el cálculo tarda mucho menos y los archivos ocupan menos. Un `.shp` necesita a su lado los archivos `.shx`, `.dbf` y `.prj` con el mismo nombre.
+
+# Primeros pasos
+
+## Con las imágenes de ejemplo
+
+El paquete trae cuatro imágenes pequeñas para practicar sin descargar nada. Son **inventadas**: un paisaje dibujado con cuentas, con un bosque, cultivos, un pueblo y un lago que se hace más chico con los años. No sirven para ningún análisis.
+
+```{r}
+carpeta <- system.file("ejemplos", package = "Respectrales")
+tabla <- buscar_escenas(carpeta)
+tabla[, c("n", "fecha", "mision", "formato")]
+```
+
+```{r ejemplo-lago, echo=FALSE, fig.width=7.2, fig.height=2.5, fig.cap="Las tres imágenes Landsat de ejemplo en color verdadero. Las líneas amarillas son las zonas de estudio de ejemplo: el lago y el bosque."}
+z <- leer_poligono(file.path(carpeta, "zonas.gpkg"), campo_id = "nombre")
+e <- leer_escenas(tabla[tabla$satelite == "Landsat", ])
+k <- combinar_bandas(e, "color_verdadero", guardar = FALSE)
+op <- par(mfrow = c(1, 3))
+ti <- c("Landsat 7, 2015", "Landsat 8, 2020", "Landsat 9, 2025")
+for (i in 1:3) {
+  r <- terra::clamp(k[[i]]$reflectancia$color_verdadero, 0, 0.2)
+  terra::plotRGB(r * 1275, main = ti[i], mar = c(0.3, 0.6, 1.6, 0.6), smooth = FALSE)
+  terra::lines(z, col = "yellow", lwd = 1.4)
+}
+par(op)
+```
+
+Todos los ejemplos de este documento usan estas imágenes: puedes copiarlos y correrlos tal cual. Debajo de cada uno está lo que devuelve R, sin los mensajes de avance.
+
+## Opción 1: con ventanas, sin escribir código
+
+```r
+procesar_interactivo()
+```
+
+Se abren ventanas que preguntan, en orden: la carpeta de tus imágenes, cuáles procesar, si recortar a tu polígono, qué índices calcular y dónde guardar. Antes de empezar muestra un resumen para que confirmes. Al final escribe en la consola la instrucción equivalente, para repetir el trabajo sin ventanas.
+
+Si no ves una ventana, búscala detrás de R o en la barra de tareas.
+
+## Opción 2: con una sola instrucción
+
+```r
+procesar_escenas(
+  "C:/imagenes",
+  poligono = "C:/proyecto/mi_zona.gpkg",
+  indices = c("NDVI", "NDWI"),
+  carpeta_salida = "C:/resultados"
+)
+```
+
+Escribe las rutas con la diagonal `/`, aunque Windows las muestre con `\`. Procesa todas las imágenes de la carpeta; si son de satélites que no se deben comparar entre sí, se detiene y te dice cómo separarlas.
+
+## Opción 3: paso a paso
+
+Sirve cuando quieres ver o cambiar algo entre un paso y otro. Cada función usa lo que devolvió la anterior:
+
+```{=html}
+<div class="flujo"><div class="fila"><span>buscar_escenas()</span><i></i><span>leer_escenas()</span><i></i><span>calcular_indices()</span><i></i><span>diagnostico()</span><i></i><span>resultados()</span></div>
+<div class="fila dos"><span class="claro">leer_poligono()</span><em>da la zona a leer_escenas()</em><span class="claro">combinar_bandas()</span><em>usa lo que da leer_escenas()</em></div></div>
+```
+
+```{r paso-a-paso, fig.width=6.4, fig.height=3.7}
+zonas <- leer_poligono(file.path(carpeta, "zonas.gpkg"), campo_id = "nombre")
+esc <- leer_escenas(tabla[tabla$mision == "L8", ], poligono = zonas)
+res <- calcular_indices(esc, "NDVI")
+terra::plot(res[[1]]$indices$r30$NDVI)
+
+diagnostico(res)[, c("fecha", "zona", "indice", "media", "porcentaje_valido", "confianza")]
+```
+
+Los mapas de `calcular_indices()` son temporales. Para conservarlos usa `resultados()`.
+
+# Los archivos que quedan
+
+Con `carpeta_salida = "C:/resultados"` aparecen estas carpetas. Si no la indicas, se crean junto a tus imágenes.
+
+| Carpeta | Qué guarda | Quién la crea |
+|:---|:---|:---|
+| `RES_INDICES/` | Mapas de índices, tablas y citas | `procesar_escenas()`, `resultados()` |
+| `RES_COMPOSICIONES/` | Imágenes de color | `procesar_escenas()`, `combinar_bandas()` |
+| `RES_MULTITEMP/` | Comparación de fechas de Landsat | `procesar_multitemp()` |
+| `RES_REFLECTANCIA/` | Bandas en reflectancia | `leer_escenas(guardar = TRUE)` |
+
+Dentro hay una carpeta por imagen. El nombre de cada archivo dice la fecha, el satélite, el contenido y el tamaño del píxel: `20250308_L9_NDVI_30m.tif` es el NDVI de una Landsat 9 del 8 de marzo de 2025, a 30 m.
+
+| Archivo | Para qué sirve |
+|:---|:---|
+| `…_NDVI_30m.tif` | El mapa del índice |
+| `…_NDVI_30m.qml` | Los colores; QGIS los aplica solo |
+| `…_resumen.csv` | La tabla con promedios, píxeles válidos y avisos |
+| `…_CITA.txt` | Las citas de las imágenes, los índices y el paquete |
+| `…_REFL_NEGATIVA_30m.tif` | Dónde hubo reflectancia negativa, y en qué bandas |
+| `…_AEROSOL_ALTO_30m.tif` | Dónde había mucha bruma, humo o polvo |
+| `lote_…_resumen.csv` | La tabla de todas las imágenes juntas |
+| `lote_…_estado.csv` | Cómo le fue a cada imagen y por qué |
+
+**En QGIS**, arrastra solo los archivos `.tif`. Los colores aparecen si el `.qml` sigue en la misma carpeta y con el mismo nombre. **En Excel**, abre los `.csv` con doble clic.
+
+# Cómo saber si un resultado es confiable
+
+Antes de usar un promedio, revisa estas columnas de la tabla:
+
+| Columna | Qué te dice | Cuándo tener cuidado |
+|:---|:---|:---|
+| `confianza` | Si hay suficientes píxeles | Cuando dice `"baja"`; la columna `aviso` explica por qué |
+| `porcentaje_valido` | Qué parte de tu zona se pudo usar | Menos de 50 % |
+| `nube_sombra_nieve` | Píxeles quitados por nubes, sombras o nieve | Cuando son muchos o tapan justo lo que estudias |
+| `media` y `media_con_ajustados` | El promedio sin y con los píxeles de reflectancia negativa | Cuando son muy distintos; pasa en agua y sombras |
+| `aerosol_alto` | Porcentaje con bruma, humo o polvo (Landsat 8 y 9) | Si el `aviso` lo menciona |
+
+Los límites de 30 píxeles y 50 % son valores de partida que puedes cambiar, no una regla científica. En este ejemplo, una nube tapa parte del lago:
+
+```{r}
+esc <- leer_escenas(tabla[tabla$mision == "L9", ], poligono = zonas)
+revision <- diagnostico(calcular_indices(esc, "MNDWI"), min_porcentaje_valido = 90)
+revision[, c("zona", "media", "nube_sombra_nieve", "porcentaje_valido", "confianza")]
+revision$aviso
+```
+
+Además, mira siempre la imagen de color: la máscara de nubes no es perfecta y puede dejar pasar nubes delgadas.
+
+# Comparar varias fechas
+
+- **Landsat 7 con Landsat 8 y 9:** usa `procesar_multitemp()`. Ajusta los índices de vegetación de Landsat 7 para que un cambio de satélite no parezca un cambio en el terreno.
+- **Landsat 8 con 9, o varias Sentinel-2:** basta con `procesar_escenas()`.
+- **Landsat 4 y 5:** `procesar_multitemp()` las acepta, pero no las ajusta, y te avisa.
+- **Landsat con Sentinel-2:** el paquete no las compara, porque sus valores no son equivalentes.
+
+Compara los mismos meses de cada año, para no confundir la época de lluvias o de secas con un cambio. No compares los colores de las imágenes entre fechas, porque el contraste se ajusta a cada una. El paquete no calcula tendencias ni pruebas estadísticas: entrega la tabla lista para hacerlas o graficarlas.
+
+# Los trece índices
+
+Un índice es un **indicador relativo**, no una medición directa. NDTI y NDCI, por ejemplo, permiten comparar turbidez o clorofila entre zonas, pero no dan NTU ni mg/m³.
+
+```{r tabla-indices, echo=FALSE, results="asis"}
+t <- indices()
+fam <- c(vegetacion = "Vegetación", agua = "Agua", manglares = "Manglares")
+f <- gsub("_", " ", t$formula)
+f <- gsub("*", "×", f, fixed = TRUE)
+f <- gsub("lambda ", "λ ", f)
+d <- data.frame(Índice = paste0("**", t$indice, "**"), Fórmula = f, `Para qué sirve` = t$para_que_sirve,
+  `Bandas en Sentinel-2` = t$bandas_sentinel2, Landsat = ifelse(t$landsat == "si", "Sí", "No"), check.names = FALSE)
+for (i in unique(t$familia)) {
+  cat("\n\n## ", fam[[i]], "\n\n", sep = "")
+  cat(knitr::kable(d[t$familia == i, ], format = "pipe", row.names = FALSE, align = "l"), sep = "\n")
+}
+```
+
+NIR es el infrarrojo cercano; SWIR1, el infrarrojo de onda corta, y λ, la longitud de onda de cada banda. Las notas y la referencia de cada índice están en `indices()`.
+
+Los índices de manglares **no hacen un mapa de manglar por sí solos**. Usa imágenes en bajamar y un polígono de la zona costera, y revisa el resultado con datos de campo o cartografía.
+
+# Las cinco imágenes de color
+
+```{r colores, echo=FALSE, fig.width=7.2, fig.height=5, fig.cap="La Sentinel-2 de ejemplo en las cinco combinaciones. Arriba a la derecha hay una parte quemada del bosque: en \"incendios\" se ve roja."}
+s <- leer_escenas(tabla[tabla$mision == "S2B", ])
+k <- combinar_bandas(s, guardar = FALSE)[[1]]$reflectancia
+op <- par(mfrow = c(2, 3))
+for (i in names(k)) {
+  r <- k[[i]]
+  q <- terra::global(r, quantile, probs = c(.02, .98), na.rm = TRUE)
+  for (j in 1:3) r[[j]] <- terra::clamp((r[[j]] - q[j, 1]) / (q[j, 2] - q[j, 1]), 0, 1) * 255
+  terra::plotRGB(r, main = i, mar = c(0.3, 0.6, 1.8, 0.6), smooth = FALSE)
+}
+par(op)
+```
+
+| Nombre | Bandas (rojo, verde, azul) | Sentinel-2 | Landsat 8 y 9 | Qué resalta |
+|:---|:---|:---|:---|:---|
+| `"color_verdadero"` | rojo, verde, azul | B04, B03, B02 | 4, 3, 2 | Como se vería desde el aire |
+| `"infrarrojo"` | infrarrojo cercano, rojo, verde | B08, B04, B03 | 5, 4, 3 | La vegetación, en rojo |
+| `"urbano"` | swir2, swir1, rojo | B12, B11, B04 | 7, 6, 4 | Lo construido, en tonos claros |
+| `"vegetacion_ciudad"` | swir1, infrarrojo cercano, azul | B11, B8A, B02 | 6, 5, 2 | Vegetación verde brillante; suelo y ciudad, rosados |
+| `"incendios"` | swir2, infrarrojo cercano, rojo | B12, B8A, B04 | 7, 5, 4 | Lo quemado hace poco, en rojo |
+
+Sirven para interpretar a simple vista, no para medir.
+
+# Problemas comunes
+
+| Qué pasa | Qué hacer |
+|:---|:---|
+| `could not find function "procesar_escenas"` | Falta cargar el paquete: escribe `library(Respectrales)`. |
+| No encuentra imágenes | Revisa la ruta y que sea la carpeta que contiene los `.tar` o `.zip`. |
+| Dice que la imagen es Level-1C o que no es Collection 2 Level-2 | Descarga el producto correcto: `MSIL2A` en Sentinel-2 o `L2SP` en Landsat. |
+| El archivo está dañado o incompleto | La descarga se cortó. Vuelve a descargarlo. |
+| Hay imágenes de sensores distintos | Procésalas por separado con `lotes`, como dice el mensaje, o usa `procesar_multitemp()` si todas son Landsat. |
+| El polígono no toca la imagen | Revisa en QGIS que los dos estén en el mismo lugar. |
+| El polígono no tiene sistema de coordenadas | Asígnaselo en QGIS y guárdalo otra vez, de preferencia como `.gpkg`. |
+| La ruta supera 240 caracteres | Es un límite de Windows. Usa una carpeta corta, como `C:/resultados`. |
+| No se pudo reemplazar un archivo | Está abierto en QGIS o en Excel. Ciérralo y repite la instrucción. |
+| Dice que ya estaba terminada | No recalcula lo que ya está hecho. Si quieres rehacerlo, usa `sobrescribir = TRUE`. |
+| Tarda mucho o la computadora se pone lenta | Usa un polígono, pide menos índices y deja `nucleos = 1`. |
+| Se llena el disco | Una Sentinel-2 completa necesita unos 7 GB libres y una Landsat, unos 3 GB. Recorta con un polígono. |
+| Se interrumpió a la mitad | Repite la misma instrucción: solo se hacen las imágenes que faltan. |
+
+# Segunda parte: las funciones {.parte}
+
+```{r funciones, echo=FALSE, results="asis"}
+cat(fichas_de_ayuda(), sep = "\n")
+```
+
+# Licencia, cita y desarrollo
+
+Respectrales es software libre con licencia **GPL (>= 3)**. Para citarlo:
+
+```{r}
+cat(citar_datos()$paquete)
+```
+
+Las citas de las imágenes y de los índices que usaste están en el archivo `…_CITA.txt` de tus resultados, o con `citar_datos()`.
+
+Basado en scripts originales del autor. La reestructuración como paquete se realizó con asistencia de inteligencia artificial; la metodología y la validación son del autor.

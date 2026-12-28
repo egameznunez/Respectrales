@@ -41,14 +41,21 @@ columna disponible para \code{campo_id} es \code{"name"}. En archivos GeoPackage
 se emite una advertencia indicando cuál se eligió.
 }
 \examples{
-\dontrun{
-# Leer un polígono y unir todas sus partes en una sola zona
-zona <- leer_poligono("C:/proyecto/area_estudio.gpkg")
+# Polígonos de ejemplo que vienen con el paquete: un lago y un bosque
+archivo <- system.file("ejemplos", "zonas.gpkg", package = "Respectrales")
 
-# Leer varias zonas separadas por un campo de atributos
-parques <- leer_poligono(
-  archivo = "C:/proyecto/parques.shp",
-  campo_id = "nombre"
-)
+# Todo junto, como una sola zona
+zona <- leer_poligono(archivo)
+zona$id_unidad
+
+# Cada zona por separado, con el nombre que tiene en la columna "nombre"
+zonas <- leer_poligono(archivo, campo_id = "nombre")
+zonas$id_unidad
+terra::plot(zonas, "id_unidad")
+
+\dontrun{
+# Con tus archivos
+leer_poligono("C:/proyecto/area_estudio.kml")
+leer_poligono("C:/proyecto/parques.shp", campo_id = "nombre")
 }
 }

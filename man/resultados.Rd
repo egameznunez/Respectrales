@@ -66,21 +66,22 @@ agua y sin otros de vegetación; en los demás casos usa la de vegetación. Los
 colores ayudan a ver el mapa, no son clases ni umbrales.
 }
 \examples{
+# Imágenes de ejemplo que vienen con el paquete
+carpeta <- system.file("ejemplos", package = "Respectrales")
+zonas <- leer_poligono(file.path(carpeta, "zonas.gpkg"), campo_id = "nombre")
+tabla <- buscar_escenas(carpeta)
+esc <- leer_escenas(tabla[tabla$mision == "L8", ], poligono = zonas)
+res <- calcular_indices(esc, "NDVI")
+
+# Se guarda en una carpeta temporal; con tus datos, escribe la tuya
+salida <- tempfile("resultados_")
+guardado <- resultados(res, carpeta_salida = salida)
+guardado[, c("fecha", "zona", "indice", "media", "confianza")]
+list.files(salida, recursive = TRUE)
+
 \dontrun{
-zona <- leer_poligono("C:/proyecto/lagos.gpkg", campo_id = "nombre")
-esc <- leer_escenas("C:/imagenes", poligono = zona)
-res <- calcular_indices(esc)
-
-resultados(res, carpeta_salida = "C:/proyecto/resultados")
-
-# Con estadísticas sin la orilla y reemplazando lo anterior
-tabla <- resultados(
-  res,
-  carpeta_salida = "C:/proyecto/resultados",
-  sobrescribir = TRUE,
-  buffer_interno = 1
-)
-tabla
+# Con tus imágenes, en tu carpeta y reemplazando lo anterior
+resultados(res, carpeta_salida = "C:/proyecto/resultados", sobrescribir = TRUE)
 }
 }
 \seealso{

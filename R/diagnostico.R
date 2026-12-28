@@ -70,20 +70,27 @@
 #' @export
 #'
 #' @examples
-#' \dontrun{
-#' zona <- leer_poligono("C:/proyecto/lagos.gpkg", campo_id = "nombre")
-#' esc <- leer_escenas("C:/imagenes", poligono = zona)
-#' res <- calcular_indices(esc, "agua")
+#' # Imágenes de ejemplo que vienen con el paquete
+#' carpeta <- system.file("ejemplos", package = "Respectrales")
+#' zonas <- leer_poligono(file.path(carpeta, "zonas.gpkg"), campo_id = "nombre")
+#' tabla <- buscar_escenas(carpeta, sensor = "landsat", fecha_inicio = "2020-01-01")
+#' esc <- leer_escenas(tabla, poligono = zonas)
+#' res <- calcular_indices(esc, "MNDWI")
 #'
+#' # Una fila por fecha, zona e índice
 #' tabla <- diagnostico(res)
 #' tabla
 #'
-#' # Solo lo confiable
-#' tabla[tabla$confianza == "suficiente", c("fecha", "zona", "indice", "media")]
+#' # Píxeles excluidos por nube o sombra
+#' tabla[, c("fecha", "zona", "nube_sombra_nieve", "porcentaje_valido")]
 #'
-#' # Sin la orilla de los lagos
-#' diagnostico(res, buffer_interno = 1)
-#' }
+#' # Ser más estricto: pedir al menos 90 % de la zona
+#' estricta <- diagnostico(res, min_porcentaje_valido = 90)
+#' estricta$aviso
+#'
+#' # Sin la orilla de cada zona
+#' sin_borde <- diagnostico(res, buffer_interno = 1)
+#' sin_borde[, c("fecha", "zona", "media", "media_sin_borde")]
 diagnostico <- function(indices, buffer_interno = 0, min_pixeles_validos = 30,
                         min_porcentaje_valido = 50) {
   if (missing(indices)) {

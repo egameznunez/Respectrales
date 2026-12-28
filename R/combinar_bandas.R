@@ -69,19 +69,27 @@
 #' @export
 #'
 #' @examples
+#' # Imágenes de ejemplo que vienen con el paquete
+#' carpeta <- system.file("ejemplos", package = "Respectrales")
+#' tabla <- buscar_escenas(carpeta)
+#' esc <- leer_escenas(tabla[tabla$mision == "S2B", ])
+#'
+#' # Color verdadero e incendios, sin guardar archivos
+#' col <- combinar_bandas(esc, c("color_verdadero", "incendios"), guardar = FALSE)
+#' terra::plotRGB(col[[1]]$reflectancia$color_verdadero, stretch = "lin")
+#' terra::plotRGB(col[[1]]$reflectancia$incendios, stretch = "lin")
+#'
+#' # Tres bandas elegidas por ti, en orden rojo, verde y azul
+#' propia <- combinar_bandas(esc, c("swir1", "nir", "rojo"), guardar = FALSE)
+#' propia[[1]]$limites[, c("canal", "banda", "codigo", "p2", "p98")]
+#'
 #' \dontrun{
-#' zona <- leer_poligono("C:/proyecto/area_estudio.gpkg")
-#' esc <- leer_escenas("C:/imagenes", poligono = zona)
+#' # Con tus imágenes: las cinco combinaciones, guardadas para QGIS
+#' esc <- leer_escenas("C:/imagenes", poligono = "C:/proyecto/area_estudio.gpkg")
+#' combinar_bandas(esc, carpeta_salida = "C:/resultados")
 #'
-#' # Las cinco combinaciones de todas las escenas
-#' res <- combinar_bandas(esc, carpeta_salida = "C:/resultados")
-#' terra::plotRGB(res[[1]]$reflectancia$color_verdadero, stretch = "lin")
-#'
-#' # Solo infrarrojo, con una versión de 8 bits para un documento
+#' # Una versión de 8 bits para pegar en un documento
 #' combinar_bandas(esc, "infrarrojo", ocho_bits = TRUE)
-#'
-#' # Tres bandas propias
-#' combinar_bandas(esc, c("swir1", "nir", "rojo"))
 #' }
 combinar_bandas <- function(escenas, combinacion = "todas", ocho_bits = FALSE,
                             guardar = TRUE, carpeta_salida = NULL,

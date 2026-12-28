@@ -129,19 +129,29 @@
 #' @export
 #'
 #' @examples
+#' # Imágenes de ejemplo que vienen con el paquete
+#' carpeta <- system.file("ejemplos", package = "Respectrales")
+#' tabla <- buscar_escenas(carpeta)
+#' esc <- leer_escenas(tabla[tabla$mision == "L9", ])
+#'
+#' # Dos índices de una Landsat 9
+#' res <- calcular_indices(esc, c("NDVI", "MNDWI"))
+#' res
+#' terra::plot(res[[1]]$indices$r30)
+#'
+#' # Por qué se excluyó cada píxel: 1 es válido y 12 es nube o sombra
+#' terra::plot(res[[1]]$estado$r30$NDVI, type = "classes")
+#' subset(res[[1]]$conteo, indice == "NDVI" & pixeles > 0)
+#'
 #' \dontrun{
-#' # Abrir escenas recortadas a una zona de estudio y calcular vegetación y agua
+#' # Con tus imágenes, recortadas a tu zona de estudio
 #' zona <- leer_poligono("C:/proyecto/area_estudio.gpkg")
 #' esc <- leer_escenas("C:/imagenes", poligono = zona)
-#' res <- calcular_indices(esc)
-#' print(res)
+#' calcular_indices(esc)
 #'
-#' # Graficar el primer índice calculado
-#' terra::plot(res[[1]]$indices[[1]][[1]])
-#'
-#' # Calcular índices específicos incluyendo manglares a 20 m en Sentinel-2
-#' manglar <- calcular_indices(
-#'   escenas = esc[[1]],
+#' # Manglares a 20 m en Sentinel-2, sin píxeles con aerosol alto
+#' calcular_indices(
+#'   esc,
 #'   indices = c("NDVI", "MNDWI", "MMRI", "MVI"),
 #'   nir = "B8A",
 #'   excluir_aerosol = TRUE

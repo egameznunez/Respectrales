@@ -73,16 +73,18 @@ El número de escena (\code{n}) se asigna \strong{antes} de filtrar por \code{se
 número aunque la tabla esté filtrada.
 }
 \examples{
-\dontrun{
-# Buscar todas las escenas en la carpeta de trabajo
-escenas <- buscar_escenas()
+# Imágenes de ejemplo que vienen con el paquete
+carpeta <- system.file("ejemplos", package = "Respectrales")
 
-# Buscar solo Sentinel-2 en un rango de fechas
-s2 <- buscar_escenas(
-  carpeta = "C:/imagenes_satelitales",
-  sensor = "sentinel2",
-  fecha_inicio = "2024-01-01",
-  fecha_fin = "2024-06-30"
-)
+# Todas las imágenes de la carpeta
+tabla <- buscar_escenas(carpeta)
+tabla[, c("n", "fecha", "mision", "zona", "formato")]
+
+# Solo Landsat, desde 2020
+buscar_escenas(carpeta, sensor = "landsat", fecha_inicio = "2020-01-01")[, 1:6]
+
+\dontrun{
+# Con tus imágenes: cambia la ruta por la de tu carpeta
+buscar_escenas("C:/imagenes")
 }
 }

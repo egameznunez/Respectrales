@@ -79,7 +79,8 @@
 #' @param metodo Ajuste de Landsat 7. Por defecto es `"jensen2026"`, hecho para la
 #'   Collection 2. También `"roy2016"`, o `"ninguno"` para no ajustar.
 #' @param armonizar_agua Por defecto es `FALSE`. Con `"experimental"` también
-#'   ajusta los índices de agua de Landsat 7; lee antes la advertencia de arriba.
+#'   ajusta los índices de agua de Landsat 7; lee antes la advertencia en los
+#'   detalles.
 #' @param carpeta_salida Carpeta donde se guarda todo. Por defecto es `NULL`:
 #'   junto a cada imagen, nunca dentro de ella.
 #' @param sobrescribir Por defecto es `FALSE`. Con `TRUE` vuelve a procesar todas
@@ -113,15 +114,34 @@
 #' @export
 #'
 #' @examples
-#' \dontrun{
-#' # Comparar febrero y marzo de todos los años dentro de una zona
+#' # Imágenes de ejemplo que vienen con el paquete: Landsat 7, 8 y 9
+#' carpeta <- system.file("ejemplos", package = "Respectrales")
+#' tabla <- buscar_escenas(carpeta, sensor = "landsat")
+#' zonas <- leer_poligono(file.path(carpeta, "zonas.gpkg"), campo_id = "nombre")
+#'
+#' # Marzo de tres años. Se guarda en una carpeta temporal
 #' res <- procesar_multitemp(
+#'   tabla,
+#'   poligono = zonas,
+#'   indices = "NDVI",
+#'   meses = "marzo",
+#'   carpeta_salida = tempfile("resultados_")
+#' )
+#' bosque <- res$resumen[res$resumen$zona == "bosque", ]
+#' bosque[, c("fecha", "mision", "media", "armonizado", "confianza")]
+#'
+#' # Graficar el cambio del bosque: en 2025 se quemó una parte
+#' plot(bosque$fecha, bosque$media, type = "b", ylim = c(0, 1),
+#'      xlab = "Fecha", ylab = "NDVI promedio")
+#'
+#' \dontrun{
+#' # Con tus imágenes: febrero y marzo de todos los años
+#' procesar_multitemp(
 #'   "C:/imagenes",
 #'   poligono = "C:/bosque.gpkg",
 #'   indices = "vegetacion",
 #'   meses = c("febrero", "marzo")
 #' )
-#' res$resumen
 #'
 #' # Con los coeficientes de Roy et al. (2016), en otra carpeta
 #' procesar_multitemp(

@@ -82,16 +82,27 @@ una escena Sentinel-2 completa \strong{sin recortar con polígono} puede ocupar
 alrededor de \strong{2 GB} en disco.
 }
 \examples{
-\dontrun{
-# Buscar y abrir todas las escenas de una carpeta recortadas a un polígono
-tabla <- buscar_escenas("C:/imagenes")
-zona <- leer_poligono("C:/proyecto/area_estudio.gpkg")
-mis_escenas <- leer_escenas(tabla, poligono = zona)
-print(mis_escenas)
+# Imágenes de ejemplo que vienen con el paquete
+carpeta <- system.file("ejemplos", package = "Respectrales")
+tabla <- buscar_escenas(carpeta)
 
-# Abrir directamente un archivo comprimido y exportar reflectancia para QGIS
-s2 <- leer_escenas(
-  escenas = "C:/imagenes/S2B_MSIL2A_20240505_T14QMH.zip",
+# Abrir todas, completas
+todas <- leer_escenas(tabla)
+todas
+
+# Abrir solo la Landsat 8, recortada a dos zonas
+zonas <- leer_poligono(file.path(carpeta, "zonas.gpkg"), campo_id = "nombre")
+esc <- leer_escenas(tabla[tabla$mision == "L8", ], poligono = zonas)
+esc
+
+# Ver la banda del infrarrojo cercano en reflectancia
+terra::plot(esc[[1]]$refl$r30$nir)
+terra::lines(esc[[1]]$poligono)
+
+\dontrun{
+# Con tu imagen, sin descomprimirla, y guardando la reflectancia para QGIS
+leer_escenas(
+  "C:/imagenes/S2B_MSIL2A_20240505_T14QMH.zip",
   poligono = "C:/proyecto/area_estudio.gpkg",
   guardar = TRUE,
   carpeta_salida = "C:/resultados"

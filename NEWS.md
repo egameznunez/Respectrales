@@ -1,5 +1,7 @@
 # Respectrales 0.0.0.9000
 
+* El paquete trae cuatro imágenes de ejemplo pequeñas e inventadas y dos zonas de estudio. Los ejemplos de la ayuda las usan y se pueden correr tal cual.
+* `?Respectrales` muestra todas las funciones agrupadas por tema.
 * La ayuda de `procesar_escenas()` dice cuánto tarda, qué computadora se necesita y qué valor de `nucleos` conviene, con tiempos medidos en Windows.
 * `calcular_indices()` ordena sus archivos temporales por mapa, para no leer de más al guardarlos. Los valores son los mismos.
 * Al cargar el paquete se muestra su versión, su autor, cómo citarlo y la confirmación de que cargó. `citation("Respectrales")` da la cita en español.

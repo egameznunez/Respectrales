@@ -16,14 +16,72 @@ imágenes satelitales sin necesidad de programar. Convierte los valores
 digitales a reflectancia desde los metadatos de cada escena, aplica la
 máscara de calidad de cada sensor, explica cada píxel excluido y genera
 resultados listos para abrir en QGIS.
+
+Abajo están todas las funciones, agrupadas por tema. Para ver la ayuda de una,
+escribe su nombre con un signo de interrogación: \code{?procesar_escenas}.
+}
+\section{I. Hacer todo de una vez}{
+\tabular{ll}{
+   Función \tab Para qué sirve \cr
+   \code{\link[=procesar_interactivo]{procesar_interactivo()}} \tab Procesar imágenes con ventanas, sin escribir código \cr
+   \code{\link[=procesar_escenas]{procesar_escenas()}} \tab Procesar una o muchas imágenes con una sola instrucción \cr
+   \code{\link[=procesar_multitemp]{procesar_multitemp()}} \tab Comparar varias fechas de Landsat 7, 8 y 9 \cr
+}
+}
+
+\section{II. Preparar las imágenes y la zona de estudio}{
+\tabular{ll}{
+   Función \tab Para qué sirve \cr
+   \code{\link[=buscar_escenas]{buscar_escenas()}} \tab Ver qué imágenes hay en una carpeta \cr
+   \code{\link[=leer_poligono]{leer_poligono()}} \tab Leer la zona de estudio (\code{.shp}, \code{.kml}, \code{.kmz} o \code{.gpkg}) \cr
+   \code{\link[=leer_escenas]{leer_escenas()}} \tab Abrir las bandas en reflectancia y recortarlas a la zona \cr
+}
+}
+
+\section{III. Calcular y crear imágenes de color}{
+\tabular{ll}{
+   Función \tab Para qué sirve \cr
+   \code{\link[=indices]{indices()}} \tab Consultar los trece índices: fórmula, bandas, usos y referencia \cr
+   \code{\link[=calcular_indices]{calcular_indices()}} \tab Calcular los índices, sin nubes ni sombras \cr
+   \code{\link[=combinar_bandas]{combinar_bandas()}} \tab Crear imágenes de color verdadero, infrarrojo, urbano y otras \cr
+}
+}
+
+\section{IV. Revisar, guardar y citar}{
+\tabular{ll}{
+   Función \tab Para qué sirve \cr
+   \code{\link[=diagnostico]{diagnostico()}} \tab Estadísticas por fecha y zona, y avisos de confianza \cr
+   \code{\link[=resultados]{resultados()}} \tab Guardar los mapas con sus colores para QGIS, la tabla y las citas \cr
+   \code{\link[=citar_datos]{citar_datos()}} \tab Citar las imágenes, los índices y el paquete \cr
+}
+}
+
+\section{Imágenes de ejemplo}{
+
+
+El paquete trae cuatro imágenes pequeñas y dos zonas de estudio para practicar.
+Son \strong{inventadas}: un paisaje dibujado con cuentas, con un bosque, un pueblo y
+un lago que se hace más chico. No sirven para ningún análisis.\tabular{ll}{
+   Archivo \tab Qué es \cr
+   \code{LE07_..._20150305_...tar} \tab Landsat 7, 5 de marzo de 2015 \cr
+   \code{LC08_..._20200310_...tar} \tab Landsat 8, 10 de marzo de 2020 \cr
+   \code{LC09_..._20250308_...tar} \tab Landsat 9, 8 de marzo de 2025, con una nube sobre el lago \cr
+   \code{S2B_..._20250312...zip} \tab Sentinel-2B, 12 de marzo de 2025 \cr
+   \code{zonas.gpkg} \tab Las zonas \code{"lago"} y \code{"bosque"}, en la columna \code{nombre} \cr
+}
+
+
+Los ejemplos de la ayuda las usan, así que puedes copiarlos y correrlos tal
+cual, o escribir, por ejemplo, \code{example(procesar_escenas)}.
+}
+
+\examples{
+# La carpeta de las imágenes de ejemplo y lo que contiene
+carpeta <- system.file("ejemplos", package = "Respectrales")
+list.files(carpeta)
+buscar_escenas(carpeta)[, 1:6]
 }
 \author{
 \strong{Maintainer}: Emmanuel Jesus Gamez Nuñez \email{egameznunez1@gmail.com} (\href{https://orcid.org/0009-0003-5229-4215}{ORCID})
 
-Authors:
-\itemize{
-  \item Emmanuel Jesus Gamez Nuñez \email{egameznunez1@gmail.com} (\href{https://orcid.org/0009-0003-5229-4215}{ORCID})
 }
-
-}
-\keyword{internal}

@@ -40,16 +40,12 @@
 #' # Citas de todos los productos
 #' citar_datos()
 #'
-#' \dontrun{
-#' # Citas de las imágenes de una carpeta
-#' tabla <- buscar_escenas("C:/imagenes")
-#' citar_datos(tabla)
-#'
-#' # Con índices calculados agrega sus referencias
-#' res <- calcular_indices(leer_escenas(tabla), "NDVI")
-#' citas <- citar_datos(res)
-#' citas$atribucion
-#' }
+#' # Solo las de las imágenes que usaste (aquí, las de ejemplo)
+#' carpeta <- system.file("ejemplos", package = "Respectrales")
+#' tabla <- buscar_escenas(carpeta, sensor = "sentinel2")
+#' citas <- citar_datos(tabla)
+#' citas$datos
+#' citas$credito
 citar_datos <- function(escenas = NULL) {
   general <- is.null(escenas)
   tabla <- if (general) tabla_citas_general() else tabla_para_citar(escenas)

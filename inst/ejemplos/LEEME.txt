@@ -1,0 +1,18 @@
+Imágenes de ejemplo de Respectrales
+
+Son INVENTADAS: un paisaje dibujado con cuentas para practicar y para que
+funcionen los ejemplos de la ayuda. No son imágenes satelitales reales y no
+sirven para ningún análisis.
+
+Zona de 3.6 x 3.6 km con un bosque, un pastizal, cultivos, un pueblo y un lago
+que se hace más chico con los años.
+
+- LE07_..._20150305_...tar  Landsat 7, 5 de marzo de 2015, con una nube.
+- LC08_..._20200310_...tar  Landsat 8, 10 de marzo de 2020, sin nubes.
+- LC09_..._20250308_...tar  Landsat 9, 8 de marzo de 2025: una nube sobre el
+                            lago y una parte quemada del bosque.
+- S2B_..._20250312...zip    Sentinel-2B, 12 de marzo de 2025, sin nubes.
+- zonas.gpkg                Dos zonas de estudio, en la columna "nombre":
+                            lago y bosque.
+
+En R, la carpeta es: system.file("ejemplos", package = "Respectrales")

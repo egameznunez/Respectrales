@@ -124,22 +124,31 @@
 #' @export
 #'
 #' @examples
+#' # Imágenes de ejemplo que vienen con el paquete
+#' carpeta <- system.file("ejemplos", package = "Respectrales")
+#'
+#' # Una Landsat 8, con dos índices y su imagen de color. Se guarda en una carpeta
+#' # temporal; con tus datos, escribe la tuya
+#' salida <- tempfile("resultados_")
+#' res <- procesar_escenas(
+#'   carpeta,
+#'   poligono = file.path(carpeta, "zonas.gpkg"),
+#'   indices = c("NDVI", "MNDWI"),
+#'   lotes = "2020-03-10",
+#'   carpeta_salida = salida
+#' )
+#' res$resumen[, c("fecha", "indice", "media", "confianza")]
+#' res$estado[, c("fecha", "mision", "estado")]
+#'
+#' # Los archivos que quedaron
+#' list.files(salida, recursive = TRUE)
+#'
 #' \dontrun{
-#' # Todas las imágenes de la carpeta, recortadas a una zona
+#' # Con tus imágenes: todas las de la carpeta, recortadas a tu zona
 #' procesar_escenas("C:/imagenes", poligono = "C:/lagos.gpkg", indices = "agua")
 #'
-#' # Solo una fecha, con otra carpeta para los resultados
-#' procesar_escenas(
-#'   "C:/imagenes",
-#'   poligono = "C:/lagos.gpkg",
-#'   lotes = "2025-03-08",
-#'   carpeta_salida = "C:/resultados"
-#' )
-#'
-#' # Guardar las tablas en R y ver cómo le fue a cada imagen
-#' res <- procesar_escenas("C:/imagenes", indices = "NDVI")
-#' res$estado
-#' res$resumen
+#' # Dos imágenes al mismo tiempo, sin imagen de color
+#' procesar_escenas("C:/imagenes", combinacion = NULL, nucleos = 2)
 #' }
 procesar_escenas <- function(escenas = getwd(), poligono = NULL,
                              indices = "todos", combinacion = "color_verdadero",
