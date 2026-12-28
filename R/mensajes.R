@@ -9,6 +9,8 @@
 informar <- function(...) {
   texto <- paste0(..., collapse = "")
   message(texto)
+  # La consola de R en Windows guarda los mensajes y los muestra tarde
+  utils::flush.console()
   invisible(NULL)
 }
 

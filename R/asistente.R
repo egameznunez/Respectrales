@@ -9,8 +9,12 @@ frase_varias <- function(masculino = FALSE) {
   uno <- if (masculino) "uno" else "una"
   lo <- if (masculino) "lo" else "la"
   varios <- if (masculino) "varios" else "varias"
+  tipo <- tipo_de_ventanas()
+  if (identical(tipo, "windows") && windows_tiene_tk()) {
+    tipo <- "tk"
+  }
   switch(
-    tipo_de_ventanas(),
+    tipo,
     windows = paste0(
       " Para elegir ", varios,
       ", mant\u00e9n presionada la tecla Ctrl y haz clic en cada ", uno, "."
@@ -47,7 +51,7 @@ preguntar_carpeta <- function() {
       "Elige la carpeta donde est\u00e1n tus im\u00e1genes. ",
       "Si no ves la ventana, b\u00fascala detr\u00e1s de R."
     )
-    carpeta <- elegir_carpeta("Carpeta de las im\u00e1genes")
+    carpeta <- elegir_carpeta("Elige la carpeta donde est\u00e1n tus im\u00e1genes")
     if (is.null(carpeta)) {
       return(NULL)
     }
@@ -217,7 +221,9 @@ preguntar_poligono <- function() {
       return(list(poligono = NULL))
     }
 
-    ruta <- elegir_archivo_poligono("Archivo del pol\u00edgono")
+    ruta <- elegir_archivo_poligono(
+      "Elige el pol\u00edgono de tu zona (.shp, .kml, .kmz o .gpkg)"
+    )
     if (is.null(ruta)) {
       return(NULL)
     }
@@ -356,7 +362,7 @@ preguntar_carpeta_salida <- function() {
     return(list(carpeta_salida = NULL))
   }
 
-  carpeta <- elegir_carpeta("Carpeta para los resultados")
+  carpeta <- elegir_carpeta("Elige la carpeta para guardar los resultados")
   if (is.null(carpeta)) {
     return(NULL)
   }

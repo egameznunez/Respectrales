@@ -85,7 +85,7 @@ test_that("elegir_carpeta() en consola reintenta si no existe, quita comillas y 
 
   mensajes <- character()
   res <- withCallingHandlers(
-    elegir_carpeta("Carpeta de las im\u00e1genes"),
+    elegir_carpeta("Elige la carpeta donde est\u00e1n tus im\u00e1genes"),
     message = function(m) {
       mensajes <<- c(mensajes, conditionMessage(m))
       invokeRestart("muffleMessage")
@@ -99,7 +99,7 @@ test_that("elegir_carpeta() en consola reintenta si no existe, quita comillas y 
     tipo_de_ventanas = function() "consola",
     leer_linea = simulador_respuestas(c("   "))
   )
-  expect_null(suppressMessages(elegir_carpeta("Carpeta de las im\u00e1genes")))
+  expect_null(suppressMessages(elegir_carpeta("Elige la carpeta donde est\u00e1n tus im\u00e1genes")))
 })
 
 test_that("elegir_archivo_poligono() en consola valida archivos y rechaza carpetas", {
@@ -118,7 +118,7 @@ test_that("elegir_archivo_poligono() en consola valida archivos y rechaza carpet
 
   mensajes <- character()
   res <- withCallingHandlers(
-    elegir_archivo_poligono("Archivo del pol\u00edgono"),
+    elegir_archivo_poligono("Elige el pol\u00edgono de tu zona (.shp, .kml, .kmz o .gpkg)"),
     message = function(m) {
       mensajes <<- c(mensajes, conditionMessage(m))
       invokeRestart("muffleMessage")
@@ -132,7 +132,7 @@ test_that("elegir_archivo_poligono() en consola valida archivos y rechaza carpet
     tipo_de_ventanas = function() "consola",
     leer_linea = simulador_respuestas(c(""))
   )
-  expect_null(suppressMessages(elegir_archivo_poligono("Archivo del pol\u00edgono")))
+  expect_null(suppressMessages(elegir_archivo_poligono("Elige el pol\u00edgono de tu zona (.shp, .kml, .kmz o .gpkg)")))
 })
 
 test_that("cancelaciones de ventanas se convierten en NULL y errores pasan a la consola", {
@@ -279,4 +279,31 @@ test_that("elegir_de_lista() entrega la explicacion a la ventana", {
   )
   expect_identical(elegir_de_lista(c("A", "B"), "Lista", texto = "Explica"), 2L)
   expect_identical(recibido, "Explica")
+})
+
+test_that("en Windows se usa la ventana propia y se conserva su cancelacion", {
+  local_mocked_bindings(
+    windows_tiene_tk = function() TRUE,
+    ventana_lista_tk = function(opciones, titulo, varias = FALSE, texto = NULL) {
+      if (varias) character() else paste(titulo, texto)
+    }
+  )
+  expect_identical(
+    llamar_ventana_lista("windows", c("A", "B"), "Lista", texto = "Explica"),
+    "Lista Explica"
+  )
+  expect_identical(
+    llamar_ventana_lista("windows", c("A", "B"), "Lista", varias = TRUE),
+    character()
+  )
+})
+
+test_that("informar() muestra el mensaje de inmediato en la consola de Windows", {
+  veces <- 0L
+  local_mocked_bindings(
+    flush.console = function() veces <<- veces + 1L,
+    .package = "utils"
+  )
+  expect_message(informar("Procesando ", 1, " de 2"), "Procesando 1 de 2", fixed = TRUE)
+  expect_identical(veces, 1L)
 })

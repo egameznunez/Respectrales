@@ -48,8 +48,9 @@ Todas son internas. El resto de la función solo pregunta por medio de ellas, pa
 | --- | --- | --- |
 | Carpeta | `choose.dir(caption = )` | `tcltk::tk_choose.dir(caption = )` |
 | Archivo | `choose.files(caption = , multi = FALSE, filters = , index = 1)` | `tcltk::tk_choose.files(caption = , multi = FALSE, filters = )` |
-| Lista | `utils::select.list(opciones, multiple = , title = , graphics = TRUE)` | `ventana_lista_tk()`, propia (ver abajo) |
+| Lista | `ventana_lista_tk()`; si Tcl/Tk falla, `utils::select.list(graphics = TRUE)` | `ventana_lista_tk()`, propia (ver abajo) |
 
+- Los títulos dicen qué hacer, como en los scripts de Emmanuel ("Paso 1: elija el archivo _MTL.txt de la escena"), y la explicación va dentro de la ventana también en Windows.
 - `choose.dir()` y `choose.files()` solo existen en Windows: escritas con `utils::`, el `check()` avisa en Linux. Se llaman con `getExportedValue("utils", "choose.dir")(...)`.
 - `filters` es una matriz de una fila y dos columnas. Windows: `"Polígonos (*.shp, *.kml, *.kmz, *.gpkg)"` y `"*.shp;*.kml;*.kmz;*.gpkg"`. Tk: `"Polígonos"` y `".shp .kml .kmz .gpkg .SHP .KML .KMZ .GPKG"`, porque en Linux distingue mayúsculas.
 - `ventana_lista_tk()` sustituye a `tcltk::tk_select.list()`, que en la prueba de Emmanuel salió demasiado pequeña y cancelaba todo si se aceptaba sin elegir. La ventana propia tiene un ancho mínimo, letra según la altura de la pantalla, la explicación adentro (argumento `texto`), botones "Aceptar" y "Cancelar", y un aviso si se acepta sin elegir. En las listas de una sola opción la primera ya sale marcada, también en Windows. En Tk, el doble clic acepta la opción; se atiende con `after idle`, porque cerrar la ventana a mitad del clic muestra un error de Tk.
@@ -78,11 +79,11 @@ Todas son internas. Cada pregunta devuelve `NULL` si se cancela. Los títulos so
 
 **`preguntar_todo()`** reúne lo demás y devuelve `NULL` o una lista con `funcion` (texto), `args` (los argumentos de la llamada, con nombre) y `tabla` (las imágenes elegidas).
 
-**1. Carpeta.** Informa "Elige la carpeta donde están tus imágenes. Si no ves la ventana, búscala detrás de R." Título: "Carpeta de las imágenes". Usa `buscar_escenas()` y después `preparar_tabla_lote()`. Los avisos de esta búsqueda se muestran en el momento con `informar()` y se silencian como `warning`: si no, R los guarda para el final y salen dos veces. Si no hay imágenes, lista "No hay imágenes ahí": "Elegir otra carpeta" (repite) o "Cancelar".
+**1. Carpeta.** Informa "Elige la carpeta donde están tus imágenes. Si no ves la ventana, búscala detrás de R." Título: "Elige la carpeta donde están tus imágenes". Usa `buscar_escenas()` y después `preparar_tabla_lote()`. Los avisos de esta búsqueda se muestran en el momento con `informar()` y se silencian como `warning`: si no, R los guarda para el final y salen dos veces. Si no hay imágenes, lista "No hay imágenes ahí": "Elegir otra carpeta" (repite) o "Cancelar".
 
 **2. Imágenes.** Si hay una sola, no pregunta. Si hay más, informa "Elige las imágenes." con la frase para elegir varias y abre la lista "Imágenes", de varias. La primera opción es "TODAS"; las demás, `2025-03-08  L8  020049` (fecha, misión y zona). Si dos quedan iguales, se les agrega el nombre de la escena, porque la ventana devuelve el texto. Si se elige "TODAS" junto con otras, son todas.
 
-Frase para elegir varias: Windows, " Para elegir varias, mantén presionada la tecla Ctrl y haz clic en cada una."; Tk, " Haz clic en cada una; otro clic la quita."; consola, nada.
+Frase para elegir varias: " Haz clic en cada una; otro clic la quita."; en consola, nada; en Windows sin Tcl/Tk, " Para elegir varias, mantén presionada la tecla Ctrl y haz clic en cada una."
 
 **3. Qué función usar**, según `grupo` de las elegidas. No lo pregunta si hay un solo grupo:
 
@@ -90,11 +91,11 @@ Frase para elegir varias: Windows, " Para elegir varias, mantén presionada la t
 - **Sentinel-2 con Landsat:** informa "Elegiste imágenes de Sentinel-2 y de Landsat. Sus valores no se deben comparar: elige solo las de un satélite." Lista "No se pueden mezclar": "Volver a elegir" (regresa al paso 2, sin buscar otra vez) o "Cancelar".
 - **Varios grupos de Landsat:** informa "Elegiste Landsat de sensores distintos. Se pueden comparar: los índices de vegetación de Landsat 7 se ajustan para parecerse a Landsat 8 y 9. Esta opción no crea imágenes de color." Sin Landsat 7, el texto es "Elegiste Landsat de sensores distintos. Se pueden comparar. Esta opción no crea imágenes de color." Lista "Landsat distintos": "Comparar las fechas" (`procesar_multitemp`), "Volver a elegir" o "Cancelar".
 
-**4. Polígono.** Lista "¿Recortar a tu zona?": "Sí, elegir mi polígono" o "No, la imagen completa (tarda más)". Título del archivo: "Archivo del polígono". El archivo se revisa ahí mismo con `leer_poligono()`: si falla, informa "Ese archivo no sirve. " seguido del mensaje y vuelve a la lista. Si se cancela al elegir el archivo, se cancela todo. En `args` va la ruta, no el polígono leído.
+**4. Polígono.** Lista "¿Recortar a tu zona?": "Sí, elegir mi polígono" o "No, la imagen completa (tarda más)". Título del archivo: "Elige el polígono de tu zona (.shp, .kml, .kmz o .gpkg)". El archivo se revisa ahí mismo con `leer_poligono()`: si falla, informa "Ese archivo no sirve. " seguido del mensaje y vuelve a la lista. Si se cancela al elegir el archivo, se cancela todo. En `args` va la ruta, no el polígono leído.
 
 **5. Índices.** Informa "Elige los índices: un grupo o los que quieras." con la frase para elegir varias. Lista "Índices", de varias: primero las cuatro familias en mayúsculas con sus siglas (`VEGETACIÓN Y AGUA: NDVI, GNDVI, ...`, `VEGETACIÓN: ...`, `AGUA: ...`, `MANGLARES: ...`), con claves `todos`, `vegetacion`, `agua` y `manglares`; después cada índice (`NDVI - Índice de vegetación de diferencia normalizada`). Si no hay Sentinel-2 entre las elegidas, no aparecen NDRE ni NDCI, tampoco en las siglas de las familias. Todo sale del catálogo, nada se escribe a mano. Se quita lo repetido: `todos` incluye `vegetacion` y `agua`, y una familia incluye sus índices. Primero van las familias. `vegetacion` y `agua` juntas se conservan, no se cambian por `todos`.
 
-**6. Dónde guardar.** Lista "¿Dónde guardar?": "Junto a las imágenes" (`carpeta_salida = NULL`) o "Elegir otra carpeta" (título "Carpeta para los resultados").
+**6. Dónde guardar.** Lista "¿Dónde guardar?": "Junto a las imágenes" (`carpeta_salida = NULL`) o "Elegir otra carpeta" (título "Elige la carpeta para guardar los resultados").
 
 **7. Confirmar.** Informa el resumen y abre la lista "¿Empezar?": "Sí, empezar" o "No, cancelar".
 
@@ -151,7 +152,7 @@ procesar_interactivo <- function()
 - si el cálculo falla, la instrucción se muestra de todos modos;
 - sin una persona, se detiene con el mensaje del punto 1.
 
-**Ayuda.** Título: "Procesar imágenes con ventanas, sin escribir código". Explica los pasos, que cancelar no cambia nada, que en Windows se usa Ctrl para elegir varias y que la ventana puede quedar detrás de R. Di también que crea la imagen de color verdadero, salvo al comparar Landsat distintos; que para lo demás (meses, varios núcleos, otras imágenes de color, volver a hacer resultados) se usan `procesar_escenas()` o `procesar_multitemp()`, y que se debe ejecutar sola, no junto con las líneas que siguen, porque en la consola las tomaría como respuestas. Qué devuelve: lo mismo que esas funciones, o `NULL` si se cancela. Ejemplo dentro de `\dontrun{}`.
+**Ayuda.** Título: "Procesar imágenes con ventanas, sin escribir código". Explica los pasos, que cancelar no cambia nada, cómo elegir varias y que la ventana puede quedar detrás de R. Di también que crea la imagen de color verdadero, salvo al comparar Landsat distintos; que para lo demás (meses, varios núcleos, otras imágenes de color, volver a hacer resultados) se usan `procesar_escenas()` o `procesar_multitemp()`, y que se debe ejecutar sola, no junto con las líneas que siguen, porque en la consola las tomaría como respuestas. Qué devuelve: lo mismo que esas funciones, o `NULL` si se cancela. Ejemplo dentro de `\dontrun{}`.
 
 En `@seealso` de `procesar_escenas()` agrega la función nueva. Actualiza `NEWS.md` y `README.md` como se hizo con `procesar_multitemp()`.
 
