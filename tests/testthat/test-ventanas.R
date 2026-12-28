@@ -297,3 +297,13 @@ test_that("en Windows se usa la ventana propia y se conserva su cancelacion", {
     character()
   )
 })
+
+test_that("informar() muestra el mensaje de inmediato en la consola de Windows", {
+  veces <- 0L
+  local_mocked_bindings(
+    flush.console = function() veces <<- veces + 1L,
+    .package = "utils"
+  )
+  expect_message(informar("Procesando ", 1, " de 2"), "Procesando 1 de 2", fixed = TRUE)
+  expect_identical(veces, 1L)
+})
