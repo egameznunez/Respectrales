@@ -26,8 +26,8 @@
 #'   \item{indices}{Referencias de los índices calculados; vacío si no hay índices.}
 #'   \item{paquete}{Cita de Respectrales.}
 #'   \item{programas}{R y `terra`, con la versión instalada.}
-#'   \item{escenas}{`data.frame` con `escena`, `mision`, `fecha`, `zona` y
-#'   `linea_base`.}
+#'   \item{escenas}{`data.frame` con `escena`, `mision`, `fecha`, `zona` (path y row,
+#'   o tesela) y `linea_base`.}
 #'   \item{armonizacion}{Referencia del ajuste de Landsat 7. Solo existe si algún
 #'   índice se ajustó con [procesar_multitemp()].}
 #'   \item{texto}{Todo lo anterior por renglones, como se ve al imprimir.}

@@ -30,7 +30,8 @@ Un \code{data.frame} de clase \code{"diagnostico"} con una fila por escena, zona
 índice. Lo que no aplica queda como \code{NA}. Las columnas son:
 \item{fecha, mision, escena, indice, resolucion_m}{Datos de la imagen y del
 índice.}
-\item{zona_imagen}{Path y row, o tesela.}
+\item{zona_imagen}{Path y row, o tesela. En \code{\link[=buscar_escenas]{buscar_escenas()}} esta columna se
+llama \code{zona}.}
 \item{zona}{Nombre del polígono, o \code{"escena completa"}.}
 \item{confianza, aviso}{\code{"suficiente"} o \code{"baja"}, y el motivo.}
 \item{media, desviacion, minimo, maximo, pixeles_media}{Estadísticas sin los
@@ -43,7 +44,7 @@ píxeles válidos y su porcentaje.}
 \item{pixeles_ajustados, porcentaje_ajustados}{Píxeles con alguna banda negativa
 llevada a 0.}
 \item{negativos_sin_ajustar}{Píxeles con bandas negativas en \code{EVI} y \code{FAI}, que
-usan el valor original.}
+usan el valor original y entran en la media.}
 \item{sin_dato, nube_sombra_nieve, saturado}{Píxeles excluidos por falta de dato,
 por nube, sombra o nieve, y por saturación.}
 \item{aerosol_excluido, sin_clasificar_excluido}{Píxeles excluidos con
@@ -75,7 +76,11 @@ o cuando menos del 50 \% de la zona es válida. Ambos son valores de partida que
 pueden modificarse, no una regla científica.
 
 Sin polígono, el porcentaje válido se calcula sobre los píxeles que tienen imagen,
-sin contar el borde vacío ni, en Landsat 7, las franjas sin dato.
+sin contar el borde vacío ni, en Landsat 7, las franjas sin dato. Con polígono, esas
+franjas cuentan como parte de la zona y reducen el porcentaje.
+
+La desviación estándar es poblacional, es decir, se divide entre el número de
+píxeles (n) y no entre n - 1.
 }
 \section{Píxeles ajustados}{
 
@@ -85,13 +90,18 @@ en el mapa, pero no entra en \code{media}, \code{desviacion}, \code{minimo} ni \
 columna \code{media_con_ajustados} sí los incluye, con el fin de comparar ambos
 valores. Si las dos medias son muy distintas, conviene revisar esa zona; esto suele
 ocurrir en agua y en sombras.
+
+En \code{EVI} y \code{FAI} las bandas negativas conservan su valor original (código 3), por lo
+que esos píxeles sí entran en las estadísticas.
 }
 
 \section{Borde de la zona}{
 
 
 Los píxeles de la orilla mezclan la señal de adentro con la de afuera. Con
-\code{buffer_interno = 1} se agregan las estadísticas sin esa orilla. Conviene
+\code{buffer_interno = 1} se agregan las estadísticas sin esa orilla. La orilla se quita
+en el ráster, sin modificar el polígono: un píxel se conserva si todos sus vecinos,
+hasta \code{buffer_interno} píxeles en cualquier dirección, están en la zona. Conviene
 utilizarlo en lagos y presas; sin embargo, en canales angostos puede dejar la zona
 sin píxeles.
 }

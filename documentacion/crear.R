@@ -40,6 +40,7 @@ ficha <- function(f) {
   suppressWarnings(tools::Rd2latex(rd, a, outputEncoding = "UTF-8", writeEncoding = FALSE))
   h <- readLines(a, encoding = "UTF-8")
   h <- h[seq_len(grep("^\\\\begin\\{Examples\\}", h)[1] - 1)]
+  h <- gsub("de -1 a 1", "de $-$1 a 1", h, fixed = TRUE)
   h <- gsub("\\\\AsIs\\{(\\\\texttt\\{[^{}]*\\})\\}", "\\1", h)
   while (length(i <- grep("^\\\\Tabular\\{", h))) {
     fin <- i[1] + which(h[-seq_len(i[1])] == "}")[1]
@@ -61,7 +62,7 @@ ficha <- function(f) {
     crudo("\\end{Examples}"))
 }
 fichas_de_ayuda <- function() {
-  txt <- c("La misma ayuda se consulta en R con un signo de interrogación y el nombre de la función, por ejemplo, `?procesar_escenas`.",
+  txt <- c("Esta parte reproduce las páginas de ayuda del paquete, que en R se consultan con un signo de interrogación y el nombre de la función, por ejemplo, `?procesar_escenas`. Cada página puede leerse por separado, por lo que repite algunas explicaciones de la Parte I.",
     crudo(c("\\begin{longtable}{@{}l>{\\raggedright\\arraybackslash}p{10.6cm}@{}}", "\\caption{Funciones del paquete, agrupadas por tema.}\\\\", "\\toprule Tema & Funciones \\\\ \\midrule",
       vapply(names(temas), function(t) sprintf("%s & %s \\\\", t, paste(sprintf("\\hyperlink{Rfn.%s}{\\texttt{%s()}}",
         gsub("_", ".Rul.", temas[[t]]), gsub("_", "\\\\_", temas[[t]])), collapse = ", ")), ""),
@@ -88,6 +89,7 @@ knitr::knit_hooks$set(plot = function(x, options) {
     collapse = "\n")
 })
 trabajo <- file.path(salida, "trabajo"); dir.create(trabajo, showWarnings = FALSE)
+file.copy(file.path(man, "figures", "logo.png"), trabajo, overwrite = TRUE)
 antes <- setwd(trabajo)
 knitr::knit(file.path(aqui, "manual.Rmd"), "manual.md", quiet = TRUE, encoding = "UTF-8")
 d <- utils::packageDescription("Respectrales")
@@ -102,6 +104,21 @@ st <- system2("pandoc", c("manual.md", "-f", "markdown", "-t", "latex", "--wrap=
     meses[as.integer(format(hoy, "%m"))], format(hoy, "%Y"))),
   "-V", shQuote(paste0("ficha=", paste(readLines("ficha.tex"), collapse = " "))), "-o", "Respectrales_documentacion.tex"))
 stopifnot(st == 0)
+# Las tablas pasan completas a la página siguiente si no caben, en lugar de cortarse
+tex <- paste(readLines("Respectrales_documentacion.tex", encoding = "UTF-8"), collapse = "\n")
+lugar <- gregexpr("(?s)\\\\begin\\{longtable\\}.*?\\\\end\\{longtable\\}", tex, perl = TRUE)
+regmatches(tex, lugar) <- lapply(regmatches(tex, lugar), function(t) vapply(t, function(x) {
+  titulo <- regmatches(x, regexpr("\\\\caption\\{.*?\\}(\\\\tabularnewline|\\\\\\\\)(?=\n|$)", x, perl = TRUE))
+  x <- sub("(?s)\\\\endfirsthead.*?\\\\endlastfoot", "", x, perl = TRUE)
+  if (length(titulo)) x <- sub(titulo, "", x, fixed = TRUE)
+  x <- gsub("\\endhead", "", x, fixed = TRUE)
+  x <- sub("\\begin{longtable}[]", "\\begin{longtable}", x, fixed = TRUE)
+  x <- gsub("{longtable}", "{tabular}", x, fixed = TRUE)
+  x <- sub("(\\\\bottomrule(\\\\noalign\\{\\})?\\s*)?\\\\end\\{tabular\\}", "\\\\bottomrule\n\\\\end{tabular}", x)
+  if (!length(titulo)) return(paste0("\\begin{center}\\small\n", x, "\n\\end{center}"))
+  paste0("\\begin{table}[H]\\centering\\small\n", sub("(\\\\tabularnewline|\\\\\\\\)$", "", titulo), "\n", x, "\n\\end{table}")
+}, "", USE.NAMES = FALSE))
+writeLines(tex, "Respectrales_documentacion.tex", useBytes = TRUE)
 for (i in 1:3) st <- system2("pdflatex", c("-interaction=nonstopmode", "-halt-on-error", "Respectrales_documentacion.tex"), stdout = "latex.txt")
 if (st != 0) stop("LaTeX no pudo armar el PDF. Revisa ", file.path(trabajo, "latex.txt"), call. = FALSE)
 setwd(antes)

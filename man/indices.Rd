@@ -9,7 +9,8 @@ indices(familia = "todas")
 \arguments{
 \item{familia}{Familia de índices que se consulta: \code{"todas"} (por defecto, los
 trece índices), \code{"vegetacion"}, \code{"agua"} (incluye \code{NDVI}) o \code{"manglares"}, sin
-distinguir mayúsculas ni acentos.}
+distinguir mayúsculas ni acentos. No equivale a \code{indices = "todos"} de
+\code{\link[=calcular_indices]{calcular_indices()}}, que no incluye los manglares.}
 }
 \value{
 Un \code{data.frame} con una fila por índice, en el mismo orden en que los

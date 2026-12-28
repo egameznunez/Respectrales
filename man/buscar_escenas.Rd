@@ -41,7 +41,8 @@ Un \code{data.frame} ordenado por \code{fecha} y \code{escena}, con las columnas
 \code{"S2B"}, \code{"S2C"} o \code{"S2D"}.}
 \item{grupo}{Grupo de sensores compatibles: \code{"TM"}, \code{"ETM"}, \code{"OLI"} o \code{"S2"}.}
 \item{zona}{Path y row de Landsat (por ejemplo, \code{"026047"}) o tesela de
-Sentinel-2 (por ejemplo, \code{"T14QMG"}).}
+Sentinel-2 (por ejemplo, \code{"T14QMG"}). En las tablas de resultados este dato se
+llama \code{zona_imagen}, y \code{zona} es el nombre del polígono.}
 \item{escena}{Identificador del producto (\code{LANDSAT_PRODUCT_ID} o
 \code{PRODUCT_URI}).}
 \item{formato}{\code{"carpeta"}, \code{"tar"}, \code{"zip"} o \code{"tar.gz"}.}

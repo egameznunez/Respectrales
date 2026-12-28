@@ -48,7 +48,7 @@ zona$id_unidad
 # Cada zona por separado, con el nombre que tiene en la columna "nombre"
 zonas <- leer_poligono(archivo, campo_id = "nombre")
 zonas$id_unidad
-terra::plot(zonas, "id_unidad")
+terra::plot(zonas, "id_unidad", axes = FALSE)
 
 \dontrun{
 # Con archivos propios

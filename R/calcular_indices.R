@@ -46,7 +46,7 @@
 #' | `14` | Aerosol alto, únicamente con `excluir_aerosol = TRUE` (`SR_QA_AEROSOL` bits 6 y 7 encendidos en Landsat 8 y 9; opacidad mayor que 0.3 en Landsat 4, 5 y 7; `AOT` mayor que 0.3 en Sentinel-2). |
 #' | `15` | Píxel sin clasificar (`SCL` 7 en Sentinel-2), únicamente con `excluir_sin_clasificar = TRUE`. |
 #' | `21` | Reflectancia mayor que 1 en alguna banda del índice. |
-#' | `22` | Denominador casi cero: menor que 0.005, o ambas bandas negativas en `SAVI`. |
+#' | `22` | Denominador casi cero: menor que 0.005 (en `EVI`, en valor absoluto), o ambas bandas negativas en `SAVI`. |
 #' | `23` | Valor de `EVI` fuera del intervalo de -1 a 1. |
 #' | `2` | Píxel válido con alguna banda negativa ajustada a 0 (índices normalizados, `SAVI`, `MMRI` y `MVI`). |
 #' | `3` | Píxel válido con alguna banda negativa conservada sin ajustar (`FAI` y `EVI`). |
@@ -132,10 +132,10 @@
 #' # Dos índices de una Landsat 9
 #' res <- calcular_indices(esc, c("NDVI", "MNDWI"))
 #' res
-#' terra::plot(res[[1]]$indices$r30)
+#' terra::plot(res[[1]]$indices$r30, axes = FALSE, mar = c(1, 1, 2, 5))
 #'
 #' # Por qué se excluyó cada píxel: 1 es válido y 12 es nube o sombra
-#' terra::plot(res[[1]]$estado$r30$NDVI, type = "classes")
+#' terra::plot(res[[1]]$estado$r30$NDVI, type = "classes", axes = FALSE)
 #' subset(res[[1]]$conteo, indice == "NDVI" & pixeles > 0)
 #'
 #' \dontrun{

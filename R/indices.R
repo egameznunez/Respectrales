@@ -41,7 +41,8 @@
 #'
 #' @param familia Familia de índices que se consulta: `"todas"` (por defecto, los
 #'   trece índices), `"vegetacion"`, `"agua"` (incluye `NDVI`) o `"manglares"`, sin
-#'   distinguir mayúsculas ni acentos.
+#'   distinguir mayúsculas ni acentos. No equivale a `indices = "todos"` de
+#'   [calcular_indices()], que no incluye los manglares.
 #'
 #' @return Un `data.frame` con una fila por índice, en el mismo orden en que los
 #'   entrega [calcular_indices()], y nueve columnas de texto:

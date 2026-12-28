@@ -45,8 +45,10 @@ ver el mapa, pero no representan clases ni umbrales.
 \section{Archivos de salida}{
 
 
-Los archivos se guardan en \verb{RES_INDICES/}, con una carpeta por escena. Su
-nombre se forma con la fecha, la misión y la zona, más el nombre del polígono. Por ejemplo,
+Los archivos se guardan en \verb{RES_INDICES/}, con una carpeta por escena. Su nombre se
+forma con la fecha, la misión, el path y row o la tesela, y un sufijo: el nombre del
+archivo del polígono (hasta 15 caracteres) si se indicó su ruta, o \code{recorte} si se
+indicó el resultado de \code{\link[=leer_poligono]{leer_poligono()}}. Sin polígono no hay sufijo. Por ejemplo,
 \verb{RES_INDICES/20250308_L8_020049_lagos/} puede contener:\tabular{ll}{
    Archivo \tab Contenido \cr
    \verb{20250308_L8_NDVI_30m.tif} \tab El mapa del índice. Fuera del polígono y donde el píxel se excluyó no hay dato. \cr
@@ -58,6 +60,9 @@ nombre se forma con la fecha, la misión y la zona, más el nombre del polígono
    \verb{20250308_L8_CITA.txt} \tab El texto de \code{\link[=citar_datos]{citar_datos()}}. \cr
 }
 
+
+Las capas de reflectancia negativa y de aerosol también se guardan con sus archivos
+\code{.qml} y \code{.tif.aux.xml}.
 
 El archivo \code{.csv} se abre en Excel; en R se lee con
 \code{read.csv(archivo, fileEncoding = "UTF-8-BOM")}. En QGIS solo se agregan los archivos

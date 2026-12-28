@@ -64,7 +64,7 @@ Referencias:
 - GNDVI: Gitelson et al. 1996, DOI 10.1016/S0034-4257(96)00072-7.
 - SAVI: Huete 1988, DOI 10.1016/0034-4257(88)90106-X.
 - EVI: Huete et al. 2002, DOI 10.1016/S0034-4257(02)00096-2.
-- NDMI: Gao 1996, DOI 10.1016/S0034-4257(96)00067-3 (el autor lo llamó NDWI).
+- NDMI: Hardisky et al. 1983, Photogrammetric Engineering and Remote Sensing 49(1), 85-92 (NIR y 1.55 a 1.75 µm). Corregida el 28 de diciembre de 2026: Gao 1996 usa 0.86 y 1.24 µm.
 - NDRE: Gitelson y Merzlyak 1994, DOI 10.1016/S0176-1617(11)81633-0; Barnes et al. 2000.
 - NDWI: McFeeters 1996, DOI 10.1080/01431169608948714.
 - MNDWI: Xu 2006, DOI 10.1080/01431160600589179.

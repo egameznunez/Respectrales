@@ -124,7 +124,7 @@ la tabla. El ráster del índice tiene valor numérico únicamente donde \code{e
    \code{14} \tab Aerosol alto, únicamente con \code{excluir_aerosol = TRUE} (\code{SR_QA_AEROSOL} bits 6 y 7 encendidos en Landsat 8 y 9; opacidad mayor que 0.3 en Landsat 4, 5 y 7; \code{AOT} mayor que 0.3 en Sentinel-2). \cr
    \code{15} \tab Píxel sin clasificar (\code{SCL} 7 en Sentinel-2), únicamente con \code{excluir_sin_clasificar = TRUE}. \cr
    \code{21} \tab Reflectancia mayor que 1 en alguna banda del índice. \cr
-   \code{22} \tab Denominador casi cero: menor que 0.005, o ambas bandas negativas en \code{SAVI}. \cr
+   \code{22} \tab Denominador casi cero: menor que 0.005 (en \code{EVI}, en valor absoluto), o ambas bandas negativas en \code{SAVI}. \cr
    \code{23} \tab Valor de \code{EVI} fuera del intervalo de -1 a 1. \cr
    \code{2} \tab Píxel válido con alguna banda negativa ajustada a 0 (índices normalizados, \code{SAVI}, \code{MMRI} y \code{MVI}). \cr
    \code{3} \tab Píxel válido con alguna banda negativa conservada sin ajustar (\code{FAI} y \code{EVI}). \cr
@@ -156,10 +156,10 @@ esc <- leer_escenas(tabla[tabla$mision == "L9", ])
 # Dos índices de una Landsat 9
 res <- calcular_indices(esc, c("NDVI", "MNDWI"))
 res
-terra::plot(res[[1]]$indices$r30)
+terra::plot(res[[1]]$indices$r30, axes = FALSE, mar = c(1, 1, 2, 5))
 
 # Por qué se excluyó cada píxel: 1 es válido y 12 es nube o sombra
-terra::plot(res[[1]]$estado$r30$NDVI, type = "classes")
+terra::plot(res[[1]]$estado$r30$NDVI, type = "classes", axes = FALSE)
 subset(res[[1]]$conteo, indice == "NDVI" & pixeles > 0)
 
 \dontrun{

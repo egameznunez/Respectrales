@@ -84,7 +84,7 @@
 #' esc
 #'
 #' # Ver la banda del infrarrojo cercano en reflectancia
-#' terra::plot(esc[[1]]$refl$r30$nir)
+#' terra::plot(esc[[1]]$refl$r30$nir, axes = FALSE)
 #' terra::lines(esc[[1]]$poligono)
 #'
 #' \dontrun{

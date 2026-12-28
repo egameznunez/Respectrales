@@ -16,8 +16,10 @@
 #'
 #' @section Archivos de salida:
 #'
-#' Los archivos se guardan en `RES_INDICES/`, con una carpeta por escena. Su
-#' nombre se forma con la fecha, la misión y la zona, más el nombre del polígono. Por ejemplo,
+#' Los archivos se guardan en `RES_INDICES/`, con una carpeta por escena. Su nombre se
+#' forma con la fecha, la misión, el path y row o la tesela, y un sufijo: el nombre del
+#' archivo del polígono (hasta 15 caracteres) si se indicó su ruta, o `recorte` si se
+#' indicó el resultado de [leer_poligono()]. Sin polígono no hay sufijo. Por ejemplo,
 #' `RES_INDICES/20250308_L8_020049_lagos/` puede contener:
 #'
 #' | Archivo | Contenido |
@@ -29,6 +31,9 @@
 #' | `20250308_L8_AEROSOL_ALTO_30m.tif` | Aerosol en Landsat 8 y 9 (1 es aerosol alto). En las demás misiones, `..._AEROSOL_30m.tif` (opacidad, Landsat 4, 5 y 7) o `..._AEROSOL_20m.tif` (espesor óptico, Sentinel-2). |
 #' | `20250308_L8_resumen.csv` | La tabla de [diagnostico()] con los datos del cálculo. |
 #' | `20250308_L8_CITA.txt` | El texto de [citar_datos()]. |
+#'
+#' Las capas de reflectancia negativa y de aerosol también se guardan con sus archivos
+#' `.qml` y `.tif.aux.xml`.
 #'
 #' El archivo `.csv` se abre en Excel; en R se lee con
 #' `read.csv(archivo, fileEncoding = "UTF-8-BOM")`. En QGIS solo se agregan los archivos

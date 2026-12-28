@@ -38,7 +38,8 @@
 #'   `"S2B"`, `"S2C"` o `"S2D"`.}
 #'   \item{grupo}{Grupo de sensores compatibles: `"TM"`, `"ETM"`, `"OLI"` o `"S2"`.}
 #'   \item{zona}{Path y row de Landsat (por ejemplo, `"026047"`) o tesela de
-#'   Sentinel-2 (por ejemplo, `"T14QMG"`).}
+#'   Sentinel-2 (por ejemplo, `"T14QMG"`). En las tablas de resultados este dato se
+#'   llama `zona_imagen`, y `zona` es el nombre del polígono.}
 #'   \item{escena}{Identificador del producto (`LANDSAT_PRODUCT_ID` o
 #'   `PRODUCT_URI`).}
 #'   \item{formato}{`"carpeta"`, `"tar"`, `"zip"` o `"tar.gz"`.}

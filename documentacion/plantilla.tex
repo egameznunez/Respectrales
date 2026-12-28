@@ -2,7 +2,7 @@
 \usepackage[utf8]{inputenc}
 \usepackage[spanish,mexico,es-noshorthands]{babel}
 \usepackage[lm]{Rd}
-\usepackage[letterpaper,margin=2.5cm]{geometry}
+\usepackage[letterpaper,margin=2.5cm,footskip=1.35cm]{geometry}
 \usepackage{graphicx,booktabs,array,calc,etoolbox,caption,fancyhdr,float,microtype}
 \providecommand{\tightlist}{\setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}}
 \newcounter{none}
@@ -12,6 +12,7 @@
 \hypersetup{colorlinks=false,hidelinks,pdftitle={Respectrales: documentación completa},pdfauthor={Emmanuel Jesus Gamez Nuñez}}
 \urlstyle{same}
 \captionsetup{font=small,labelfont=bf,labelsep=period,justification=justified}
+\captionsetup[table]{position=top,skip=6pt}
 \setlength{\LTcapwidth}{\textwidth}
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{6pt plus 2pt minus 1pt}
@@ -27,12 +28,13 @@
 % Índice: espacio para los números de dos cifras
 \makeatletter
 \patchcmd{\l@section}{1.5em}{2.2em}{}{}
+\patchcmd{\l@section}{1.0em}{0.45em}{}{}
 \renewcommand*\l@subsection{\@dottedtocline{2}{2.2em}{2.8em}}
 \makeatother
 % Salto de página si no queda el espacio indicado
 \makeatletter
 \newcommand{\reserva}[1]{\par\begingroup\setlength{\dimen@}{#1}\dimen@ii\pagegoal\advance\dimen@ii-\pagetotal
-  \ifdim\dimen@>\dimen@ii\ifdim\dimen@ii>\z@\vfil\fi\break\fi\endgroup}
+  \ifdim\dimen@>\dimen@ii\ifdim\dimen@ii>\z@\vfil\break\fi\fi\endgroup}
 \makeatother
 % Tablas en tamaño un poco menor
 \AtBeginEnvironment{longtable}{\small}
@@ -41,6 +43,7 @@
 \setlength{\headheight}{14pt}
 \fancyhead[L]{\small\itshape\nouppercase{\leftmark}}
 \fancyhead[R]{\small\thepage}
+\fancyfoot[R]{\includegraphics[height=0.95cm]{logo.png}}
 \renewcommand{\headrulewidth}{0.4pt}
 \fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\small\thepage}\renewcommand{\headrulewidth}{0pt}}
 \renewcommand{\sectionmark}[1]{\markboth{#1}{#1}}
@@ -59,8 +62,10 @@
 \renewcommand{\HeaderA}[3]{\par\reserva{6cm}\vspace{22pt}\phantomsection\hypertarget{Rfn.#3}{}%
   \addcontentsline{toc}{subsection}{\texttt{#1()}}\markboth{\texttt{#1}}{\texttt{#1}}%
   \hrule\vspace{6pt}\noindent\makebox[2.1in][l]{\large\texttt{#1}}\parbox[t]{\dimexpr\textwidth-2.1in}{\raggedright\itshape #2}\vspace{6pt}\hrule\vspace{4pt}}
+% Nota entre dos líneas
+\newenvironment{aviso}{\par\addvspace{8pt}\hrule\nobreak\vspace{6pt}\noindent\ignorespaces}{\par\nobreak\vspace{6pt}\hrule\addvspace{8pt}}
 \newenvironment{referencias}{\setlength{\parindent}{0pt}\everypar{\hangindent=1.5em\hangafter=1}\raggedright\small}{\par}
-\title{\textbf{Respectrales}\\[4pt]\large Índices espectrales y composiciones de color\\con imágenes Sentinel-2 y Landsat}
+\title{\includegraphics[height=2.8cm]{logo.png}\\[10pt]\textbf{Respectrales}\\[4pt]\large Índices espectrales y composiciones de color\\con imágenes Sentinel-2 y Landsat}
 \author{Emmanuel Jesus Gamez Nuñez\\\small ORCID: 0009-0003-5229-4215}
 \date{Versión $version$\\$fecha$}
 \begin{document}

@@ -20,8 +20,8 @@ Una lista de clase \code{"citas"} con:
 \item{indices}{Referencias de los índices calculados; vacío si no hay índices.}
 \item{paquete}{Cita de Respectrales.}
 \item{programas}{R y \code{terra}, con la versión instalada.}
-\item{escenas}{\code{data.frame} con \code{escena}, \code{mision}, \code{fecha}, \code{zona} y
-\code{linea_base}.}
+\item{escenas}{\code{data.frame} con \code{escena}, \code{mision}, \code{fecha}, \code{zona} (path y row,
+o tesela) y \code{linea_base}.}
 \item{armonizacion}{Referencia del ajuste de Landsat 7. Solo existe si algún
 índice se ajustó con \code{\link[=procesar_multitemp]{procesar_multitemp()}}.}
 \item{texto}{Todo lo anterior por renglones, como se ve al imprimir.}
