@@ -1,11 +1,12 @@
 #' Texto breve que se muestra al cargar el paquete
 #'
-#' @return Cadena de texto con la versión, el autor y el comando para citarlo.
+#' @return Cadena de texto con la versión, el autor, el año y el comando para citarlo.
 #' @noRd
 texto_inicio <- function() {
+  paquete <- datos_paquete_cita()
   paste0(
-    "Respectrales ", as.character(utils::packageVersion("Respectrales")),
-    ", de Emmanuel Gamez Nu\u00f1ez\n",
+    "Respectrales ", paquete$version,
+    " por Gamez Nu\u00f1ez, E. J. (", paquete$anio, ")\n",
     "Para citarlo: citation(\"Respectrales\")"
   )
 }

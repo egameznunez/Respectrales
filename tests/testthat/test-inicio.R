@@ -3,7 +3,7 @@ test_that("el texto de inicio dice version, autor y como citar en dos renglones"
   expect_identical(
     strsplit(texto_inicio(), "\n", fixed = TRUE)[[1L]],
     c(
-      paste0("Respectrales ", version, ", de Emmanuel Gamez Nu\u00f1ez"),
+      paste0("Respectrales ", version, " por Gamez Nu\u00f1ez, E. J. (2026)"),
       "Para citarlo: citation(\"Respectrales\")"
     )
   )
