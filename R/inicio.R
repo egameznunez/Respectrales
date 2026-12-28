@@ -2,15 +2,16 @@
 #'
 #' La confirmación va al final porque es lo que más se lee.
 #'
-#' @return Cadena de texto con el autor, el año, el comando para citarlo y la
-#'   confirmación de que cargó, con la versión.
+#' @return Cadena de texto con la versión, el autor, el año, el comando para
+#'   citarlo y la confirmación de que cargó.
 #' @noRd
 texto_inicio <- function() {
   paquete <- datos_paquete_cita()
   paste0(
-    "Por Gamez Nu\u00f1ez, E. J. (", paquete$anio, "). ",
+    "Respectrales ", paquete$version,
+    " por Gamez Nu\u00f1ez, E. J. (", paquete$anio, ")\n",
     "Para citarlo: citation(\"Respectrales\")\n",
-    "Respectrales ", paquete$version, " cargado correctamente."
+    "Cargado correctamente."
   )
 }
 

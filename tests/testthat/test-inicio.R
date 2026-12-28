@@ -1,10 +1,11 @@
-test_that("el texto de inicio dice autor y como citar, y al final confirma que cargo", {
+test_that("el texto de inicio dice version, autor y como citar, y al final confirma que cargo", {
   version <- as.character(utils::packageVersion("Respectrales"))
   expect_identical(
     strsplit(texto_inicio(), "\n", fixed = TRUE)[[1L]],
     c(
-      "Por Gamez Nu\u00f1ez, E. J. (2026). Para citarlo: citation(\"Respectrales\")",
-      paste0("Respectrales ", version, " cargado correctamente.")
+      paste0("Respectrales ", version, " por Gamez Nu\u00f1ez, E. J. (2026)"),
+      "Para citarlo: citation(\"Respectrales\")",
+      "Cargado correctamente."
     )
   )
 })
