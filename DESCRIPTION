@@ -1,6 +1,6 @@
 Package: Respectrales
 Title: Índices Espectrales y Composiciones de Color con Sentinel-2 y Landsat
-Version: 0.1.0
+Version: 0.1.1
 Authors@R:
     person(
       given = "Emmanuel Jesus",

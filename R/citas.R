@@ -13,7 +13,7 @@ datos_paquete_cita <- function() {
     cita    = paste0(
       "Gamez Nu\u00f1ez, E. J. (", anio, "). Respectrales: \u00edndices espectrales y ",
       "composiciones de color con Sentinel-2 y Landsat (versi\u00f3n ", version,
-      ") [Paquete de R]. https://github.com/egameznunez/Respectrales"
+      ") [Paquete de R]. Zenodo. https://doi.org/10.5281/zenodo.25734877"
     )
   )
 }
