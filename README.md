@@ -5,8 +5,8 @@ manglares, así como composiciones de color, a partir de imágenes **Sentinel-2 
 y **Landsat 4, 5, 7, 8 y 9 (Collection 2, Level-2)**.
 
 Está pensado para cualquier persona interesada en trabajar con imágenes
-satelitales, sin necesidad de saber programar. Convierte a reflectancia desde los metadatos de cada
-escena, aplica la máscara de calidad propia de cada sensor, explica cada píxel
+satelitales, sin necesidad de saber programar. Convierte a reflectancia desde los
+metadatos de cada escena, aplica la máscara de calidad propia de cada sensor, explica cada píxel
 excluido y entrega resultados listos para abrir en QGIS.
 
 ## Estado
@@ -62,6 +62,14 @@ También se puede instalar directamente desde GitHub:
 install.packages("remotes")
 remotes::install_github("egameznunez/Respectrales")
 ```
+
+## Documentación
+
+* [Guía breve](https://github.com/egameznunez/Respectrales/blob/main/documentacion/Guia_breve_Respectrales.pdf):
+  instalación, primeros pasos, las doce funciones y los tiempos de cálculo.
+* [Documentación completa](https://github.com/egameznunez/Respectrales/blob/main/documentacion/Respectrales_documentacion.pdf):
+  fórmulas, consideraciones del cálculo, referencias y la ayuda de cada función con
+  ejemplos.
 
 ## Para practicar
 
