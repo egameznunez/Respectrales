@@ -95,7 +95,7 @@ knitr::knit(file.path(aqui, "manual.Rmd"), "manual.md", quiet = TRUE, encoding =
 d <- utils::packageDescription("Respectrales")
 meses <- c("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre")
 hoy <- Sys.Date()
-dato <- c(Paquete = "Respectrales", Licencia = gsub(">=", "$\\\\geq$", d$License), `Requiere` = gsub(">=", "$\\\\geq$", paste("R (>= 4.1),", "terra")),
+dato <- c(Paquete = "Respectrales", Licencia = gsub(">=", "$\\\\geq$", d$License), `Requiere` = gsub(">=", "$\\\\geq$", paste0(d$Depends, ", ", grep("^terra", trimws(strsplit(d$Imports, ",")[[1]]), value = TRUE))),
   Sistemas = "Windows y Linux", Repositorio = "\\url{https://github.com/egameznunez/Respectrales}")
 writeLines(paste(names(dato), "&", dato, "\\\\"), "ficha.tex")
 st <- system2("pandoc", c("manual.md", "-f", "markdown", "-t", "latex", "--wrap=none", "--no-highlight",

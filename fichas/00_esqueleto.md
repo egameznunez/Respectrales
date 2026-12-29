@@ -11,8 +11,8 @@
   - `Title: Índices Espectrales y Composiciones de Color con Sentinel-2 y Landsat`.
   - `Description:` dos o tres frases tomadas del resumen.
   - `Authors@R:` Emmanuel Jesus Gamez Nuñez, roles `aut` y `cre`. **Pide a Emmanuel su correo personal; no lo inventes ni uses uno institucional.** El ORCID se agregará después.
-  - `License: GPL (>= 3)`, `Encoding: UTF-8`, `Language: es`, `Depends: R (>= 4.1.0)`.
-  - `Imports: terra`. `Suggests: testthat (>= 3.0.0)` y `Config/testthat/edition: 3`.
+  - `License: GPL (>= 3)`, `Encoding: UTF-8`, `Language: es`, `Depends: R (>= 4.2.0)`.
+  - `Imports: terra (>= 1.7-71)`. `Suggests: testthat (>= 3.0.0)` y `Config/testthat/edition: 3`.
 - `LICENSE.md` con el texto de la GPL-3 (`usethis::use_gpl3_license()`).
 - `R/Respectrales-package.R` con la ayuda general del paquete.
 - `R/mensajes.R` con tres funciones internas: `informar()`, `avisar()` y `detener(problema, solucion)`, según la sección de mensajes de `CLAUDE.md`.

@@ -124,7 +124,7 @@ En reflectancia, sin máscara de calidad (para no borrar humo ni fuego). Los 8 b
 
 ## Bases técnicas
 
-R puro con `terra`, `roxygen2`, `testthat` y `devtools::check()`. Funciona en Windows, con rutas de salida de hasta 240 caracteres. Un núcleo por defecto; en la ayuda va una tabla orientativa de tiempos y del valor de `nucleos` según la RAM libre (unos 3 GB por imagen completa), solo con mediciones en Windows. Ayuda y mensajes en español; nombres de funciones sin acentos ni ñ.
+R puro con `terra`, `roxygen2`, `testthat` y `devtools::check()`. Versiones mínimas: R 4.2 y `terra` 1.7-71 (Emmanuel, 28 de diciembre de 2026), porque con `terra` 1.7-29 fallan los polígonos. Funciona en Windows, con rutas de salida de hasta 240 caracteres. Un núcleo por defecto; en la ayuda va una tabla orientativa de tiempos y del valor de `nucleos` según la RAM libre (unos 3 GB por imagen completa), solo con mediciones en Windows. Ayuda y mensajes en español; nombres de funciones sin acentos ni ñ.
 
 **Avance en porcentaje.** Todo lo que tarde muestra su avance, como en los scripts originales: al buscar o procesar varias imágenes, cuál va y el porcentaje (`Leyendo 3 de 15 (20 %): nombre.tar`); al leer o calcular una imagen por bloques, el porcentaje de filas, cada 10 % aproximadamente. Usa `message()`, para que `suppressMessages()` lo pueda callar.
 

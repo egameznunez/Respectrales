@@ -52,8 +52,8 @@ El paquete se probó en Windows y en Linux. En Mac no se ha probado.
 
 ## Windows
 
-1. Se instala R 4.1 o una versión posterior desde <https://cran.r-project.org/bin/windows/base/>, con las opciones predeterminadas. De manera opcional, puede instalarse RStudio Desktop desde <https://posit.co/download/rstudio-desktop/>.
-2. En R se instala `terra` (Hijmans, s. f.), el paquete con el que se leen las imágenes:
+1. Se instala R 4.2 o una versión posterior desde <https://cran.r-project.org/bin/windows/base/>, con las opciones predeterminadas. De manera opcional, puede instalarse RStudio Desktop desde <https://posit.co/download/rstudio-desktop/>.
+2. En R se instala `terra` (Hijmans, s. f.), el paquete con el que se leen las imágenes. Se requiere la versión 1.7-71 o una posterior; la siguiente línea instala la más reciente:
 
     ```r
     install.packages("terra")

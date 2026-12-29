@@ -19,12 +19,12 @@ Encoding: UTF-8
 Language: es
 Roxygen: list(markdown = TRUE)
 Depends:
-    R (>= 4.1.0)
+    R (>= 4.2.0)
 Imports:
     grDevices,
     parallel,
     stats,
-    terra,
+    terra (>= 1.7-71),
     utils
 Suggests:
     tcltk,
