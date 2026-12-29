@@ -11,8 +11,8 @@ composiciones de color, a partir de imágenes Sentinel-2 L2A y Landsat 4, 5,
 7, 8 y 9 (Collection 2, Level-2).
 }
 \details{
-El paquete está dirigido a estudiantes y tesistas que trabajan con imágenes
-satelitales y no programan. Los valores digitales se convierten a
+El paquete está dirigido a cualquier persona interesada en trabajar con
+imágenes satelitales, sin necesidad de saber programar. Los valores digitales se convierten a
 reflectancia a partir de los metadatos de cada escena, se aplica la máscara
 de calidad de cada sensor, se registra el motivo de cada píxel excluido y se
 generan archivos para QGIS.

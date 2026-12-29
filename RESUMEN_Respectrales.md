@@ -7,7 +7,7 @@ Las decisiones de este archivo ya están tomadas por Emmanuel. No las cambies ni
 
 Paquete de R en español para calcular índices de vegetación, de agua y de manglares, y composiciones de color, con imágenes **Sentinel-2 L2A** y **Landsat 4, 5, 7, 8 y 9 (Collection 2, Level-2)**. Se instala desde GitHub, no CRAN.
 
-- **Para quién:** estudiantes y tesistas que no programan, primero en Windows. Uso principal: cambio de la vegetación urbana en el tiempo.
+- **Para quién:** cualquier persona interesada, sin necesidad de programar, primero en Windows (Emmanuel, 28 de diciembre de 2026; nació para estudiantes y tesistas, pero la presentación no lo limita a ellos). Uso principal: cambio de la vegetación urbana en el tiempo.
 - **Qué lo distingue:** convierte bien a reflectancia, aplica la máscara de calidad de cada sensor, explica cada píxel excluido y deja todo listo para QGIS.
 - **Origen:** scripts de R del autor. Ante la duda, manda la lógica de esos scripts.
 - **Licencia:** GPL-3. **Autor:** Emmanuel Jesus Gamez Nuñez, sin institución; ORCID 0009-0003-5229-4215.
