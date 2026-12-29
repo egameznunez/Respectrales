@@ -83,6 +83,11 @@ buscar_escenas(carpeta)
 
 Todas las funciones están en `?Respectrales`.
 
+## Autor
+
+**Emmanuel Jesus Gamez Nuñez**<br>
+ORCID: [0009-0003-5229-4215](https://orcid.org/0009-0003-5229-4215)
+
 ## Cómo citar
 
 > Gamez Nuñez, E. J. (2026). Respectrales: índices espectrales y composiciones de
