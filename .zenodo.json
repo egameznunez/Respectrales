@@ -1,0 +1,15 @@
+{
+  "title": "Respectrales: índices espectrales y composiciones de color con Sentinel-2 y Landsat",
+  "description": "<p>Paquete de R en español que calcula índices espectrales de vegetación, agua y manglares, así como composiciones de color, a partir de imágenes Sentinel-2 L2A y Landsat 4, 5, 7, 8 y 9 (Collection 2, Level-2). Convierte a reflectancia desde los metadatos, aplica la máscara de calidad de cada sensor, explica cada píxel excluido y genera resultados listos para abrir en QGIS.</p>",
+  "upload_type": "software",
+  "access_right": "open",
+  "license": "gpl-3.0-or-later",
+  "language": "spa",
+  "creators": [
+    {
+      "name": "Gamez Nuñez, Emmanuel Jesus",
+      "orcid": "0009-0003-5229-4215"
+    }
+  ],
+  "keywords": ["R", "percepción remota", "índices espectrales", "Sentinel-2", "Landsat", "NDVI"]
+}

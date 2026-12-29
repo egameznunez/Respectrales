@@ -59,13 +59,18 @@ El paquete se probó en Windows y en Linux. En Mac no se ha probado.
     install.packages("terra")
     ```
 
-3. Se instala Respectrales. La siguiente línea abre una ventana en la que se elige el archivo `.tar.gz` del paquete, sin descomprimirlo:
+3. Se descarga el archivo `.tar.gz` del paquete desde <https://github.com/egameznunez/Respectrales/releases>, sin descomprimirlo. La siguiente línea abre una ventana en la que se elige ese archivo:
 
     ```r
     install.packages(file.choose(), repos = NULL, type = "source")
     ```
 
-Si Windows pregunta por *Rtools*, no es necesario instalarlo para Respectrales.
+Si Windows pregunta por *Rtools*, no es necesario instalarlo para Respectrales. El paquete también puede instalarse directamente desde GitHub:
+
+```r
+install.packages("remotes")
+remotes::install_github("egameznunez/Respectrales")
+```
 
 ## Linux
 
