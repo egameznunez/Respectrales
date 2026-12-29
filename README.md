@@ -11,8 +11,8 @@ excluido y entrega resultados listos para abrir en QGIS.
 
 ## Estado
 
-**En desarrollo.** Por ahora el repositorio es privado (`0.0.0.9000`). Ya están
-disponibles:
+**Versión 0.1.0**, la primera publicada. Es una versión de prueba: conviene revisar los
+resultados antes de usarlos. Incluye doce funciones:
 
 * `procesar_interactivo()` para procesar imágenes paso a paso con ventanas, sin
   escribir código, y obtener al final la instrucción equivalente.
@@ -42,18 +42,27 @@ disponibles:
 
 ## Instalación
 
-Respectrales se instalará desde GitHub (no desde CRAN). Una vez que el
-repositorio sea público, podrá instalarse en R con:
+Se necesita R 4.2 o posterior, en Windows o Linux. Respectrales no está en CRAN;
+se instala así:
+
+1. Descarga `Respectrales_0.1.0.tar.gz` desde
+   [Releases](https://github.com/egameznunez/Respectrales/releases), sin
+   descomprimirlo.
+2. Ejecuta en R, una línea a la vez. La segunda abre una ventana para elegir el
+   archivo descargado:
 
 ```r
-# Si no tienes instalado remotes:
-install.packages("remotes")
-
-remotes::install_github("egameznunez/Respectrales")
+install.packages("terra")
+install.packages(file.choose(), repos = NULL, type = "source")
+library(Respectrales)
 ```
 
-Mientras el repositorio permanezca privado, se requiere permiso de acceso y un
-token personal de GitHub configurado en R (`GITHUB_PAT`).
+También se puede instalar directamente desde GitHub:
+
+```r
+install.packages("remotes")
+remotes::install_github("egameznunez/Respectrales")
+```
 
 ## Para practicar
 
