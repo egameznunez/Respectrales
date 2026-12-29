@@ -1,3 +1,12 @@
+# Respectrales 0.1.1
+
+* La cita del paquete lleva el DOI de Zenodo, 10.5281/zenodo.25734877, que sirve
+  para todas las versiones.
+* La guía breve y la documentación completa se incluyen en PDF en la carpeta
+  `documentacion/` del repositorio.
+
+Los cálculos son los mismos que en la versión 0.1.0.
+
 # Respectrales 0.1.0
 
 Primera versión pública.

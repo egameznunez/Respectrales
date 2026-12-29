@@ -1,6 +1,6 @@
 # Respectrales: resumen para cualquier IA
 
-Actualizado: 28 de diciembre de 2026. Versión 0.1.0. Estado: diseño cerrado; `buscar_escenas()`, `leer_poligono()`, `leer_escenas()`, `indices()`, `calcular_indices()`, `combinar_bandas()`, `citar_datos()`, `diagnostico()`, `resultados()`, `procesar_escenas()`, `procesar_multitemp()` y `procesar_interactivo()` listos. Las 12 funciones están programadas; las ventanas ya se probaron en Fedora y Windows. Sigue publicar la 0.1.0 y obtener el DOI de Zenodo.
+Actualizado: 28 de diciembre de 2026. Versión 0.1.1. Estado: diseño cerrado; `buscar_escenas()`, `leer_poligono()`, `leer_escenas()`, `indices()`, `calcular_indices()`, `combinar_bandas()`, `citar_datos()`, `diagnostico()`, `resultados()`, `procesar_escenas()`, `procesar_multitemp()` y `procesar_interactivo()` listos. Las 12 funciones están programadas; las ventanas ya se probaron en Fedora y Windows. La 0.1.0 se publicó el 28 de diciembre; DOI para todas las versiones: 10.5281/zenodo.25734877. Sigue publicar la 0.1.1, con el DOI en la cita y los dos documentos en PDF.
 Las decisiones de este archivo ya están tomadas por Emmanuel. No las cambies ni las vuelvas a discutir; si algo se contradice o falta, pregunta.
 
 ## Qué es

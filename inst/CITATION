@@ -6,10 +6,11 @@ bibentry(
   author = person("Emmanuel Jesus", "Gamez Nu\u00f1ez"),
   year = "2026",
   note = paste0("Paquete de R, versi\u00f3n ", meta$Version),
+  doi = "10.5281/zenodo.25734877",
   url = "https://github.com/egameznunez/Respectrales",
   textVersion = paste0(
     "Gamez Nu\u00f1ez, E. J. (2026). Respectrales: \u00edndices espectrales y ",
     "composiciones de color con Sentinel-2 y Landsat (versi\u00f3n ", meta$Version,
-    ") [Paquete de R]. https://github.com/egameznunez/Respectrales"
+    ") [Paquete de R]. Zenodo. https://doi.org/10.5281/zenodo.25734877"
   )
 )

@@ -5,13 +5,13 @@ manglares, así como composiciones de color, a partir de imágenes **Sentinel-2 
 y **Landsat 4, 5, 7, 8 y 9 (Collection 2, Level-2)**.
 
 Está pensado para cualquier persona interesada en trabajar con imágenes
-satelitales, sin necesidad de saber programar. Convierte a reflectancia desde los metadatos de cada
-escena, aplica la máscara de calidad propia de cada sensor, explica cada píxel
+satelitales, sin necesidad de saber programar. Convierte a reflectancia desde los
+metadatos de cada escena, aplica la máscara de calidad propia de cada sensor, explica cada píxel
 excluido y entrega resultados listos para abrir en QGIS.
 
 ## Estado
 
-**Versión 0.1.0**, la primera publicada. Incluye doce funciones:
+**Versión 0.1.1**. Incluye doce funciones:
 
 * `procesar_interactivo()` para procesar imágenes paso a paso con ventanas, sin
   escribir código, y obtener al final la instrucción equivalente.
@@ -44,7 +44,7 @@ excluido y entrega resultados listos para abrir en QGIS.
 Se necesita R 4.2 o posterior, en Windows o Linux. Respectrales no está en CRAN;
 se instala así:
 
-1. Descarga `Respectrales_0.1.0.tar.gz` desde
+1. Descarga `Respectrales_0.1.1.tar.gz` desde
    [Releases](https://github.com/egameznunez/Respectrales/releases), sin
    descomprimirlo.
 2. Ejecuta en R, una línea a la vez. La segunda abre una ventana para elegir el
@@ -63,6 +63,14 @@ install.packages("remotes")
 remotes::install_github("egameznunez/Respectrales")
 ```
 
+## Documentación
+
+* [Guía breve](https://github.com/egameznunez/Respectrales/blob/main/documentacion/Guia_breve_Respectrales.pdf):
+  instalación, primeros pasos, las doce funciones y los tiempos de cálculo.
+* [Documentación completa](https://github.com/egameznunez/Respectrales/blob/main/documentacion/Respectrales_documentacion.pdf):
+  fórmulas, consideraciones del cálculo, referencias y la ayuda de cada función con
+  ejemplos.
+
 ## Para practicar
 
 El paquete trae imágenes de ejemplo pequeñas e inventadas:
@@ -74,6 +82,15 @@ buscar_escenas(carpeta)
 ```
 
 Todas las funciones están en `?Respectrales`.
+
+## Cómo citar
+
+> Gamez Nuñez, E. J. (2026). Respectrales: índices espectrales y composiciones de
+> color con Sentinel-2 y Landsat (versión 0.1.1) [Paquete de R]. Zenodo.
+> <https://doi.org/10.5281/zenodo.25734877>
+
+El DOI sirve para todas las versiones. `citar_datos()` entrega también las citas de
+las imágenes y de los índices.
 
 ## Nota sobre el desarrollo
 
