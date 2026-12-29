@@ -4,15 +4,14 @@ Paquete de R en español para calcular índices espectrales de vegetación, agua
 manglares, así como composiciones de color, a partir de imágenes **Sentinel-2 L2A**
 y **Landsat 4, 5, 7, 8 y 9 (Collection 2, Level-2)**.
 
-Está pensado para estudiantes y tesistas que trabajan con percepción remota sin
-necesidad de programar. Convierte a reflectancia desde los metadatos de cada
+Está pensado para cualquier persona interesada en trabajar con imágenes
+satelitales, sin necesidad de saber programar. Convierte a reflectancia desde los metadatos de cada
 escena, aplica la máscara de calidad propia de cada sensor, explica cada píxel
 excluido y entrega resultados listos para abrir en QGIS.
 
 ## Estado
 
-**Versión 0.1.0**, la primera publicada. Es una versión de prueba: conviene revisar los
-resultados antes de usarlos. Incluye doce funciones:
+**Versión 0.1.0**, la primera publicada. Incluye doce funciones:
 
 * `procesar_interactivo()` para procesar imágenes paso a paso con ventanas, sin
   escribir código, y obtener al final la instrucción equivalente.

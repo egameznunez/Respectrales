@@ -12,7 +12,7 @@ carpeta <- system.file("ejemplos", package = "Respectrales")
 
 # Descripción general
 
-Respectrales es un paquete de R que calcula trece índices espectrales de vegetación, agua y manglares, y genera composiciones de color, a partir de imágenes de Sentinel-2 y de Landsat 4, 5, 7, 8 y 9. Está dirigido a estudiantes y tesistas que trabajan con imágenes satelitales y no programan, por lo que puede utilizarse por medio de ventanas o con una sola instrucción.
+Respectrales es un paquete de R que calcula trece índices espectrales de vegetación, agua y manglares, y genera composiciones de color, a partir de imágenes de Sentinel-2 y de Landsat 4, 5, 7, 8 y 9. Está dirigido a cualquier persona interesada en trabajar con imágenes satelitales, sin necesidad de saber programar, por lo que puede utilizarse por medio de ventanas o con una sola instrucción.
 
 El procesamiento de cada imagen inicia con la conversión de los números digitales a reflectancia de superficie, con los coeficientes que incluye la propia imagen. Posteriormente, se excluyen nubes, sombras de nube, nieve y píxeles defectuosos, y se recorta la zona de estudio si se proporcionó un polígono. Finalmente, se calculan los índices y se guardan los mapas con su escala de colores para QGIS, junto con una tabla que contiene los promedios, el número de píxeles válidos y un aviso cuando el resultado es poco confiable.
 
