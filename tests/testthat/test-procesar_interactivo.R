@@ -257,3 +257,81 @@ test_that("sin una persona se detiene con el mensaje esperado", {
     )
   )
 })
+
+test_that("solo imagenes de color con etm y oli: crea las de ambas y la instruccion da lo mismo", {
+  carpeta <- carpeta_interactiva_tmp("oli", "etm")
+  salida <- carpeta_interactiva_tmp()
+
+  correr <- function(respuestas) {
+    local_mocked_bindings(
+      hay_persona = function() TRUE,
+      tipo_de_ventanas = function() "consola",
+      elegir_carpeta = secuencia_pi(list(carpeta, salida)),
+      elegir_de_lista = secuencia_pi(respuestas)
+    )
+    mensajes <- character()
+    vis <- withCallingHandlers(
+      suppressWarnings(withVisible(procesar_interactivo())),
+      message = function(m) {
+        mensajes <<- c(mensajes, conditionMessage(m))
+        invokeRestart("muffleMessage")
+      }
+    )
+    expect_false(vis$visible)
+    expect_s3_class(vis$value, "composiciones")
+    texto <- grep("Para repetirlo sin ventanas", mensajes, value = TRUE, fixed = TRUE)
+    list(valor = vis$value, codigo = sub("^.*library\\(Respectrales\\)", "", texto))
+  }
+
+  # Todas, solo color, sin poligono, infrarrojo, otra carpeta, empezar
+  res <- correr(list(1L, 2L, 2L, 3L, 2L, 1L))
+  expect_length(res$valor, 2L)
+  archivos <- sort(list.files(salida, recursive = TRUE))
+  tifs <- archivos[grepl("[.]tif$", archivos)]
+  expect_length(tifs, 4L)
+  expect_true(all(startsWith(archivos, "RES_COMPOSICIONES/")))
+  expect_false(dir.exists(file.path(carpeta, "RES_COMPOSICIONES")))
+
+  valores <- lapply(file.path(salida, tifs), function(f) terra::values(terra::rast(f)))
+  unlink(file.path(salida, "RES_COMPOSICIONES"), recursive = TRUE)
+  entorno <- new.env(parent = environment(procesar_interactivo))
+  suppressWarnings(suppressMessages(eval(parse(text = res$codigo), entorno)))
+  expect_identical(sort(list.files(salida, recursive = TRUE)), archivos)
+  expect_identical(
+    lapply(file.path(salida, tifs), function(f) terra::values(terra::rast(f))),
+    valores
+  )
+})
+
+test_that("la instruccion de solo color filtra las imagenes y lleva poligono y salida", {
+  codigo <- texto_comando(list(
+    funcion = "combinar_bandas",
+    args = list(
+      escenas        = "C:/mis im\u00e1genes",
+      poligono       = "C:/zona.gpkg",
+      combinacion    = "todas",
+      lotes          = c("A", "B"),
+      carpeta_salida = "C:/salida"
+    )
+  ))
+  visto <- list()
+  entorno <- new.env(parent = baseenv())
+  entorno$leer_escenas <- function(escenas, poligono = NULL) {
+    visto$escenas <<- escenas
+    visto$poligono <<- poligono
+    "abiertas"
+  }
+  entorno$combinar_bandas <- function(escenas, combinacion, carpeta_salida = NULL) {
+    visto$final <<- list(escenas, combinacion, carpeta_salida)
+  }
+  entorno$buscar_escenas <- function(carpeta) {
+    visto$carpeta <<- carpeta
+    data.frame(escena = c("A", "B", "C"), n = 1:3)
+  }
+  eval(parse(text = codigo), entorno)
+
+  expect_identical(visto$carpeta, "C:/mis im\u00e1genes")
+  expect_identical(visto$escenas$escena, c("A", "B"))
+  expect_identical(visto$poligono, "C:/zona.gpkg")
+  expect_identical(visto$final, list("abiertas", "todas", "C:/salida"))
+})

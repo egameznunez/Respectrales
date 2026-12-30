@@ -8,8 +8,8 @@ procesar_interactivo()
 }
 \value{
 De forma invisible, el mismo resultado que \code{\link[=procesar_escenas]{procesar_escenas()}} o
-\code{\link[=procesar_multitemp]{procesar_multitemp()}} (una lista con las tablas \code{resumen} y \code{estado}), o \code{NULL}
-si se cancela o no se elige ninguna opción.
+\code{\link[=procesar_multitemp]{procesar_multitemp()}} (una lista con las tablas \code{resumen} y \code{estado}); el de
+\code{\link[=combinar_bandas]{combinar_bandas()}}, si se piden solo imágenes de color, o \code{NULL} si se cancela o no se elige ninguna opción.
 }
 \description{
 Guía el procesamiento de imágenes Sentinel-2 y Landsat por medio de ventanas, sin
@@ -21,10 +21,12 @@ Las ventanas preguntan, en orden:
 \enumerate{
 \item La carpeta donde están las imágenes.
 \item Las imágenes que se procesan, si hay más de una. Si se eligen imágenes Landsat
-de sensores distintos, se ofrece compararlas con \code{\link[=procesar_multitemp]{procesar_multitemp()}}.
+de sensores distintos, se elige entre compararlas con \code{\link[=procesar_multitemp]{procesar_multitemp()}} o
+crear solo sus imágenes de color.
 \item El recorte a un polígono (\code{.shp}, \code{.kml}, \code{.kmz} o \code{.gpkg}) o la imagen
 completa.
-\item Los índices o las familias de índices que se calculan.
+\item Los índices o las familias de índices que se calculan, salvo que se pidan solo
+imágenes de color.
 \item Las imágenes de color: solo la de color verdadero, una o varias combinaciones
 más, o todas. Se describen en \code{\link[=combinar_bandas]{combinar_bandas()}}.
 \item La carpeta donde se guardan los resultados.
@@ -32,8 +34,8 @@ más, o todas. Se describen en \code{\link[=combinar_bandas]{combinar_bandas()}}
 }
 
 Al terminar, o si el proceso falla o se interrumpe, se muestra la instrucción
-equivalente de \code{\link[=procesar_escenas]{procesar_escenas()}} o \code{\link[=procesar_multitemp]{procesar_multitemp()}}, para copiarla y
-repetir el trabajo sin ventanas.
+equivalente de \code{\link[=procesar_escenas]{procesar_escenas()}}, \code{\link[=procesar_multitemp]{procesar_multitemp()}} o \code{\link[=combinar_bandas]{combinar_bandas()}},
+para copiarla y repetir el trabajo sin ventanas.
 
 Cancelar en cualquier paso detiene el asistente sin crear ni modificar archivos. Si
 una ventana no aparece al frente, puede estar detrás de R o en la barra de tareas.
@@ -41,9 +43,15 @@ Para elegir varias opciones de una lista se hace clic en cada una, y con otro cl
 se quitan.
 
 Al procesar un solo grupo de sensores siempre se crea la imagen de color verdadero,
-y las demás combinaciones que se elijan se agregan a ella. Por el contrario, al
-comparar sensores distintos de Landsat no se crean imágenes de color, por lo que esa
-pregunta no aparece. Para elegir meses, usar varios núcleos, combinar tres bandas
+y las demás combinaciones que se elijan se agregan a ella.
+
+Las imágenes de Landsat 4 a 9 pueden elegirse juntas aunque sean de sensores
+distintos. Para calcular índices se comparan las fechas, con el ajuste de Landsat 7 y
+sin imágenes de color. Para obtener solo imágenes de color se combinan las bandas de
+todas en una vuelta, sin índices ni ajustes, debido a que los colores no se comparan
+entre fechas.
+
+Para elegir meses, usar varios núcleos, combinar tres bandas
 propias o reemplazar resultados con \code{sobrescribir = TRUE} se utilizan directamente
 \code{\link[=procesar_escenas]{procesar_escenas()}} o \code{\link[=procesar_multitemp]{procesar_multitemp()}}.
 }

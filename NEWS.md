@@ -3,6 +3,8 @@
 * `procesar_interactivo()` pregunta también qué imágenes de color crear: solo la de
   color verdadero, una o varias combinaciones más, o todas. Antes solo creaba la de
   color verdadero.
+* Al elegir Landsat de sensores distintos (4 a 9), `procesar_interactivo()` permite
+  crear solo las imágenes de color de todas en una vuelta, sin índices ni ajustes.
 
 Los cálculos son los mismos que en la versión 0.1.1.
 
