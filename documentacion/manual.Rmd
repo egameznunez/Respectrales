@@ -120,7 +120,7 @@ La función que conviene utilizar depende de lo que se necesita (Tabla \ref{tab:
 | Procesar una o varias imágenes del mismo tipo de sensor | `procesar_escenas()` |
 | Comparar fechas de distintos satélites Landsat | `procesar_multitemp()` |
 | Revisar o modificar los datos en cada paso | `buscar_escenas()`, `leer_poligono()`, `leer_escenas()`, `calcular_indices()`, `diagnostico()` y `resultados()` |
-| Crear solo imágenes de color | `combinar_bandas()` |
+| Crear solo imágenes de color | `combinar_bandas()` o `procesar_interactivo()` |
 
 : Función que se utiliza según la necesidad.\label{tab:elegir}
 
@@ -154,7 +154,9 @@ par(op)
 procesar_interactivo()
 ```
 
-Las ventanas preguntan, en orden, la carpeta de las imágenes, cuáles se procesan, los índices y las combinaciones de bandas, el polígono de recorte y la carpeta de resultados. Las combinaciones de bandas pueden elegirse solas, sin calcular índices. Antes de iniciar se muestra un resumen para confirmar y, al terminar, se escribe en la consola la instrucción equivalente, con la cual puede repetirse el trabajo sin ventanas. Si una ventana no aparece al frente, puede estar detrás de R o en la barra de tareas.
+Las ventanas preguntan, en orden, la carpeta de las imágenes, cuáles se procesan, los índices y las combinaciones de bandas, el polígono de recorte y la carpeta de resultados. Los índices y las combinaciones de bandas se eligen en la misma lista. Si se piden solo combinaciones, no se calculan índices y pueden juntarse imágenes de cualquier satélite. Con los índices siempre se crea, además, la imagen de color verdadero, salvo al comparar imágenes Landsat de sensores distintos, en cuyo caso solo se crean las combinaciones elegidas (sección \ref{sec:color}).
+
+Antes de iniciar se muestra un resumen para confirmar y, al terminar, se escribe en la consola la instrucción equivalente, con la cual puede repetirse el trabajo sin ventanas. Si una ventana no aparece al frente, puede estar detrás de R o en la barra de tareas.
 
 ```{=latex}
 \reserva{5cm}
@@ -326,7 +328,7 @@ Con `indices = "todos"` se calculan las familias de vegetación y agua. Los índ
 
 La misma información puede consultarse en R con `indices()`, que de manera predeterminada (`"todas"`) muestra los trece índices, incluidos los de manglares.
 
-# Composiciones de color
+# Composiciones de color {#sec:color}
 
 El paquete incluye cinco combinaciones de bandas (Tabla \ref{tab:color} y Figura \ref{fig:colores}). Sirven para interpretar la imagen a simple vista, no para medir. A diferencia de los índices, las composiciones se generan sin máscara de calidad, con el fin de no borrar el humo ni el fuego.
 
@@ -352,6 +354,19 @@ for (i in names(k)) {
 }
 par(op)
 ```
+
+Las composiciones pueden crearse sin calcular índices. En las ventanas de `procesar_interactivo()` se eligen en la misma lista que los índices, todas o cada una. Por su parte, `combinar_bandas()` acepta directamente la ruta de una imagen comprimida, de su carpeta descomprimida o de una carpeta con varias imágenes, y con `poligono` se recorta la zona de estudio:
+
+```r
+combinar_bandas(
+  "C:/imagenes",
+  combinacion = c("color_verdadero", "urbano"),
+  poligono = "C:/proyecto/mi_zona.gpkg",
+  carpeta_salida = "C:/resultados"
+)
+```
+
+Si las imágenes ya se abrieron con `leer_escenas()`, la función también acepta ese resultado, con lo que no se abren dos veces. En ese caso, el polígono se indica en `leer_escenas()`.
 
 # Consideraciones del cálculo {#sec:calculo}
 
