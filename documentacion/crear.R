@@ -1,7 +1,10 @@
-# Arma la documentación completa en PDF, con LaTeX, a partir de manual.Rmd y de
-# la ayuda de cada función (man/*.Rd). Necesita knitr, pandoc y pdflatex.
-# Uso, con el paquete ya instalado: Rscript documentacion/crear.R carpeta_de_salida
+# Arma los dos documentos en PDF, con LaTeX: la documentación completa, a partir de
+# manual.Rmd y de la ayuda de cada función (man/*.Rd), y la guía breve
+# (guia_breve.tex). Necesita knitr, pandoc y pdflatex.
+# Uso, con el paquete ya instalado: LC_ALL=C.UTF-8 Rscript documentacion/crear.R carpeta_de_salida
 Sys.setenv(LC_ALL = "C.UTF-8")
+# Sin UTF-8 desde el inicio, los acentos salen como <U+00E1>
+if (!l10n_info()[["UTF-8"]]) stop("R no usa UTF-8. Ejecuta: LC_ALL=C.UTF-8 Rscript documentacion/crear.R carpeta_de_salida", call. = FALSE)
 aqui <- normalizePath("documentacion", mustWork = TRUE)
 man <- normalizePath("man", mustWork = TRUE)
 salida <- commandArgs(TRUE)[1]
@@ -95,14 +98,14 @@ knitr::knit(file.path(aqui, "manual.Rmd"), "manual.md", quiet = TRUE, encoding =
 d <- utils::packageDescription("Respectrales")
 meses <- c("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre")
 hoy <- Sys.Date()
+fecha <- sprintf("%d de %s de %s", as.integer(format(hoy, "%d")), meses[as.integer(format(hoy, "%m"))], format(hoy, "%Y"))
 dato <- c(Paquete = "Respectrales", Licencia = gsub(">=", "$\\\\geq$", d$License), `Requiere` = gsub(">=", "$\\\\geq$", paste0(d$Depends, ", ", grep("^terra", trimws(strsplit(d$Imports, ",")[[1]]), value = TRUE))),
   Sistemas = "Windows y Linux", Repositorio = "\\url{https://github.com/egameznunez/Respectrales}",
   DOI = "\\url{https://doi.org/10.5281/zenodo.25734877}")
 writeLines(paste(names(dato), "&", dato, "\\\\"), "ficha.tex")
 st <- system2("pandoc", c("manual.md", "-f", "markdown", "-t", "latex", "--wrap=none", "--no-highlight",
   "--top-level-division=section", paste0("--template=", shQuote(file.path(aqui, "plantilla.tex"))),
-  "-V", paste0("version=", d$Version), "-V", shQuote(sprintf("fecha=%d de %s de %s", as.integer(format(hoy, "%d")),
-    meses[as.integer(format(hoy, "%m"))], format(hoy, "%Y"))),
+  "-V", paste0("version=", d$Version), "-V", shQuote(paste0("fecha=", fecha)),
   "-V", shQuote(paste0("ficha=", paste(readLines("ficha.tex"), collapse = " "))), "-o", "Respectrales_documentacion.tex"))
 stopifnot(st == 0)
 # Las tablas pasan completas a la página siguiente si no caben, en lugar de cortarse
@@ -120,7 +123,14 @@ regmatches(tex, lugar) <- lapply(regmatches(tex, lugar), function(t) vapply(t, f
   paste0("\\begin{table}[H]\\centering\\small\n", sub("(\\\\tabularnewline|\\\\\\\\)$", "", titulo), "\n", x, "\n\\end{table}")
 }, "", USE.NAMES = FALSE))
 writeLines(tex, "Respectrales_documentacion.tex", useBytes = TRUE)
-for (i in 1:3) st <- system2("pdflatex", c("-interaction=nonstopmode", "-halt-on-error", "Respectrales_documentacion.tex"), stdout = "latex.txt")
-if (st != 0) stop("LaTeX no pudo armar el PDF. Revisa ", file.path(trabajo, "latex.txt"), call. = FALSE)
+guia <- readLines(file.path(aqui, "guia_breve.tex"), encoding = "UTF-8")
+guia <- gsub("@fecha@", fecha, gsub("@version@", d$Version, guia, fixed = TRUE), fixed = TRUE)
+writeLines(guia, "Guia_breve_Respectrales.tex", useBytes = TRUE)
+documentos <- c("Respectrales_documentacion", "Guia_breve_Respectrales")
+for (doc in documentos) {
+  registro <- paste0(doc, "_latex.txt")
+  for (i in 1:3) st <- system2("pdflatex", c("-interaction=nonstopmode", "-halt-on-error", paste0(doc, ".tex")), stdout = registro)
+  if (st != 0) stop("LaTeX no pudo armar el PDF. Revisa ", file.path(trabajo, registro), call. = FALSE)
+}
 setwd(antes)
-file.copy(file.path(trabajo, "Respectrales_documentacion.pdf"), salida, overwrite = TRUE)
+file.copy(file.path(trabajo, paste0(documentos, ".pdf")), salida, overwrite = TRUE)

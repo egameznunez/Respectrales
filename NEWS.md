@@ -1,4 +1,4 @@
-# Respectrales (en desarrollo)
+# Respectrales 0.1.2
 
 * La lista de índices de `procesar_interactivo()` incluye las combinaciones de bandas:
   todas o cada una (color verdadero, falso color, urbano, vegetación y ciudad,

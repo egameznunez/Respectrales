@@ -11,10 +11,11 @@ excluido y entrega resultados listos para abrir en QGIS.
 
 ## Estado
 
-**Versión 0.1.1**. Incluye doce funciones:
+**Versión 0.1.2**. Incluye doce funciones:
 
 * `procesar_interactivo()` para procesar imágenes paso a paso con ventanas, sin
-  escribir código, y obtener al final la instrucción equivalente.
+  escribir código: índices, combinaciones de bandas o ambos. Al final entrega la
+  instrucción equivalente.
 * `procesar_escenas()` para hacer todo con una sola instrucción, sobre una o
   muchas imágenes, y obtener una tabla con todas las fechas.
 * `procesar_multitemp()` para comparar varias fechas de Landsat, con los índices
@@ -45,7 +46,7 @@ excluido y entrega resultados listos para abrir en QGIS.
 Se necesita R 4.2 o posterior, en Windows o Linux. Respectrales no está en CRAN;
 se instala así:
 
-1. Descarga `Respectrales_0.1.1.tar.gz` desde
+1. Descarga `Respectrales_0.1.2.tar.gz` desde
    [Releases](https://github.com/egameznunez/Respectrales/releases), sin
    descomprimirlo.
 2. Ejecuta en R, una línea a la vez. La segunda abre una ventana para elegir el
@@ -92,7 +93,7 @@ ORCID: [0009-0003-5229-4215](https://orcid.org/0009-0003-5229-4215)
 ## Cómo citar
 
 > Gamez Nuñez, E. J. (2026). Respectrales: índices espectrales y composiciones de
-> color con Sentinel-2 y Landsat (versión 0.1.1) [Paquete de R]. Zenodo.
+> color con Sentinel-2 y Landsat (versión 0.1.2) [Paquete de R]. Zenodo.
 > <https://doi.org/10.5281/zenodo.25734877>
 
 El DOI sirve para todas las versiones. `citar_datos()` entrega también las citas de
