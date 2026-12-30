@@ -344,7 +344,56 @@ preguntar_indices <- function(hay_s2) {
   simplificar_indices(opc$claves[pos], cat = cat_lista)
 }
 
-#' Paso 6: preguntar dónde guardar los resultados
+#' Obtener las opciones de imágenes de color a partir del catálogo
+#'
+#' @return Lista con `claves` y `etiquetas`. La primera opción son todas.
+#' @noRd
+opciones_combinaciones <- function() {
+  nombres <- names(catalogo_combinaciones())
+  etiquetas <- unname(descripciones_combinaciones()[nombres])
+  propias <- nombres != "color_verdadero"
+  list(
+    claves    = c("todas", "color_verdadero", nombres[propias]),
+    etiquetas = c(
+      "TODAS las combinaciones",
+      paste("Solo", sub("^C", "c", etiquetas[!propias])),
+      etiquetas[propias]
+    )
+  )
+}
+
+#' Paso 6: pedir las imágenes de color
+#'
+#' El color verdadero se crea siempre, como en `procesar_escenas()`, y lo que se
+#' elige se agrega.
+#'
+#' @return `"todas"`, un vector con los nombres de las combinaciones, o `NULL` si
+#'   se cancela.
+#' @noRd
+preguntar_combinaciones <- function() {
+  opc <- opciones_combinaciones()
+  texto <- paste0(
+    "Elige las im\u00e1genes de color. La de color verdadero se crea siempre; ",
+    "las dem\u00e1s se agregan. Con m\u00e1s im\u00e1genes, tarda m\u00e1s y ocupa m\u00e1s espacio.",
+    frase_varias()
+  )
+  informar(texto)
+  pos <- elegir_de_lista(
+    opc$etiquetas, "Im\u00e1genes de color",
+    varias = TRUE, texto = texto
+  )
+  if (is.null(pos)) {
+    return(NULL)
+  }
+
+  claves <- opc$claves[pos]
+  if ("todas" %in% claves || all(opc$claves[-1L] %in% c("color_verdadero", claves))) {
+    return("todas")
+  }
+  unique(c("color_verdadero", claves))
+}
+
+#' Paso 7: preguntar dónde guardar los resultados
 #'
 #' @return Lista `list(carpeta_salida = ruta_o_NULL)`, o `NULL` si se cancela.
 #' @noRd
@@ -440,6 +489,9 @@ texto_resumen_eleccion <- function(elegido) {
     paste0("  Im\u00e1genes: ", n_img, " (", misiones, "), ", texto_fechas),
     paste0("  Zona: ", zona_txt),
     paste0("  \u00cdndices: ", paste(args$indices, collapse = ", ")),
+    if (!is.null(args$combinacion)) {
+      paste0("  Im\u00e1genes de color: ", paste(args$combinacion, collapse = ", "))
+    },
     paste0("  Guardar en: ", guardar_txt)
   )
 
@@ -453,7 +505,7 @@ texto_resumen_eleccion <- function(elegido) {
   paste(lineas, collapse = "\n")
 }
 
-#' Paso 7: mostrar el resumen y pedir confirmación para empezar
+#' Paso 8: mostrar el resumen y pedir confirmación para empezar
 #'
 #' @param elegido Lista con `funcion`, `args` y `tabla`.
 #'
@@ -547,7 +599,7 @@ texto_comando <- function(elegido) {
 
 #' Hacer todas las preguntas del asistente interactivo
 #'
-#' Reúne los siete pasos del flujo interactivo. Si la persona cancela en
+#' Reúne los ocho pasos del flujo interactivo. Si la persona cancela en
 #' cualquier paso, devuelve `NULL`.
 #'
 #' @return Lista con `funcion` (texto), `args` (lista nombrada de argumentos
@@ -576,6 +628,15 @@ preguntar_todo <- function() {
     return(NULL)
   }
 
+  # procesar_multitemp() no crea imágenes de color.
+  combinacion <- NULL
+  if (identical(res_sel$funcion, "procesar_escenas")) {
+    combinacion <- preguntar_combinaciones()
+    if (is.null(combinacion)) {
+      return(NULL)
+    }
+  }
+
   res_salida <- preguntar_carpeta_salida()
   if (is.null(res_salida)) {
     return(NULL)
@@ -589,6 +650,7 @@ preguntar_todo <- function() {
       poligono = res_pol$poligono,
       indices  = indices_elegidos
     ),
+    if (!is.null(combinacion)) list(combinacion = combinacion),
     if (!is.null(lotes)) list(lotes = lotes),
     list(carpeta_salida = res_salida$carpeta_salida)
   )

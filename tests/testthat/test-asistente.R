@@ -160,6 +160,7 @@ test_that("eleccion de funcion: OLI+OLI sin preguntar, TM+OLI y ETM+OLI a multit
     c(1L, 2L), # Imagenes: TODAS junto con otra -> todas
     2L,        # Poligono: imagen completa
     1L,        # Indices: todos
+    2L,        # Imagenes de color: solo color verdadero
     1L,        # Guardar: junto a las imagenes
     1L         # Empezar: si
   )
@@ -181,6 +182,7 @@ test_that("eleccion de funcion: OLI+OLI sin preguntar, TM+OLI y ETM+OLI a multit
   expect_false("No se pueden mezclar" %in% titulos_vistos)
   expect_identical(nrow(res_oli$tabla), 2L)
   expect_false("lotes" %in% names(res_oli$args))
+  expect_identical(res_oli$args$combinacion, "color_verdadero")
   expect_true("poligono" %in% names(res_oli$args))
   expect_null(res_oli$args$poligono)
   expect_true("carpeta_salida" %in% names(res_oli$args))
@@ -216,6 +218,7 @@ test_that("eleccion de funcion: OLI+OLI sin preguntar, TM+OLI y ETM+OLI a multit
     }
   )
   expect_identical(res_tm$funcion, "procesar_multitemp")
+  expect_false("combinacion" %in% names(res_tm$args))
   expect_true(any(grepl(
     "Elegiste Landsat de sensores distintos\\. Se pueden comparar\\. Esta opci\u00f3n no crea im\u00e1genes de color\\.",
     msgs_tm
@@ -268,6 +271,7 @@ test_that("eleccion de funcion: OLI+OLI sin preguntar, TM+OLI y ETM+OLI a multit
       3L, # Imagenes: solo la segunda (L8_B)
       2L, # Poligono: imagen completa
       1L, # Indices: todos
+      2L, # Imagenes de color: solo color verdadero
       1L, # Guardar: junto a las imagenes
       1L  # Empezar: si
     ))
@@ -392,6 +396,7 @@ test_that("reintenta tras carpeta vacia y tras archivo de poligono invalido usan
       1L, # Recortar a tu zona: Si (elegira arch_malo -> falla)
       1L, # Recortar a tu zona: Si (elegira arch_bueno -> ok)
       5L, # Indices: NDVI (5a opcion: 4 familias + NDVI)
+      2L, # Imagenes de color: solo color verdadero
       2L, # Donde guardar: Elegir otra carpeta
       1L  # Empezar: Si
     ))
@@ -550,4 +555,69 @@ test_that("la ventana de confirmacion muestra el resumen", {
   )
   expect_true(suppressMessages(confirmar_eleccion(list())))
   expect_identical(recibido, "RESUMEN")
+})
+
+test_that("preguntar_combinaciones() permite una, varias o todas, siempre con color verdadero", {
+  opc <- opciones_combinaciones()
+  expect_identical(
+    opc$claves,
+    c("todas", "color_verdadero", "infrarrojo", "urbano", "vegetacion_ciudad", "incendios")
+  )
+  expect_length(opc$etiquetas, 6L)
+  expect_false(anyNA(opc$etiquetas))
+  expect_identical(opc$etiquetas[1:2], c(
+    "TODAS las combinaciones",
+    "Solo color verdadero - como se ve desde el aire"
+  ))
+  expect_identical(names(descripciones_combinaciones()), names(catalogo_combinaciones()))
+
+  elegir <- function(pos) {
+    local_mocked_bindings(
+      tipo_de_ventanas = function() "consola",
+      elegir_de_lista = function(opciones, titulo, varias = FALSE, texto = NULL) {
+        expect_true(varias)
+        pos
+      }
+    )
+    suppressMessages(preguntar_combinaciones())
+  }
+
+  expect_identical(elegir(2L), "color_verdadero")
+  expect_identical(elegir(3L), c("color_verdadero", "infrarrojo"))
+  expect_identical(elegir(c(4L, 6L)), c("color_verdadero", "urbano", "incendios"))
+  expect_identical(elegir(c(2L, 3L)), c("color_verdadero", "infrarrojo"))
+  expect_identical(elegir(1L), "todas")
+  expect_identical(elegir(c(1L, 3L)), "todas")
+  expect_identical(elegir(3:6), "todas")
+  expect_null(elegir(NULL))
+})
+
+test_that("las imagenes de color elegidas salen en el resumen y en la instruccion", {
+  elegido <- list(
+    funcion = "procesar_escenas",
+    args = list(
+      escenas        = "C:/im",
+      poligono       = NULL,
+      indices        = "NDVI",
+      combinacion    = c("color_verdadero", "urbano"),
+      carpeta_salida = NULL
+    ),
+    tabla = tabla_escenas_prueba("2023-08-25", "L8", "OLI", "020049", "L8_A")
+  )
+  lineas <- strsplit(texto_resumen_eleccion(elegido), "\n", fixed = TRUE)[[1L]]
+  expect_identical(lineas[5L], "  Im\u00e1genes de color: color_verdadero, urbano")
+
+  expr <- parse(text = texto_comando(elegido))[[1L]]
+  expect_identical(eval(expr$combinacion, baseenv()), c("color_verdadero", "urbano"))
+})
+
+test_that("cancelar en las imagenes de color devuelve NULL", {
+  tabla <- tabla_escenas_prueba("2023-08-25", "L8", "OLI", "020049", "L8_A")
+  local_mocked_bindings(
+    tipo_de_ventanas = function() "consola",
+    elegir_carpeta = function(titulo) "/tmp/una",
+    buscar_escenas = function(carpeta) tabla,
+    elegir_de_lista = simulador_secuencia(list(2L, 1L, NULL))
+  )
+  expect_null(suppressMessages(preguntar_todo()))
 })

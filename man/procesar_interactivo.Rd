@@ -25,6 +25,8 @@ de sensores distintos, se ofrece compararlas con \code{\link[=procesar_multitemp
 \item El recorte a un polígono (\code{.shp}, \code{.kml}, \code{.kmz} o \code{.gpkg}) o la imagen
 completa.
 \item Los índices o las familias de índices que se calculan.
+\item Las imágenes de color: solo la de color verdadero, una o varias combinaciones
+más, o todas. Se describen en \code{\link[=combinar_bandas]{combinar_bandas()}}.
 \item La carpeta donde se guardan los resultados.
 \item La confirmación, con un resumen de lo elegido.
 }
@@ -38,10 +40,11 @@ una ventana no aparece al frente, puede estar detrás de R o en la barra de tare
 Para elegir varias opciones de una lista se hace clic en cada una, y con otro clic
 se quitan.
 
-Al procesar un solo grupo de sensores se crea, además, la imagen de color verdadero.
-Por el contrario, al comparar sensores distintos de Landsat no se crean imágenes de
-color. Para elegir meses, usar varios núcleos, pedir otras imágenes de color o
-reemplazar resultados con \code{sobrescribir = TRUE} se utilizan directamente
+Al procesar un solo grupo de sensores siempre se crea la imagen de color verdadero,
+y las demás combinaciones que se elijan se agregan a ella. Por el contrario, al
+comparar sensores distintos de Landsat no se crean imágenes de color, por lo que esa
+pregunta no aparece. Para elegir meses, usar varios núcleos, combinar tres bandas
+propias o reemplazar resultados con \code{sobrescribir = TRUE} se utilizan directamente
 \code{\link[=procesar_escenas]{procesar_escenas()}} o \code{\link[=procesar_multitemp]{procesar_multitemp()}}.
 }
 \note{
@@ -55,6 +58,6 @@ procesar_interactivo()
 }
 }
 \seealso{
-\code{\link[=procesar_escenas]{procesar_escenas()}}, \code{\link[=procesar_multitemp]{procesar_multitemp()}}, \code{\link[=buscar_escenas]{buscar_escenas()}} e
-\code{\link[=indices]{indices()}}.
+\code{\link[=procesar_escenas]{procesar_escenas()}}, \code{\link[=procesar_multitemp]{procesar_multitemp()}}, \code{\link[=buscar_escenas]{buscar_escenas()}},
+\code{\link[=indices]{indices()}} y \code{\link[=combinar_bandas]{combinar_bandas()}}.
 }

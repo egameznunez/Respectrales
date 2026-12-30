@@ -22,7 +22,7 @@ Son tres etapas. Cada una deja el paquete funcionando, por si el uso del modelo 
 
 ## Qué hace
 
-`procesar_interactivo()` es para quien no escribe código. Pregunta, en este orden: carpeta, imágenes, polígono, índices, dónde guardar y confirmación. Después llama a `procesar_escenas()` o a `procesar_multitemp()` y muestra la instrucción equivalente para copiarla.
+`procesar_interactivo()` es para quien no escribe código. Pregunta, en este orden: carpeta, imágenes, polígono, índices, imágenes de color, dónde guardar y confirmación. Después llama a `procesar_escenas()` o a `procesar_multitemp()` y muestra la instrucción equivalente para copiarla.
 
 - Cancelar en cualquier paso termina sin crear ni cambiar ningún archivo.
 - Si no se pueden abrir ventanas, hace las mismas preguntas en la consola.
@@ -95,15 +95,18 @@ Frase para elegir varias: " Haz clic en cada una; otro clic la quita."; en conso
 
 **5. Índices.** Informa "Elige los índices: un grupo o los que quieras." con la frase para elegir varias. Lista "Índices", de varias: primero las cuatro familias en mayúsculas con sus siglas (`VEGETACIÓN Y AGUA: NDVI, GNDVI, ...`, `VEGETACIÓN: ...`, `AGUA: ...`, `MANGLARES: ...`), con claves `todos`, `vegetacion`, `agua` y `manglares`; después cada índice (`NDVI - Índice de vegetación de diferencia normalizada`). Si no hay Sentinel-2 entre las elegidas, no aparecen NDRE ni NDCI, tampoco en las siglas de las familias. Todo sale del catálogo, nada se escribe a mano. Se quita lo repetido: `todos` incluye `vegetacion` y `agua`, y una familia incluye sus índices. Primero van las familias. `vegetacion` y `agua` juntas se conservan, no se cambian por `todos`.
 
-**6. Dónde guardar.** Lista "¿Dónde guardar?": "Junto a las imágenes" (`carpeta_salida = NULL`) o "Elegir otra carpeta" (título "Elige la carpeta para guardar los resultados").
+**6. Imágenes de color** (agregado por Emmanuel el 29 de diciembre de 2026). Solo con `procesar_escenas()`. Lista "Imágenes de color", de varias: "TODAS las combinaciones", "Solo color verdadero" y las otras cuatro del catálogo, con una descripción corta. El color verdadero se crea siempre y lo elegido se agrega. Pasa a `args` como `combinacion`: `"todas"` o los nombres. Las tres bandas propias se piden con `procesar_escenas()`.
 
-**7. Confirmar.** Informa el resumen y abre la lista "¿Empezar?": "Sí, empezar" o "No, cancelar".
+**7. Dónde guardar.** Lista "¿Dónde guardar?": "Junto a las imágenes" (`carpeta_salida = NULL`) o "Elegir otra carpeta" (título "Elige la carpeta para guardar los resultados").
+
+**8. Confirmar.** Informa el resumen y abre la lista "¿Empezar?": "Sí, empezar" o "No, cancelar".
 
 ```
 Esto es lo que elegiste:
-  Imágenes: 2 (L7, L8), del 2018-07-20 al 2023-08-25
+  Imágenes: 2 (L8, L9), del 2018-07-20 al 2023-08-25
   Zona: la imagen completa
   Índices: agua, NDMI
+  Imágenes de color: color_verdadero, infrarrojo
   Guardar en: junto a cada imagen
 ```
 
@@ -152,7 +155,7 @@ procesar_interactivo <- function()
 - si el cálculo falla, la instrucción se muestra de todos modos;
 - sin una persona, se detiene con el mensaje del punto 1.
 
-**Ayuda.** Título: "Procesar imágenes con ventanas, sin escribir código". Explica los pasos, que cancelar no cambia nada, cómo elegir varias y que la ventana puede quedar detrás de R. Di también que crea la imagen de color verdadero, salvo al comparar Landsat distintos; que para lo demás (meses, varios núcleos, otras imágenes de color, volver a hacer resultados) se usan `procesar_escenas()` o `procesar_multitemp()`, y que se debe ejecutar sola, no junto con las líneas que siguen, porque en la consola las tomaría como respuestas. Qué devuelve: lo mismo que esas funciones, o `NULL` si se cancela. Ejemplo dentro de `\dontrun{}`.
+**Ayuda.** Título: "Procesar imágenes con ventanas, sin escribir código". Explica los pasos, que cancelar no cambia nada, cómo elegir varias y que la ventana puede quedar detrás de R. Di también que siempre crea la imagen de color verdadero, a la que se agregan las elegidas, salvo al comparar Landsat distintos; que para lo demás (meses, varios núcleos, tres bandas propias, volver a hacer resultados) se usan `procesar_escenas()` o `procesar_multitemp()`, y que se debe ejecutar sola, no junto con las líneas que siguen, porque en la consola las tomaría como respuestas. Qué devuelve: lo mismo que esas funciones, o `NULL` si se cancela. Ejemplo dentro de `\dontrun{}`.
 
 En `@seealso` de `procesar_escenas()` agrega la función nueva. Actualiza `NEWS.md` y `README.md` como se hizo con `procesar_multitemp()`.
 

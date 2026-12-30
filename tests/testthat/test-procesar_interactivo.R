@@ -126,6 +126,7 @@ test_that("con oli, NDVI y otra carpeta de salida da archivos y valores iguales 
     elegir_de_lista = secuencia_pi(list(
       2L, # Recortar a tu zona: No, imagen completa
       5L, # Indices: NDVI (5a opcion)
+      c(3L, 6L), # Imagenes de color: infrarrojo e incendios
       2L, # Donde guardar: Elegir otra carpeta
       1L  # Empezar: Si
     ))
@@ -151,6 +152,7 @@ test_that("con oli, NDVI y otra carpeta de salida da archivos y valores iguales 
       escenas        = carpeta,
       poligono       = NULL,
       indices        = "NDVI",
+      combinacion    = c("color_verdadero", "infrarrojo", "incendios"),
       carpeta_salida = sal_directa_norm
     )
   ))
@@ -158,6 +160,9 @@ test_that("con oli, NDVI y otra carpeta de salida da archivos y valores iguales 
   arch_inter <- sort(list.files(sal_inter_norm, recursive = TRUE))
   arch_directa <- sort(list.files(sal_directa_norm, recursive = TRUE))
   expect_identical(arch_inter, arch_directa)
+
+  color <- arch_inter[grepl("^RES_COMPOSICIONES/.*\\.tif$", arch_inter)]
+  expect_length(color, 3L)
 
   tif_inter <- arch_inter[grepl("_NDVI_.*\\.tif$", arch_inter)]
   tif_directa <- arch_directa[grepl("_NDVI_.*\\.tif$", arch_directa)]

@@ -1,3 +1,11 @@
+# Respectrales (en desarrollo)
+
+* `procesar_interactivo()` pregunta también qué imágenes de color crear: solo la de
+  color verdadero, una o varias combinaciones más, o todas. Antes solo creaba la de
+  color verdadero.
+
+Los cálculos son los mismos que en la versión 0.1.1.
+
 # Respectrales 0.1.1
 
 * La cita del paquete lleva el DOI de Zenodo, 10.5281/zenodo.25734877, que sirve

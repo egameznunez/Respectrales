@@ -12,8 +12,10 @@
 #' 3. El recorte a un polígono (`.shp`, `.kml`, `.kmz` o `.gpkg`) o la imagen
 #'    completa.
 #' 4. Los índices o las familias de índices que se calculan.
-#' 5. La carpeta donde se guardan los resultados.
-#' 6. La confirmación, con un resumen de lo elegido.
+#' 5. Las imágenes de color: solo la de color verdadero, una o varias combinaciones
+#'    más, o todas. Se describen en [combinar_bandas()].
+#' 6. La carpeta donde se guardan los resultados.
+#' 7. La confirmación, con un resumen de lo elegido.
 #'
 #' Al terminar, o si el proceso falla o se interrumpe, se muestra la instrucción
 #' equivalente de [procesar_escenas()] o [procesar_multitemp()], para copiarla y
@@ -24,10 +26,11 @@
 #' Para elegir varias opciones de una lista se hace clic en cada una, y con otro clic
 #' se quitan.
 #'
-#' Al procesar un solo grupo de sensores se crea, además, la imagen de color verdadero.
-#' Por el contrario, al comparar sensores distintos de Landsat no se crean imágenes de
-#' color. Para elegir meses, usar varios núcleos, pedir otras imágenes de color o
-#' reemplazar resultados con `sobrescribir = TRUE` se utilizan directamente
+#' Al procesar un solo grupo de sensores siempre se crea la imagen de color verdadero,
+#' y las demás combinaciones que se elijan se agregan a ella. Por el contrario, al
+#' comparar sensores distintos de Landsat no se crean imágenes de color, por lo que esa
+#' pregunta no aparece. Para elegir meses, usar varios núcleos, combinar tres bandas
+#' propias o reemplazar resultados con `sobrescribir = TRUE` se utilizan directamente
 #' [procesar_escenas()] o [procesar_multitemp()].
 #'
 #' @note La instrucción debe ejecutarse sola, en su propia línea. Si se selecciona junto
@@ -38,8 +41,8 @@
 #'   [procesar_multitemp()] (una lista con las tablas `resumen` y `estado`), o `NULL`
 #'   si se cancela o no se elige ninguna opción.
 #'
-#' @seealso [procesar_escenas()], [procesar_multitemp()], [buscar_escenas()] e
-#'   [indices()].
+#' @seealso [procesar_escenas()], [procesar_multitemp()], [buscar_escenas()],
+#'   [indices()] y [combinar_bandas()].
 #'
 #' @export
 #'
