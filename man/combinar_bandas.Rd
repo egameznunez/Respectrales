@@ -10,12 +10,15 @@ combinar_bandas(
   ocho_bits = FALSE,
   guardar = TRUE,
   carpeta_salida = NULL,
-  sobrescribir = FALSE
+  sobrescribir = FALSE,
+  poligono = NULL
 )
 }
 \arguments{
-\item{escenas}{Resultado de \code{\link[=leer_escenas]{leer_escenas()}}: completo (\code{todas}), una parte
-(\code{todas[1:3]}) o una sola escena (\code{todas[[1]]}).}
+\item{escenas}{Una o varias rutas: el archivo comprimido de una escena (\code{.tar},
+\code{.tar.gz}, \code{.tgz} o \code{.zip}), su carpeta descomprimida, su archivo \verb{*_MTL.txt} o
+una carpeta con varias escenas. También acepta el resultado de \code{\link[=leer_escenas]{leer_escenas()}}:
+completo (\code{todas}), una parte (\code{todas[1:3]}) o una sola escena (\code{todas[[1]]}).}
 
 \item{combinacion}{Por defecto es \code{"todas"}. Acepta uno o varios nombres
 (\code{"color_verdadero"}, \code{"infrarrojo"}, \code{"urbano"}, \code{"vegetacion_ciudad"},
@@ -36,6 +39,11 @@ dejan en la carpeta temporal de R y se pierden al cerrarla.}
 
 \item{sobrescribir}{Por defecto es \code{FALSE} y no se tocan los archivos que ya
 existan. Con \code{TRUE} se reemplazan cuando el nuevo está completo.}
+
+\item{poligono}{Zona de estudio opcional, solo cuando \code{escenas} es una ruta. Por
+defecto es \code{NULL}, que usa la imagen completa. Acepta la ruta de un archivo
+\code{.shp}, \code{.kml}, \code{.kmz} o \code{.gpkg}, o el resultado de \code{\link[=leer_poligono]{leer_poligono()}}. Si las
+escenas ya están abiertas, el polígono se indica en \code{\link[=leer_escenas]{leer_escenas()}}.}
 }
 \value{
 Una lista de clase \code{"composiciones"}, siempre lista, con los nombres de
@@ -66,8 +74,13 @@ Una imagen con muchas nubes puede verse oscura, debido a que las nubes también
 cuentan en el contraste. Por su parte, el fuego activo puede saturar la banda
 \code{swir2} y perder detalle.
 
+La función acepta directamente la ruta de las imágenes, comprimidas o ya
+descomprimidas, y las abre por sí sola. Cuando las escenas ya se abrieron con
+\code{\link[=leer_escenas]{leer_escenas()}}, por ejemplo para calcular índices, también acepta ese resultado.
+Los archivos que se obtienen son los mismos.
+
 Una escena Sentinel-2 completa ocupa cerca de 1 GB por cada combinación de 10 m,
-por lo que conviene abrirla con un polígono.
+por lo que conviene recortarla con un polígono.
 }
 \section{Combinaciones disponibles}{
 
@@ -85,6 +98,14 @@ Los tonos cambian según el lugar, la época y el contraste de cada imagen.\tabu
 \examples{
 # Imágenes de ejemplo que vienen con el paquete
 carpeta <- system.file("ejemplos", package = "Respectrales")
+
+# Directo desde el archivo comprimido, recortado a las zonas de estudio
+landsat <- file.path(carpeta, "LC08_L2SP_999999_20200310_20200319_02_T1.tar")
+urbano <- combinar_bandas(landsat, "urbano", guardar = FALSE,
+                          poligono = file.path(carpeta, "zonas.gpkg"))
+terra::plotRGB(urbano[[1]]$reflectancia$urbano, stretch = "lin")
+
+# A partir de escenas ya abiertas
 tabla <- buscar_escenas(carpeta)
 esc <- leer_escenas(tabla[tabla$mision == "S2B", ])
 
@@ -99,14 +120,16 @@ propia[[1]]$limites[, c("canal", "banda", "codigo", "p2", "p98")]
 
 \dontrun{
 # Con imágenes propias: las cinco combinaciones, guardadas para QGIS
-esc <- leer_escenas("C:/imagenes", poligono = "C:/proyecto/area_estudio.gpkg")
-combinar_bandas(esc, carpeta_salida = "C:/resultados")
+combinar_bandas("C:/imagenes", poligono = "C:/proyecto/area_estudio.gpkg",
+                carpeta_salida = "C:/resultados")
 
-# Una versión de 8 bits para insertar en un documento
-combinar_bandas(esc, "infrarrojo", ocho_bits = TRUE)
+# Una sola imagen, sin descomprimirla, con una versión de 8 bits para insertar
+# en un documento
+combinar_bandas("C:/imagenes/S2B_MSIL2A_20240505_T14QMH.zip", "infrarrojo",
+                ocho_bits = TRUE)
 }
 }
 \seealso{
-\code{\link[=leer_escenas]{leer_escenas()}} para abrir las imágenes y \code{\link[=calcular_indices]{calcular_indices()}} para
-calcular índices.
+\code{\link[=leer_escenas]{leer_escenas()}} para abrir las imágenes una sola vez y usarlas en varias
+funciones, y \code{\link[=calcular_indices]{calcular_indices()}} para calcular índices.
 }

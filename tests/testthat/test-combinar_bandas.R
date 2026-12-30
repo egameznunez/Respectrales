@@ -458,7 +458,10 @@ test_that("errores claros", {
   expect_match(msg, "Estructura: combinar_bandas(escenas, combinacion = \"todas\"", fixed = TRUE)
   expect_match(msg, "\\?combinar_bandas")
 
-  expect_error(combinar_bandas(ruta_esc("oli")), "combinar_bandas\\(\\) necesita escenas ya abiertas")
+  expect_error(combinar_bandas("no_existe.tar"), "No encontr\u00e9 el archivo o carpeta: no_existe.tar")
+  expect_error(combinar_bandas(""), "rutas vac\u00edas")
+  pol <- poligono_rect(500100, 500700, 2100100, 2100700)
+  expect_error(combinar_bandas(esc, "urbano", poligono = pol), "indica el pol\u00edgono en leer_escenas\\(\\)")
   tabla <- callado(buscar_escenas(ruta_esc("oli")))
   expect_error(combinar_bandas(tabla), "Pasaste una tabla.*combinar_bandas\\(\\)")
   expect_error(combinar_bandas(esc, ocho_bits = NA), "'ocho_bits' debe ser TRUE o FALSE")
@@ -476,6 +479,85 @@ test_that("errores claros", {
   res <- suppressWarnings(callado(combinar_bandas(esc, "urbano", guardar = FALSE)))
   saveRDS(res, f)
   expect_output(print(readRDS(f)), "otra sesi\u00f3n de R")
+})
+
+test_that("acepta la ruta de la escena comprimida o descomprimida, con los mismos valores", {
+  tmp <- carpeta_prueba("ruta con acento \u00e1 ")
+  on.exit(unlink(tmp, recursive = TRUE, force = TRUE), add = TRUE)
+  valores <- function(res) terra::values(res[[1L]]$reflectancia$urbano)
+
+  for (caso in list(c("oli", "oli.tar", "oli.tar.gz"), c("s2_511.SAFE", "s2_0511.zip"))) {
+    for (nombre in caso) {
+      if (dir.exists(ruta_esc(nombre))) {
+        ruta <- copiar_escena(nombre, tmp)
+        variar_bandas(ruta)
+      } else {
+        ruta <- file.path(tmp, nombre)
+        file.copy(ruta_esc(nombre), ruta)
+      }
+      directo <- suppressWarnings(callado(combinar_bandas(ruta, "urbano", guardar = FALSE)))
+      abierta <- suppressWarnings(callado(leer_escenas(ruta)))
+      con_objeto <- suppressWarnings(callado(combinar_bandas(abierta, "urbano", guardar = FALSE)))
+      expect_s3_class(directo, "composiciones")
+      expect_identical(names(directo), names(con_objeto))
+      expect_identical(valores(directo), valores(con_objeto))
+      expect_identical(directo[[1L]]$limites, con_objeto[[1L]]$limites)
+    }
+  }
+
+  # Cuenta a mano: Landsat 8, DN * 0.0000275 - 0.2
+  dir_oli <- file.path(tmp, "oli")
+  directo <- callado(combinar_bandas(dir_oli, "urbano", guardar = FALSE))
+  dn <- terra::values(terra::rast(banda(dir_oli, "_SR_B7\\.TIF$")))[, 1L]
+  v <- valores(directo)[, 1L]
+  hay <- !is.na(v)
+  expect_true(any(hay))
+  expect_equal(v[hay], dn[hay] * 0.0000275 - 0.2, tolerance = 1e-6)
+})
+
+test_that("con una ruta, el poligono recorta y los archivos quedan junto a la imagen", {
+  tmp <- carpeta_prueba()
+  on.exit(unlink(tmp, recursive = TRUE, force = TRUE), add = TRUE)
+  file.copy(ruta_esc("oli.tar"), tmp)
+  ruta <- file.path(tmp, "oli.tar")
+  md5 <- tools::md5sum(ruta)
+  pol <- poligono_rect(500100, 500700, 2100100, 2100700)
+  f <- file.path(tmp, "parque.gpkg")
+  terra::writeVector(pol, f)
+
+  # Las bandas de este .tar son parejas: avisa que se ven sin contraste
+  sin_avisos <- function(expr) suppressWarnings(callado(expr))
+  res <- sin_avisos(combinar_bandas(ruta, "urbano", poligono = f))[[1L]]
+  completa <- sin_avisos(combinar_bandas(ruta, "urbano", guardar = FALSE))[[1L]]
+  # 600 x 600 m con pixeles de 30 m: 20 x 20
+  expect_lte(res$limites$pixeles[1L], 400)
+  expect_lt(terra::ncell(res$reflectancia$urbano), terra::ncell(completa$reflectancia$urbano))
+  expect_true(all(file.exists(res$archivos$ruta)))
+  expect_match(res$archivos$ruta[1L], "/RES_COMPOSICIONES/[^/]+_parque/[^/]+_urbano_30m\\.tif$")
+  expect_identical(
+    normalizePath(dirname(dirname(dirname(res$archivos$ruta[1L]))), winslash = "/"),
+    normalizePath(tmp, winslash = "/")
+  )
+  expect_identical(tools::md5sum(ruta), md5)
+
+  objeto <- sin_avisos(combinar_bandas(ruta, "urbano", guardar = FALSE, poligono = pol))[[1L]]
+  expect_identical(terra::values(objeto$reflectancia$urbano), terra::values(res$reflectancia$urbano))
+})
+
+test_that("con una carpeta o varias rutas combina todas las escenas", {
+  tmp <- carpeta_prueba()
+  on.exit(unlink(tmp, recursive = TRUE, force = TRUE), add = TRUE)
+  rutas <- c(copiar_escena("oli", tmp), copiar_escena("tm", tmp))
+  for (d in rutas) variar_bandas(d)
+  de_carpeta <- callado(combinar_bandas(tmp, "urbano", guardar = FALSE))
+  de_rutas <- callado(combinar_bandas(rutas, "urbano", guardar = FALSE))
+  expect_length(de_carpeta, 2L)
+  expect_setequal(names(de_rutas), names(de_carpeta))
+  expect_warning(
+    una <- callado(combinar_bandas(c(rutas[1L], file.path(tmp, "falta.tar")), "urbano", guardar = FALSE)),
+    "falta.tar"
+  )
+  expect_length(una, 1L)
 })
 
 test_that("leer_escenas guarda en meta el sufijo de la carpeta de resultados", {

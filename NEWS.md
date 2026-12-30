@@ -1,3 +1,12 @@
+# Respectrales (en desarrollo)
+
+* `combinar_bandas()` acepta directamente la ruta de una escena comprimida, de su
+  carpeta descomprimida o de una carpeta con varias, sin usar antes
+  `leer_escenas()`. El nuevo argumento `poligono` la recorta a la zona de estudio.
+  Usar el resultado de `leer_escenas()` funciona igual que antes.
+
+Los cálculos son los mismos que en la versión 0.1.1.
+
 # Respectrales 0.1.1
 
 * La cita del paquete lleva el DOI de Zenodo, 10.5281/zenodo.25734877, que sirve
