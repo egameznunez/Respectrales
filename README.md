@@ -32,7 +32,8 @@ excluido y entrega resultados listos para abrir en QGIS.
   `estado` de cada píxel excluido, la capa `REFL_NEGATIVA` y el conteo de
   píxeles por código.
 * `combinar_bandas()` para crear imágenes de color en reflectancia, listas para
-  QGIS, con una versión opcional de 8 bits para documentos.
+  QGIS, con una versión opcional de 8 bits para documentos. Acepta directamente la
+  ruta de las imágenes, comprimidas o no.
 * `diagnostico()` para revisar cada resultado: estadísticas por fecha y zona,
   píxeles excluidos por motivo y avisos de confianza.
 * `resultados()` para guardar los mapas con sus colores para QGIS, la tabla en CSV

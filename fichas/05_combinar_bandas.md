@@ -11,17 +11,20 @@ Junta tres bandas en una imagen de color para interpretarla a simple vista en QG
 
 ```r
 combinar_bandas(escenas, combinacion = "todas", ocho_bits = FALSE, guardar = TRUE,
-                carpeta_salida = NULL, sobrescribir = FALSE)
+                carpeta_salida = NULL, sobrescribir = FALSE, poligono = NULL)
 ```
 
 | Argumento | Acepta |
 | --- | --- |
-| `escenas` | El resultado de `leer_escenas()`, completo o una parte, con las mismas reglas que `calcular_indices()` |
+| `escenas` | Una o varias rutas, con las mismas reglas que `leer_escenas()`: escena comprimida, carpeta descomprimida, `*_MTL.txt` o carpeta con varias. También el resultado de `leer_escenas()`, completo o una parte, con las mismas reglas que `calcular_indices()` |
 | `combinacion` | `"todas"`, uno o varios nombres de la tabla, o tres bandas en orden rojo, verde y azul: `c("nir", "rojo", "verde")`. Sin distinguir mayúsculas ni acentos |
 | `ocho_bits` | `TRUE` guarda **además** una versión de 8 bits con el contraste ya ajustado |
 | `guardar` | `TRUE` guarda en `carpeta_salida`. `FALSE` usa la carpeta temporal de R y se pierde al cerrarla |
 | `carpeta_salida` | `NULL` o una carpeta. `NULL` usa la carpeta donde está cada escena, igual que `leer_escenas()` |
 | `sobrescribir` | `TRUE` reemplaza los archivos que ya existan |
+| `poligono` | Lo mismo que en `leer_escenas()`. Solo con una ruta; con escenas ya abiertas es un error que manda a `leer_escenas()`. Va al final para no cambiar el orden de los demás |
+
+**Cambio del 29 de diciembre de 2026, aprobado por Emmanuel:** antes solo aceptaba escenas ya abiertas. Con una ruta llama a `leer_escenas()`; los cálculos y los archivos no cambian.
 
 Con `guardar = FALSE`, si se indicó `carpeta_salida` o `sobrescribir = TRUE`, informa que no tienen efecto.
 
@@ -177,7 +180,7 @@ Cuentas hechas a mano. Una banda con DN 1000, 2000, 3000, 4000 y 5000, escala 0.
 - [ ] `guardar = FALSE`: mismos valores, nada nuevo junto a la escena.
 - [ ] Si falla a la mitad, no quedan archivos provisionales ni la máscara, y el archivo anterior sigue intacto.
 - [ ] Dos escenas de sensores distintos, una dañada entre dos, `todas[1]`, `todas[[1]]` y `res[1]`.
-- [ ] Errores claros: sin argumento, con una ruta, con la tabla de `buscar_escenas()`, escenas de otra sesión y ruta de más de 240 caracteres.
+- [ ] Errores claros: sin argumento, con una ruta que no existe, `poligono` con escenas ya abiertas, con la tabla de `buscar_escenas()`, escenas de otra sesión y ruta de más de 240 caracteres.
 - [ ] Espacios y acentos en `carpeta_salida`.
 - [ ] `buscar_escenas()` ignora `RES_COMPOSICIONES`. Las imágenes de entrada no cambian.
 - [ ] Las pruebas de `leer_escenas()` siguen pasando sin modificarlas, salvo para agregar `meta$sufijo`.
