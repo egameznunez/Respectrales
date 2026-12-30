@@ -22,7 +22,7 @@ Son tres etapas. Cada una deja el paquete funcionando, por si el uso del modelo 
 
 ## Qué hace
 
-`procesar_interactivo()` es para quien no escribe código. Pregunta, en este orden: carpeta, imágenes, polígono, índices, dónde guardar y confirmación. Después llama a `procesar_escenas()` o a `procesar_multitemp()` y muestra la instrucción equivalente para copiarla.
+`procesar_interactivo()` es para quien no escribe código. Pregunta, en este orden: carpeta, imágenes, índices y combinaciones de bandas, polígono, dónde guardar y confirmación. Después llama a `procesar_escenas()` o a `procesar_multitemp()` y muestra la instrucción equivalente para copiarla.
 
 - Cancelar en cualquier paso termina sin crear ni cambiar ningún archivo.
 - Si no se pueden abrir ventanas, hace las mismas preguntas en la consola.
@@ -84,6 +84,13 @@ Todas son internas. Cada pregunta devuelve `NULL` si se cancela. Los títulos so
 **2. Imágenes.** Si hay una sola, no pregunta. Si hay más, informa "Elige las imágenes." con la frase para elegir varias y abre la lista "Imágenes", de varias. La primera opción es "TODAS"; las demás, `2025-03-08  L8  020049` (fecha, misión y zona). Si dos quedan iguales, se les agrega el nombre de la escena, porque la ventana devuelve el texto. Si se elige "TODAS" junto con otras, son todas.
 
 Frase para elegir varias: " Haz clic en cada una; otro clic la quita."; en consola, nada; en Windows sin Tcl/Tk, " Para elegir varias, mantén presionada la tecla Ctrl y haz clic en cada una."
+
+> **Cambio de Emmanuel, 30 de diciembre de 2026.** Las combinaciones de bandas van en la misma lista de los índices, después de las cuatro familias: "COMBINACIÓN DE BANDAS, TODAS: ..." y cada una por separado; `infrarrojo` se muestra como "falso color (infrarrojo)". La lista (paso 5) se pregunta justo después de las imágenes, y luego los pasos 3 y 4, porque el paso 3 solo hace falta si hay índices.
+>
+> - Solo combinaciones: `combinar_bandas()`, con las elegidas y cualquier mezcla de satélites. La instrucción equivalente usa `buscar_escenas()`, `leer_escenas()` y `combinar_bandas()`.
+> - Índices y combinaciones de un solo grupo: `procesar_escenas()`, con `combinacion` igual a las elegidas más el color verdadero.
+> - Índices y combinaciones de Landsat distintos: `procesar_multitemp()` y después `combinar_bandas()`.
+> - Solo índices: como antes.
 
 **3. Qué función usar**, según `grupo` de las elegidas. No lo pregunta si hay un solo grupo:
 
@@ -152,7 +159,7 @@ procesar_interactivo <- function()
 - si el cálculo falla, la instrucción se muestra de todos modos;
 - sin una persona, se detiene con el mensaje del punto 1.
 
-**Ayuda.** Título: "Procesar imágenes con ventanas, sin escribir código". Explica los pasos, que cancelar no cambia nada, cómo elegir varias y que la ventana puede quedar detrás de R. Di también que crea la imagen de color verdadero, salvo al comparar Landsat distintos; que para lo demás (meses, varios núcleos, otras imágenes de color, volver a hacer resultados) se usan `procesar_escenas()` o `procesar_multitemp()`, y que se debe ejecutar sola, no junto con las líneas que siguen, porque en la consola las tomaría como respuestas. Qué devuelve: lo mismo que esas funciones, o `NULL` si se cancela. Ejemplo dentro de `\dontrun{}`.
+**Ayuda.** Título: "Procesar imágenes con ventanas, sin escribir código". Explica los pasos, que cancelar no cambia nada, cómo elegir varias y que la ventana puede quedar detrás de R. Di también que con los índices crea la imagen de color verdadero, salvo al comparar Landsat distintos; que para lo demás (meses, varios núcleos, tres bandas propias, volver a hacer resultados) se usan `procesar_escenas()` o `procesar_multitemp()`, y que se debe ejecutar sola, no junto con las líneas que siguen, porque en la consola las tomaría como respuestas. Qué devuelve: lo mismo que esas funciones, o `NULL` si se cancela. Ejemplo dentro de `\dontrun{}`.
 
 En `@seealso` de `procesar_escenas()` agrega la función nueva. Actualiza `NEWS.md` y `README.md` como se hizo con `procesar_multitemp()`.
 

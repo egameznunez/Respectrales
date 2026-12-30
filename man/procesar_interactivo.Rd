@@ -8,8 +8,10 @@ procesar_interactivo()
 }
 \value{
 De forma invisible, el mismo resultado que \code{\link[=procesar_escenas]{procesar_escenas()}} o
-\code{\link[=procesar_multitemp]{procesar_multitemp()}} (una lista con las tablas \code{resumen} y \code{estado}), o \code{NULL}
-si se cancela o no se elige ninguna opción.
+\code{\link[=procesar_multitemp]{procesar_multitemp()}} (una lista con las tablas \code{resumen} y \code{estado}). Si se
+comparan fechas y se piden también combinaciones de bandas, la lista lleva además
+\code{composiciones}. Si solo se piden combinaciones, es el resultado de
+\code{\link[=combinar_bandas]{combinar_bandas()}}, y es \code{NULL} si se cancela o no se elige ninguna opción.
 }
 \description{
 Guía el procesamiento de imágenes Sentinel-2 y Landsat por medio de ventanas, sin
@@ -20,29 +22,36 @@ se hacen en la consola.
 Las ventanas preguntan, en orden:
 \enumerate{
 \item La carpeta donde están las imágenes.
-\item Las imágenes que se procesan, si hay más de una. Si se eligen imágenes Landsat
-de sensores distintos, se ofrece compararlas con \code{\link[=procesar_multitemp]{procesar_multitemp()}}.
+\item Las imágenes que se procesan, si hay más de una.
+\item Los índices, las combinaciones de bandas o ambos, en una misma lista: por familia,
+todas las combinaciones, o cada índice y cada combinación por separado. Las
+combinaciones se describen en \code{\link[=combinar_bandas]{combinar_bandas()}}.
 \item El recorte a un polígono (\code{.shp}, \code{.kml}, \code{.kmz} o \code{.gpkg}) o la imagen
 completa.
-\item Los índices o las familias de índices que se calculan.
 \item La carpeta donde se guardan los resultados.
 \item La confirmación, con un resumen de lo elegido.
 }
 
 Al terminar, o si el proceso falla o se interrumpe, se muestra la instrucción
-equivalente de \code{\link[=procesar_escenas]{procesar_escenas()}} o \code{\link[=procesar_multitemp]{procesar_multitemp()}}, para copiarla y
-repetir el trabajo sin ventanas.
+equivalente de \code{\link[=procesar_escenas]{procesar_escenas()}}, \code{\link[=procesar_multitemp]{procesar_multitemp()}} o \code{\link[=combinar_bandas]{combinar_bandas()}},
+para copiarla y repetir el trabajo sin ventanas.
 
 Cancelar en cualquier paso detiene el asistente sin crear ni modificar archivos. Si
 una ventana no aparece al frente, puede estar detrás de R o en la barra de tareas.
 Para elegir varias opciones de una lista se hace clic en cada una, y con otro clic
 se quitan.
 
-Al procesar un solo grupo de sensores se crea, además, la imagen de color verdadero.
-Por el contrario, al comparar sensores distintos de Landsat no se crean imágenes de
-color. Para elegir meses, usar varios núcleos, pedir otras imágenes de color o
-reemplazar resultados con \code{sobrescribir = TRUE} se utilizan directamente
-\code{\link[=procesar_escenas]{procesar_escenas()}} o \code{\link[=procesar_multitemp]{procesar_multitemp()}}.
+Si solo se eligen combinaciones de bandas, se crean esas imágenes de color, sin
+índices ni ajustes. En ese caso pueden juntarse imágenes de cualquier satélite, debido
+a que los colores no se comparan entre fechas.
+
+Con los índices siempre se crea, además, la imagen de color verdadero. La excepción
+son las imágenes Landsat de sensores distintos, cuyas fechas se comparan con
+\code{\link[=procesar_multitemp]{procesar_multitemp()}}: ahí solo se crean las combinaciones que se elijan.
+
+Para elegir meses, usar varios núcleos, combinar tres bandas propias o reemplazar
+resultados con \code{sobrescribir = TRUE} se utilizan directamente \code{\link[=procesar_escenas]{procesar_escenas()}},
+\code{\link[=procesar_multitemp]{procesar_multitemp()}} o \code{\link[=combinar_bandas]{combinar_bandas()}}.
 }
 \note{
 La instrucción debe ejecutarse sola, en su propia línea. Si se selecciona junto
@@ -55,6 +64,6 @@ procesar_interactivo()
 }
 }
 \seealso{
-\code{\link[=procesar_escenas]{procesar_escenas()}}, \code{\link[=procesar_multitemp]{procesar_multitemp()}}, \code{\link[=buscar_escenas]{buscar_escenas()}} e
-\code{\link[=indices]{indices()}}.
+\code{\link[=procesar_escenas]{procesar_escenas()}}, \code{\link[=procesar_multitemp]{procesar_multitemp()}}, \code{\link[=buscar_escenas]{buscar_escenas()}},
+\code{\link[=indices]{indices()}} y \code{\link[=combinar_bandas]{combinar_bandas()}}.
 }

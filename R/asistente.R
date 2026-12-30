@@ -117,14 +117,22 @@ preguntar_imagenes <- function(tabla) {
   tabla[pos - 1L, , drop = FALSE]
 }
 
-#' Paso 3: decidir si usar `procesar_escenas()` o `procesar_multitemp()`
+#' Decidir con qué función se hace lo elegido
+#'
+#' Los colores no se comparan, así que las combinaciones de bandas solas admiten
+#' cualquier mezcla de satélites.
 #'
 #' @param elegidas Tabla con las imágenes elegidas.
+#' @param que Lista de `preguntar_indices()`.
 #'
-#' @return `"procesar_escenas"`, `"procesar_multitemp"`, `"volver"` o `NULL` si
-#'   se cancela.
+#' @return `"procesar_escenas"`, `"procesar_multitemp"`, `"combinar_bandas"`,
+#'   `"volver"` o `NULL` si se cancela.
 #' @noRd
-preguntar_funcion <- function(elegidas) {
+preguntar_funcion <- function(elegidas, que) {
+  if (is.null(que$indices)) {
+    return("combinar_bandas")
+  }
+
   grupos <- unique(as.character(elegidas$grupo))
   if (length(grupos) <= 1L) {
     return("procesar_escenas")
@@ -133,7 +141,8 @@ preguntar_funcion <- function(elegidas) {
   if ("S2" %in% grupos) {
     texto <- paste0(
       "Elegiste im\u00e1genes de Sentinel-2 y de Landsat. ",
-      "Sus valores no se deben comparar: elige solo las de un sat\u00e9lite."
+      "Sus valores no se deben comparar: elige solo las de un sat\u00e9lite. ",
+      "Si solo quieres combinar bandas, elige todas y no marques \u00edndices."
     )
     informar(texto)
     accion <- elegir_de_lista(
@@ -148,16 +157,21 @@ preguntar_funcion <- function(elegidas) {
     return(NULL)
   }
 
+  color <- if (is.null(que$combinacion)) {
+    "Esta opci\u00f3n no crea im\u00e1genes de color."
+  } else {
+    "Las combinaciones de bandas se crean aparte, sin ajustes."
+  }
   texto <- if ("ETM" %in% grupos) {
     paste0(
       "Elegiste Landsat de sensores distintos. Se pueden comparar: ",
       "los \u00edndices de vegetaci\u00f3n de Landsat 7 se ajustan para parecerse a ",
-      "Landsat 8 y 9. Esta opci\u00f3n no crea im\u00e1genes de color."
+      "Landsat 8 y 9. ", color
     )
   } else {
     paste0(
       "Elegiste Landsat de sensores distintos. Se pueden comparar. ",
-      "Esta opci\u00f3n no crea im\u00e1genes de color."
+      color
     )
   }
   informar(texto)
@@ -177,11 +191,11 @@ preguntar_funcion <- function(elegidas) {
   NULL
 }
 
-#' Ejecutar pasos 2 y 3 permitiendo volver a elegir imágenes sin buscar otra vez
+#' Pedir las imágenes y qué hacer, y volver a empezar si no se pueden mezclar
 #'
 #' @param tabla Tabla completa de escenas encontradas.
 #'
-#' @return Lista con `tabla` (elegidas) y `funcion`, o `NULL` si se cancela.
+#' @return Lista con `tabla` (elegidas), `funcion` y `que`, o `NULL` si se cancela.
 #' @noRd
 preguntar_imagenes_y_funcion <- function(tabla) {
   repeat {
@@ -190,7 +204,12 @@ preguntar_imagenes_y_funcion <- function(tabla) {
       return(NULL)
     }
 
-    funcion <- preguntar_funcion(elegidas)
+    que <- preguntar_indices(elegidas$grupo)
+    if (is.null(que)) {
+      return(NULL)
+    }
+
+    funcion <- preguntar_funcion(elegidas, que)
     if (is.null(funcion)) {
       return(NULL)
     }
@@ -198,7 +217,7 @@ preguntar_imagenes_y_funcion <- function(tabla) {
       next
     }
 
-    return(list(tabla = elegidas, funcion = funcion))
+    return(list(tabla = elegidas, funcion = funcion, que = que))
   }
 }
 
@@ -317,34 +336,84 @@ simplificar_indices <- function(claves, cat = catalogo_indices()) {
   c(fams, inds)
 }
 
-#' Paso 5: pedir los índices a calcular
+#' Obtener las opciones de combinación de bandas a partir del catálogo
 #'
-#' @param hay_s2 Valor lógico: `TRUE` si hay imágenes Sentinel-2 elegidas.
-#'
-#' @return Vector de texto con familias e índices simplificados, o `NULL` si se
-#'   cancela.
+#' @return Lista con `claves` y `etiquetas`. La primera opción son todas.
 #' @noRd
-preguntar_indices <- function(hay_s2) {
+opciones_combinaciones <- function() {
+  nombres <- names(catalogo_combinaciones())
+  textos <- unname(descripciones_combinaciones()[nombres])
+  list(
+    claves    = c("todas", nombres),
+    etiquetas = c(
+      paste0(
+        "COMBINACI\u00d3N DE BANDAS, TODAS: ",
+        paste(sub(" - .*$", "", textos), collapse = ", ")
+      ),
+      paste0("Combinaci\u00f3n de bandas: ", textos)
+    )
+  )
+}
+
+#' Paso 3: pedir los índices, las combinaciones de bandas o ambos
+#'
+#' Todo va en una sola lista: las familias, las combinaciones y cada índice.
+#'
+#' @param grupos Grupo de sensor de cada imagen elegida.
+#'
+#' @return Lista con `indices` (familias e índices simplificados) y `combinacion`
+#'   (`"todas"` o los nombres elegidos), cada uno `NULL` si no se eligió; o `NULL`
+#'   si se cancela.
+#' @noRd
+preguntar_indices <- function(grupos) {
   cat_lista <- catalogo_indices()
-  opc <- opciones_indices(hay_s2, cat = cat_lista)
+  ind <- opciones_indices("S2" %in% grupos, cat = cat_lista)
+  com <- opciones_combinaciones()
+
+  # Las combinaciones van tras las cuatro familias, para verlas sin bajar.
+  familias <- 1:4
+  etiquetas <- c(ind$etiquetas[familias], com$etiquetas, ind$etiquetas[-familias])
+  claves <- c(ind$claves[familias], com$claves, ind$claves[-familias])
 
   texto <- paste0(
-    "Elige los \u00edndices: un grupo o los que quieras.",
+    "Elige \u00edndices, combinaciones de bandas o ambos: un grupo o los que quieras.",
+    if (length(unique(grupos)) == 1L) {
+      " Con los \u00edndices siempre se crea tambi\u00e9n la imagen de color verdadero."
+    },
     frase_varias(masculino = TRUE)
   )
   informar(texto)
   pos <- elegir_de_lista(
-    opc$etiquetas, "\u00cdndices",
+    etiquetas, "\u00cdndices y combinaci\u00f3n de bandas",
     varias = TRUE, texto = texto
   )
   if (is.null(pos)) {
     return(NULL)
   }
 
-  simplificar_indices(opc$claves[pos], cat = cat_lista)
+  elegidas <- claves[pos]
+  indices <- simplificar_indices(elegidas, cat = cat_lista)
+  colores <- intersect(com$claves, elegidas)
+  list(
+    indices     = if (length(indices)) indices,
+    combinacion = if (length(colores)) simplificar_combinaciones(colores)
+  )
 }
 
-#' Paso 6: preguntar dónde guardar los resultados
+#' Cambiar por `"todas"` si ya están todas las combinaciones
+#'
+#' @param claves Nombres de combinaciones, o `"todas"`.
+#'
+#' @return Vector de texto.
+#' @noRd
+simplificar_combinaciones <- function(claves) {
+  if ("todas" %in% claves || all(names(catalogo_combinaciones()) %in% claves)) {
+    return("todas")
+  }
+  claves
+}
+
+#' Paso 5: preguntar dónde guardar los resultados
 #'
 #' @return Lista `list(carpeta_salida = ruta_o_NULL)`, o `NULL` si se cancela.
 #' @noRd
@@ -435,25 +504,38 @@ texto_resumen_eleccion <- function(elegido) {
     args$carpeta_salida
   }
 
+  combinacion <- c(args$combinacion, elegido$color$combinacion)
   lineas <- c(
     "Esto es lo que elegiste:",
     paste0("  Im\u00e1genes: ", n_img, " (", misiones, "), ", texto_fechas),
     paste0("  Zona: ", zona_txt),
-    paste0("  \u00cdndices: ", paste(args$indices, collapse = ", ")),
+    if (!is.null(args$indices)) {
+      paste0("  \u00cdndices: ", paste(args$indices, collapse = ", "))
+    },
+    if (!is.null(combinacion)) {
+      paste0("  Combinaci\u00f3n de bandas: ", paste(combinacion, collapse = ", "))
+    },
     paste0("  Guardar en: ", guardar_txt)
   )
 
   if (identical(elegido$funcion, "procesar_multitemp")) {
     lineas <- c(
       lineas,
-      "  Comparaci\u00f3n: Landsat de sensores distintos, sin imagen de color"
+      paste0(
+        "  Comparaci\u00f3n: Landsat de sensores distintos",
+        if (is.null(combinacion)) ", sin imagen de color"
+      )
     )
+  }
+
+  if (identical(elegido$funcion, "combinar_bandas")) {
+    lineas <- c(lineas, "  Solo im\u00e1genes de color, sin \u00edndices")
   }
 
   paste(lineas, collapse = "\n")
 }
 
-#' Paso 7: mostrar el resumen y pedir confirmación para empezar
+#' Paso 6: mostrar el resumen y pedir confirmación para empezar
 #'
 #' @param elegido Lista con `funcion`, `args` y `tabla`.
 #'
@@ -520,12 +602,19 @@ formatear_valor_comando <- function(valor) {
 #' cuyo valor es `NULL`, escapando comillas y diagonales invertidas y dejando
 #' los acentos tal cual.
 #'
+#' Con `combinar_bandas()` se escriben también los pasos que abren las imágenes. Si
+#' además de comparar fechas se pidieron colores (`elegido$color`), van después.
+#'
 #' @param elegido Lista devuelta por `preguntar_todo()`.
 #'
 #' @return Cadena de texto con la llamada en R.
 #' @noRd
 texto_comando <- function(elegido) {
   args <- elegido$args
+  if (identical(elegido$funcion, "combinar_bandas")) {
+    return(texto_comando_color(args))
+  }
+
   mantener <- !vapply(args, is.null, logical(1))
   args <- args[mantener]
 
@@ -534,6 +623,7 @@ texto_comando <- function(elegido) {
   }
 
   nombres <- names(args)
+  color <- if (!is.null(elegido$color)) texto_comando_color(elegido$color)
   lineas <- vapply(seq_along(args), function(i) {
     paste0("  ", nombres[[i]], " = ", formatear_valor_comando(args[[i]]))
   }, character(1))
@@ -541,18 +631,77 @@ texto_comando <- function(elegido) {
   paste0(
     elegido$funcion, "(\n",
     paste(lineas, collapse = ",\n"),
-    "\n)"
+    "\n)",
+    if (!is.null(color)) paste0("\n\n", color)
+  )
+}
+
+#' Escribir los pasos para crear solo las imágenes de color
+#'
+#' Hace lo mismo que `crear_solo_color()`, a partir de los mismos argumentos.
+#'
+#' @param args Lista con `escenas`, `lotes`, `poligono`, `combinacion` y
+#'   `carpeta_salida`.
+#'
+#' @return Cadena de texto con código de R.
+#' @noRd
+texto_comando_color <- function(args) {
+  valor <- formatear_valor_comando
+  paste(
+    c(
+      paste0("imagenes <- buscar_escenas(", valor(args$escenas), ")"),
+      if (!is.null(args$lotes)) {
+        paste0(
+          "imagenes <- imagenes[imagenes$escena %in% ", valor(args$lotes), ", ]"
+        )
+      },
+      paste0(
+        "abiertas <- leer_escenas(imagenes",
+        if (!is.null(args$poligono)) paste0(", poligono = ", valor(args$poligono)),
+        ")"
+      ),
+      "combinar_bandas(",
+      paste0(
+        "  abiertas,\n  combinacion = ", valor(args$combinacion),
+        if (!is.null(args$carpeta_salida)) {
+          paste0(",\n  carpeta_salida = ", valor(args$carpeta_salida))
+        }
+      ),
+      ")"
+    ),
+    collapse = "\n"
+  )
+}
+
+#' Crear solo las imágenes de color, sin índices ni ajustes
+#'
+#' Admite imágenes de cualquier satélite, porque los colores no se comparan.
+#'
+#' @inheritParams texto_comando_color
+#'
+#' @return Lo mismo que [combinar_bandas()].
+#' @noRd
+crear_solo_color <- function(args) {
+  imagenes <- buscar_escenas(args$escenas)
+  if (!is.null(args$lotes)) {
+    imagenes <- imagenes[imagenes$escena %in% args$lotes, ]
+  }
+  combinar_bandas(
+    leer_escenas(imagenes, poligono = args$poligono),
+    combinacion    = args$combinacion,
+    carpeta_salida = args$carpeta_salida
   )
 }
 
 #' Hacer todas las preguntas del asistente interactivo
 #'
-#' Reúne los siete pasos del flujo interactivo. Si la persona cancela en
+#' Reúne los seis pasos del flujo interactivo. Si la persona cancela en
 #' cualquier paso, devuelve `NULL`.
 #'
 #' @return Lista con `funcion` (texto), `args` (lista nombrada de argumentos
 #'   conservando `poligono` y `carpeta_salida` aunque sean `NULL`) y `tabla`
-#'   (imágenes elegidas), o `NULL` si se cancela.
+#'   (imágenes elegidas), o `NULL` si se cancela. Si al comparar fechas se pidieron
+#'   también combinaciones de bandas, `color` lleva los argumentos para crearlas.
 #' @noRd
 preguntar_todo <- function() {
   res_carpeta <- preguntar_carpeta()
@@ -570,38 +719,74 @@ preguntar_todo <- function() {
     return(NULL)
   }
 
-  hay_s2 <- any(res_sel$tabla$grupo == "S2")
-  indices_elegidos <- preguntar_indices(hay_s2)
-  if (is.null(indices_elegidos)) {
-    return(NULL)
-  }
-
   res_salida <- preguntar_carpeta_salida()
   if (is.null(res_salida)) {
     return(NULL)
   }
 
+  armar_args <- function(que, lotes) {
+    c(
+      list(
+        escenas  = res_carpeta$carpeta,
+        poligono = res_pol$poligono
+      ),
+      que[!vapply(que, is.null, logical(1))],
+      if (!is.null(lotes)) list(lotes = lotes),
+      list(carpeta_salida = res_salida$carpeta_salida)
+    )
+  }
+  funcion <- res_sel$funcion
+  que <- res_sel$que
   lotes <- calcular_lotes(res_carpeta$tabla, res_sel$tabla)
+  # Para las combinaciones solas, las imágenes se eligen por su nombre.
+  args_color <- armar_args(
+    list(combinacion = que$combinacion),
+    if (!is.null(lotes)) as.character(res_sel$tabla$escena)
+  )
 
-  args <- c(
-    list(
-      escenas  = res_carpeta$carpeta,
-      poligono = res_pol$poligono,
-      indices  = indices_elegidos
-    ),
-    if (!is.null(lotes)) list(lotes = lotes),
-    list(carpeta_salida = res_salida$carpeta_salida)
+  args <- switch(
+    funcion,
+    combinar_bandas    = args_color,
+    procesar_multitemp = armar_args(list(indices = que$indices), lotes),
+    armar_args(
+      list(
+        indices     = que$indices,
+        combinacion = agregar_color_verdadero(que$combinacion)
+      ),
+      lotes
+    )
   )
 
   elegido <- list(
-    funcion = res_sel$funcion,
+    funcion = funcion,
     args    = args,
     tabla   = res_sel$tabla
   )
+  # procesar_multitemp() no crea imágenes de color: se hacen después.
+  if (identical(funcion, "procesar_multitemp") && !is.null(que$combinacion)) {
+    elegido$color <- args_color
+  }
 
   if (!confirmar_eleccion(elegido)) {
     return(NULL)
   }
 
   elegido
+}
+
+#' Conservar el color verdadero, que siempre acompaña a los índices
+#'
+#' @param combinacion Combinaciones elegidas, o `NULL`.
+#'
+#' @return `NULL` si basta el valor por defecto de `procesar_escenas()`; si no, las
+#'   elegidas más `"color_verdadero"`.
+#' @noRd
+agregar_color_verdadero <- function(combinacion) {
+  if (is.null(combinacion) || identical(combinacion, "color_verdadero")) {
+    return(NULL)
+  }
+  if (identical(combinacion, "todas")) {
+    return("todas")
+  }
+  simplificar_combinaciones(union("color_verdadero", combinacion))
 }

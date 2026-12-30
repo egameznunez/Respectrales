@@ -16,6 +16,23 @@ catalogo_combinaciones <- function() {
   )
 }
 
+#' Nombre y descripción corta de cada combinación
+#'
+#' Textos de la lista de `procesar_interactivo()`. Resumen de la tabla de
+#' `?combinar_bandas`.
+#'
+#' @return Vector de texto con los mismos nombres que `catalogo_combinaciones()`.
+#' @noRd
+descripciones_combinaciones <- function() {
+  c(
+    color_verdadero   = "color verdadero - como se ve desde el aire",
+    infrarrojo        = "falso color (infrarrojo) - la vegetaci\u00f3n se ve roja",
+    urbano            = "urbano - lo construido se ve claro, gris o rosado",
+    vegetacion_ciudad = "vegetaci\u00f3n y ciudad - la vegetaci\u00f3n se ve verde brillante",
+    incendios         = "incendios - lo quemado hace poco se ve rojo o caf\u00e9 rojizo"
+  )
+}
+
 #' Bandas que se pueden usar en una combinación propia
 #'
 #' @return Lista con `comunes` y `solo_s2`.

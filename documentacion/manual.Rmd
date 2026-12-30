@@ -154,7 +154,7 @@ par(op)
 procesar_interactivo()
 ```
 
-Las ventanas preguntan, en orden, la carpeta de las imágenes, cuáles se procesan, el polígono de recorte, los índices y la carpeta de resultados. Antes de iniciar se muestra un resumen para confirmar y, al terminar, se escribe en la consola la instrucción equivalente, con la cual puede repetirse el trabajo sin ventanas. Si una ventana no aparece al frente, puede estar detrás de R o en la barra de tareas.
+Las ventanas preguntan, en orden, la carpeta de las imágenes, cuáles se procesan, los índices y las combinaciones de bandas, el polígono de recorte y la carpeta de resultados. Las combinaciones de bandas pueden elegirse solas, sin calcular índices. Antes de iniciar se muestra un resumen para confirmar y, al terminar, se escribe en la consola la instrucción equivalente, con la cual puede repetirse el trabajo sin ventanas. Si una ventana no aparece al frente, puede estar detrás de R o en la barra de tareas.
 
 ```{=latex}
 \reserva{5cm}
