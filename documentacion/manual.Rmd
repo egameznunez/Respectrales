@@ -120,7 +120,7 @@ La función que conviene utilizar depende de lo que se necesita (Tabla \ref{tab:
 | Procesar una o varias imágenes del mismo tipo de sensor | `procesar_escenas()` |
 | Comparar fechas de distintos satélites Landsat | `procesar_multitemp()` |
 | Revisar o modificar los datos en cada paso | `buscar_escenas()`, `leer_poligono()`, `leer_escenas()`, `calcular_indices()`, `diagnostico()` y `resultados()` |
-| Crear solo imágenes de color | `buscar_escenas()`, `leer_escenas()` y `combinar_bandas()` |
+| Crear solo imágenes de color | `combinar_bandas()` |
 
 : Función que se utiliza según la necesidad.\label{tab:elegir}
 
@@ -175,7 +175,7 @@ Las rutas se escriben con la diagonal `/`, aunque Windows las muestre con `\`. S
 
 ## Procesamiento por pasos
 
-Cada función utiliza el resultado de la anterior, lo que permite revisar o modificar los datos entre un paso y otro. Primero se buscan las imágenes con `buscar_escenas()` y se lee el polígono con `leer_poligono()`. Posteriormente, las bandas se abren con `leer_escenas()`, los índices se calculan con `calcular_indices()` y se revisan con `diagnostico()`. Los mapas son temporales hasta que se guardan con `resultados()`. Por su parte, las composiciones de color se obtienen con `combinar_bandas()`, a partir de las mismas escenas abiertas.
+Cada función utiliza el resultado de la anterior, lo que permite revisar o modificar los datos entre un paso y otro. Primero se buscan las imágenes con `buscar_escenas()` y se lee el polígono con `leer_poligono()`. Posteriormente, las bandas se abren con `leer_escenas()`, los índices se calculan con `calcular_indices()` y se revisan con `diagnostico()`. Los mapas son temporales hasta que se guardan con `resultados()`. Por su parte, las composiciones de color se obtienen con `combinar_bandas()`, a partir de las mismas escenas abiertas o directamente de la ruta de las imágenes.
 
 ```{r paso-a-paso, fig.width=6.4, fig.height=3.7}
 zonas <- leer_poligono(file.path(carpeta, "zonas.gpkg"), campo_id = "nombre")

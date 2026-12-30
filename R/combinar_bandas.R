@@ -15,8 +15,13 @@
 #' cuentan en el contraste. Por su parte, el fuego activo puede saturar la banda
 #' `swir2` y perder detalle.
 #'
+#' La función acepta directamente la ruta de las imágenes, comprimidas o ya
+#' descomprimidas, y las abre por sí sola. Cuando las escenas ya se abrieron con
+#' [leer_escenas()], por ejemplo para calcular índices, también acepta ese resultado.
+#' Los archivos que se obtienen son los mismos.
+#'
 #' Una escena Sentinel-2 completa ocupa cerca de 1 GB por cada combinación de 10 m,
-#' por lo que conviene abrirla con un polígono.
+#' por lo que conviene recortarla con un polígono.
 #'
 #' @section Combinaciones disponibles:
 #'
@@ -30,8 +35,10 @@
 #' | `"vegetacion_ciudad"` | La vegetación se ve verde brillante; lo construido y el suelo desnudo, en tonos morados, rosados o anaranjados; el agua, azul oscuro o negra. |
 #' | `"incendios"` | Lo quemado hace poco se ve rojo o café rojizo; la vegetación sana, verde; lo construido, rosado; el fuego activo, naranja o amarillo muy brillante. |
 #'
-#' @param escenas Resultado de [leer_escenas()]: completo (`todas`), una parte
-#'   (`todas[1:3]`) o una sola escena (`todas[[1]]`).
+#' @param escenas Una o varias rutas: el archivo comprimido de una escena (`.tar`,
+#'   `.tar.gz`, `.tgz` o `.zip`), su carpeta descomprimida, su archivo `*_MTL.txt` o
+#'   una carpeta con varias escenas. También acepta el resultado de [leer_escenas()]:
+#'   completo (`todas`), una parte (`todas[1:3]`) o una sola escena (`todas[[1]]`).
 #' @param combinacion Por defecto es `"todas"`. Acepta uno o varios nombres
 #'   (`"color_verdadero"`, `"infrarrojo"`, `"urbano"`, `"vegetacion_ciudad"`,
 #'   `"incendios"`) o tres bandas propias en orden rojo, verde y azul, como
@@ -47,6 +54,10 @@
 #'   `NULL`, que usa la carpeta donde está cada escena.
 #' @param sobrescribir Por defecto es `FALSE` y no se tocan los archivos que ya
 #'   existan. Con `TRUE` se reemplazan cuando el nuevo está completo.
+#' @param poligono Zona de estudio opcional, solo cuando `escenas` es una ruta. Por
+#'   defecto es `NULL`, que usa la imagen completa. Acepta la ruta de un archivo
+#'   `.shp`, `.kml`, `.kmz` o `.gpkg`, o el resultado de [leer_poligono()]. Si las
+#'   escenas ya están abiertas, el polígono se indica en [leer_escenas()].
 #'
 #' @return Una lista de clase `"composiciones"`, siempre lista, con los nombres de
 #'   las escenas. Cada elemento contiene:
@@ -59,14 +70,22 @@
 #'   `"ocho_bits"` o `"estilo"`), `ruta` y `nuevo`.}
 #'   \item{meta}{Los metadatos de la escena.}
 #'
-#' @seealso [leer_escenas()] para abrir las imágenes y [calcular_indices()] para
-#'   calcular índices.
+#' @seealso [leer_escenas()] para abrir las imágenes una sola vez y usarlas en varias
+#'   funciones, y [calcular_indices()] para calcular índices.
 #'
 #' @export
 #'
 #' @examples
 #' # Imágenes de ejemplo que vienen con el paquete
 #' carpeta <- system.file("ejemplos", package = "Respectrales")
+#'
+#' # Directo desde el archivo comprimido, recortado a las zonas de estudio
+#' landsat <- file.path(carpeta, "LC08_L2SP_999999_20200310_20200319_02_T1.tar")
+#' urbano <- combinar_bandas(landsat, "urbano", guardar = FALSE,
+#'                           poligono = file.path(carpeta, "zonas.gpkg"))
+#' terra::plotRGB(urbano[[1]]$reflectancia$urbano, stretch = "lin")
+#'
+#' # A partir de escenas ya abiertas
 #' tabla <- buscar_escenas(carpeta)
 #' esc <- leer_escenas(tabla[tabla$mision == "S2B", ])
 #'
@@ -81,20 +100,22 @@
 #'
 #' \dontrun{
 #' # Con imágenes propias: las cinco combinaciones, guardadas para QGIS
-#' esc <- leer_escenas("C:/imagenes", poligono = "C:/proyecto/area_estudio.gpkg")
-#' combinar_bandas(esc, carpeta_salida = "C:/resultados")
+#' combinar_bandas("C:/imagenes", poligono = "C:/proyecto/area_estudio.gpkg",
+#'                 carpeta_salida = "C:/resultados")
 #'
-#' # Una versión de 8 bits para insertar en un documento
-#' combinar_bandas(esc, "infrarrojo", ocho_bits = TRUE)
+#' # Una sola imagen, sin descomprimirla, con una versión de 8 bits para insertar
+#' # en un documento
+#' combinar_bandas("C:/imagenes/S2B_MSIL2A_20240505_T14QMH.zip", "infrarrojo",
+#'                 ocho_bits = TRUE)
 #' }
 combinar_bandas <- function(escenas, combinacion = "todas", ocho_bits = FALSE,
                             guardar = TRUE, carpeta_salida = NULL,
-                            sobrescribir = FALSE) {
+                            sobrescribir = FALSE, poligono = NULL) {
   if (missing(escenas)) {
     detener_argumento_obligatorio(
       funcion   = "combinar_bandas",
-      que_falta = "Falta indicar 'escenas' (el resultado devuelto por leer_escenas()).",
-      ejemplo   = "combinar_bandas(mis_escenas, \"color_verdadero\")"
+      que_falta = "Falta indicar 'escenas' (la ruta de las im\u00e1genes o el resultado de leer_escenas()).",
+      ejemplo   = "combinar_bandas(\"C:/imagenes\", \"color_verdadero\")"
     )
   }
 
@@ -105,6 +126,7 @@ combinar_bandas <- function(escenas, combinacion = "todas", ocho_bits = FALSE,
     guardar        = guardar,
     carpeta_salida = carpeta_salida,
     sobrescribir   = sobrescribir,
+    poligono       = poligono,
     filas_bloque   = 256L
   )
 }
@@ -118,6 +140,7 @@ ejecutar_combinar_bandas <- function(escenas, combinacion = "todas",
                                      ocho_bits = FALSE, guardar = TRUE,
                                      carpeta_salida = NULL,
                                      sobrescribir = FALSE,
+                                     poligono = NULL,
                                      filas_bloque = 256L) {
   validar_argumentos_guardar(guardar = guardar, carpeta_salida = carpeta_salida)
   for (arg in c("ocho_bits", "sobrescribir")) {
@@ -127,6 +150,14 @@ ejecutar_combinar_bandas <- function(escenas, combinacion = "todas",
     }
   }
   combinaciones <- resolver_combinacion(combinacion)
+  if (is.character(escenas)) {
+    escenas <- leer_escenas(escenas, poligono = poligono)
+  } else if (!is.null(poligono)) {
+    detener(
+      "El argumento 'poligono' solo se usa cuando 'escenas' es la ruta de las im\u00e1genes.",
+      "Si ya las abriste, indica el pol\u00edgono en leer_escenas()."
+    )
+  }
   lista_esc <- validar_escenas_calculo(escenas, funcion = "combinar_bandas()")
 
   dir_tmp <- NULL
@@ -154,7 +185,7 @@ ejecutar_combinar_bandas <- function(escenas, combinacion = "todas",
   }, logical(1)))) {
     informar(
       "Hay im\u00e1genes Sentinel-2 completas, sin pol\u00edgono: cada combinaci\u00f3n de 10 m ocupa cerca de 1 GB ",
-      "y las de 20 m, cerca de una cuarta parte. Conviene usar un pol\u00edgono en leer_escenas() o pedir una sola combinaci\u00f3n."
+      "y las de 20 m, cerca de una cuarta parte. Conviene usar un pol\u00edgono o pedir una sola combinaci\u00f3n."
     )
   }
 

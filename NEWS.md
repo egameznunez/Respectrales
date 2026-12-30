@@ -5,6 +5,10 @@
   incendios). Pueden elegirse solas, sin índices y con imágenes de cualquier
   satélite, o junto con los índices, que siguen creando la imagen de color verdadero.
 * En `procesar_interactivo()` el polígono se pregunta después de los índices.
+* `combinar_bandas()` acepta directamente la ruta de una escena comprimida, de su
+  carpeta descomprimida o de una carpeta con varias, sin usar antes
+  `leer_escenas()`. El nuevo argumento `poligono` la recorta a la zona de estudio.
+  Usar el resultado de `leer_escenas()` funciona igual que antes.
 
 Los cálculos son los mismos que en la versión 0.1.1.
 
