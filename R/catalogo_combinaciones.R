@@ -25,11 +25,11 @@ catalogo_combinaciones <- function() {
 #' @noRd
 descripciones_combinaciones <- function() {
   c(
-    color_verdadero   = "Color verdadero - como se ve desde el aire",
-    infrarrojo        = "Infrarrojo - la vegetaci\u00f3n se ve roja",
-    urbano            = "Urbano - lo construido se ve claro, gris o rosado",
-    vegetacion_ciudad = "Vegetaci\u00f3n y ciudad - la vegetaci\u00f3n se ve verde brillante",
-    incendios         = "Incendios - lo quemado hace poco se ve rojo o caf\u00e9 rojizo"
+    color_verdadero   = "color verdadero - como se ve desde el aire",
+    infrarrojo        = "falso color (infrarrojo) - la vegetaci\u00f3n se ve roja",
+    urbano            = "urbano - lo construido se ve claro, gris o rosado",
+    vegetacion_ciudad = "vegetaci\u00f3n y ciudad - la vegetaci\u00f3n se ve verde brillante",
+    incendios         = "incendios - lo quemado hace poco se ve rojo o caf\u00e9 rojizo"
   )
 }
 

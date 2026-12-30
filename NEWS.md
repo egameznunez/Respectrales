@@ -1,10 +1,10 @@
 # Respectrales (en desarrollo)
 
-* `procesar_interactivo()` pregunta también qué imágenes de color crear: solo la de
-  color verdadero, una o varias combinaciones más, o todas. Antes solo creaba la de
-  color verdadero.
-* Al elegir Landsat de sensores distintos (4 a 9), `procesar_interactivo()` permite
-  crear solo las imágenes de color de todas en una vuelta, sin índices ni ajustes.
+* La lista de índices de `procesar_interactivo()` incluye las combinaciones de bandas:
+  todas o cada una (color verdadero, falso color, urbano, vegetación y ciudad,
+  incendios). Pueden elegirse solas, sin índices y con imágenes de cualquier
+  satélite, o junto con los índices, que siguen creando la imagen de color verdadero.
+* En `procesar_interactivo()` el polígono se pregunta después de los índices.
 
 Los cálculos son los mismos que en la versión 0.1.1.
 

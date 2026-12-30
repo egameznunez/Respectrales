@@ -60,9 +60,9 @@ test_that("cancelar en cada paso devuelve NULL sin crear ni cambiar archivos", {
   # 2) Cancelar en cada lista (imagenes, Landsat distintos, poligono, indices, salida, confirmar)
   pasos_ok <- list(
     1L, # Imagenes: TODAS
+    11L, # Indices: NDVI
     1L, # Landsat distintos: Comparar las fechas
     2L, # Recortar a tu zona: No
-    5L, # Indices: NDVI
     1L, # Donde guardar: Junto a las imagenes
     1L  # Empezar: Si
   )
@@ -83,7 +83,7 @@ test_that("cancelar en cada paso devuelve NULL sin crear ni cambiar archivos", {
     hay_persona = function() TRUE,
     tipo_de_ventanas = function() "consola",
     elegir_carpeta = function(titulo) carpeta,
-    elegir_de_lista = secuencia_pi(list(1L, 1L, 1L)),
+    elegir_de_lista = secuencia_pi(list(1L, 11L, 1L, 1L)),
     elegir_archivo_poligono = function(titulo) NULL
   )
   verificar_cancelacion(procesar_interactivo)
@@ -93,7 +93,7 @@ test_that("cancelar en cada paso devuelve NULL sin crear ni cambiar archivos", {
     hay_persona = function() TRUE,
     tipo_de_ventanas = function() "consola",
     elegir_carpeta = secuencia_pi(list(carpeta, NULL)),
-    elegir_de_lista = secuencia_pi(list(1L, 1L, 2L, 5L, 2L))
+    elegir_de_lista = secuencia_pi(list(1L, 11L, 1L, 2L, 2L))
   )
   verificar_cancelacion(procesar_interactivo)
 
@@ -102,7 +102,7 @@ test_that("cancelar en cada paso devuelve NULL sin crear ni cambiar archivos", {
     hay_persona = function() TRUE,
     tipo_de_ventanas = function() "consola",
     elegir_carpeta = function(titulo) carpeta,
-    elegir_de_lista = secuencia_pi(list(1L, 1L, 2L, 5L, 1L, 2L))
+    elegir_de_lista = secuencia_pi(list(1L, 11L, 1L, 2L, 1L, 2L))
   )
   verificar_cancelacion(procesar_interactivo)
 })
@@ -124,9 +124,8 @@ test_that("con oli, NDVI y otra carpeta de salida da archivos y valores iguales 
     tipo_de_ventanas = function() "consola",
     elegir_carpeta = secuencia_pi(list(carpeta, sal_inter_norm)),
     elegir_de_lista = secuencia_pi(list(
+      11L, # Indices: NDVI
       2L, # Recortar a tu zona: No, imagen completa
-      5L, # Indices: NDVI (5a opcion)
-      c(3L, 6L), # Imagenes de color: infrarrojo e incendios
       2L, # Donde guardar: Elegir otra carpeta
       1L  # Empezar: Si
     ))
@@ -152,7 +151,6 @@ test_that("con oli, NDVI y otra carpeta de salida da archivos y valores iguales 
       escenas        = carpeta,
       poligono       = NULL,
       indices        = "NDVI",
-      combinacion    = c("color_verdadero", "infrarrojo", "incendios"),
       carpeta_salida = sal_directa_norm
     )
   ))
@@ -160,9 +158,6 @@ test_that("con oli, NDVI y otra carpeta de salida da archivos y valores iguales 
   arch_inter <- sort(list.files(sal_inter_norm, recursive = TRUE))
   arch_directa <- sort(list.files(sal_directa_norm, recursive = TRUE))
   expect_identical(arch_inter, arch_directa)
-
-  color <- arch_inter[grepl("^RES_COMPOSICIONES/.*\\.tif$", arch_inter)]
-  expect_length(color, 3L)
 
   tif_inter <- arch_inter[grepl("_NDVI_.*\\.tif$", arch_inter)]
   tif_directa <- arch_directa[grepl("_NDVI_.*\\.tif$", arch_directa)]
@@ -183,9 +178,9 @@ test_that("con oli y etm al comparar fechas crea RES_MULTITEMP y no RES_INDICES"
     elegir_carpeta = function(titulo) carpeta,
     elegir_de_lista = secuencia_pi(list(
       1L, # Imagenes: TODAS
+      11L, # Indices: NDVI
       1L, # Landsat distintos: Comparar las fechas
       2L, # Recortar a tu zona: No
-      5L, # Indices: NDVI
       1L, # Donde guardar: Junto a las imagenes
       1L  # Empezar: Si
     ))
@@ -258,7 +253,7 @@ test_that("sin una persona se detiene con el mensaje esperado", {
   )
 })
 
-test_that("solo imagenes de color con etm y oli: crea las de ambas y la instruccion da lo mismo", {
+test_that("combinaciones solas con etm y oli: crea solo las elegidas de ambas y la instruccion da lo mismo", {
   carpeta <- carpeta_interactiva_tmp("oli", "etm")
   salida <- carpeta_interactiva_tmp()
 
@@ -283,12 +278,13 @@ test_that("solo imagenes de color con etm y oli: crea las de ambas y la instrucc
     list(valor = vis$value, codigo = sub("^.*library\\(Respectrales\\)", "", texto))
   }
 
-  # Todas, solo color, sin poligono, infrarrojo, otra carpeta, empezar
-  res <- correr(list(1L, 2L, 2L, 3L, 2L, 1L))
+  # Todas, infrarrojo, sin poligono, otra carpeta, empezar
+  res <- correr(list(1L, 7L, 2L, 2L, 1L))
   expect_length(res$valor, 2L)
   archivos <- sort(list.files(salida, recursive = TRUE))
   tifs <- archivos[grepl("[.]tif$", archivos)]
-  expect_length(tifs, 4L)
+  expect_length(tifs, 2L)
+  expect_true(all(grepl("infrarrojo", tifs)))
   expect_true(all(startsWith(archivos, "RES_COMPOSICIONES/")))
   expect_false(dir.exists(file.path(carpeta, "RES_COMPOSICIONES")))
 
@@ -334,4 +330,25 @@ test_that("la instruccion de solo color filtra las imagenes y lleva poligono y s
   expect_identical(visto$escenas$escena, c("A", "B"))
   expect_identical(visto$poligono, "C:/zona.gpkg")
   expect_identical(visto$final, list("abiertas", "todas", "C:/salida"))
+})
+
+test_that("NDVI con infrarrojo en etm y oli: guarda la comparacion y los colores", {
+  carpeta <- carpeta_interactiva_tmp("oli", "etm")
+  local_mocked_bindings(
+    hay_persona = function() TRUE,
+    tipo_de_ventanas = function() "consola",
+    elegir_carpeta = function(titulo) carpeta,
+    # Todas, infrarrojo y NDVI, comparar, sin poligono, junto, empezar
+    elegir_de_lista = secuencia_pi(list(1L, c(7L, 11L), 1L, 2L, 1L, 1L))
+  )
+  res <- suppressWarnings(suppressMessages(procesar_interactivo()))
+
+  expect_identical(res$estado$estado, c("lista", "lista"))
+  expect_s3_class(res$composiciones, "composiciones")
+  expect_true(dir.exists(file.path(carpeta, "RES_MULTITEMP")))
+  colores <- list.files(
+    file.path(carpeta, "RES_COMPOSICIONES"), pattern = "[.]tif$", recursive = TRUE
+  )
+  expect_length(colores, 2L)
+  expect_true(all(grepl("infrarrojo", colores)))
 })

@@ -158,9 +158,8 @@ test_that("eleccion de funcion: OLI+OLI sin preguntar, TM+OLI y ETM+OLI a multit
   titulos_vistos <- character()
   listas_oli <- list(
     c(1L, 2L), # Imagenes: TODAS junto con otra -> todas
-    2L,        # Poligono: imagen completa
     1L,        # Indices: todos
-    2L,        # Imagenes de color: solo color verdadero
+    2L,        # Poligono: imagen completa
     1L,        # Guardar: junto a las imagenes
     1L         # Empezar: si
   )
@@ -182,7 +181,8 @@ test_that("eleccion de funcion: OLI+OLI sin preguntar, TM+OLI y ETM+OLI a multit
   expect_false("No se pueden mezclar" %in% titulos_vistos)
   expect_identical(nrow(res_oli$tabla), 2L)
   expect_false("lotes" %in% names(res_oli$args))
-  expect_identical(res_oli$args$combinacion, "color_verdadero")
+  expect_false("combinacion" %in% names(res_oli$args))
+  expect_null(res_oli$color)
   expect_true("poligono" %in% names(res_oli$args))
   expect_null(res_oli$args$poligono)
   expect_true("carpeta_salida" %in% names(res_oli$args))
@@ -202,9 +202,9 @@ test_that("eleccion de funcion: OLI+OLI sin preguntar, TM+OLI y ETM+OLI a multit
     buscar_escenas = function(carpeta) tabla_tm_oli,
     elegir_de_lista = simulador_secuencia(list(
       1L, # Imagenes: TODAS
+      1L, # Indices: todos
       1L, # Landsat distintos: Comparar las fechas
       2L, # Poligono: imagen completa
-      1L, # Indices: todos
       1L, # Guardar: junto a las imagenes
       1L  # Empezar: si
     ))
@@ -218,9 +218,8 @@ test_that("eleccion de funcion: OLI+OLI sin preguntar, TM+OLI y ETM+OLI a multit
     }
   )
   expect_identical(res_tm$funcion, "procesar_multitemp")
-  expect_false("combinacion" %in% names(res_tm$args))
   expect_true(any(grepl(
-    "Elegiste Landsat de sensores distintos\\. Al comparar las fechas se calculan \u00edndices, sin im\u00e1genes de color\\. Si solo",
+    "Elegiste Landsat de sensores distintos\\. Se pueden comparar\\. Esta opci\u00f3n no crea im\u00e1genes de color\\.",
     msgs_tm
   )))
 
@@ -236,7 +235,7 @@ test_that("eleccion de funcion: OLI+OLI sin preguntar, TM+OLI y ETM+OLI a multit
     tipo_de_ventanas = function() "consola",
     elegir_carpeta = function(titulo) "/tmp/etm_oli",
     buscar_escenas = function(carpeta) tabla_etm_oli,
-    elegir_de_lista = simulador_secuencia(list(1L, 1L, 2L, 1L, 1L, 1L))
+    elegir_de_lista = simulador_secuencia(list(1L, 1L, 1L, 2L, 1L, 1L))
   )
   msgs_etm <- character()
   res_etm <- withCallingHandlers(
@@ -267,11 +266,11 @@ test_that("eleccion de funcion: OLI+OLI sin preguntar, TM+OLI y ETM+OLI a multit
     },
     elegir_de_lista = simulador_secuencia(list(
       1L, # Imagenes: TODAS (mezcla S2 y OLI)
+      1L, # Indices: todos
       1L, # No se pueden mezclar: Volver a elegir
       3L, # Imagenes: solo la segunda (L8_B)
-      2L, # Poligono: imagen completa
       1L, # Indices: todos
-      2L, # Imagenes de color: solo color verdadero
+      2L, # Poligono: imagen completa
       1L, # Guardar: junto a las imagenes
       1L  # Empezar: si
     ))
@@ -320,16 +319,16 @@ test_that("cancelar en cada lista o selector devuelve NULL", {
     tipo_de_ventanas = function() "consola",
     elegir_carpeta = function(titulo) "/tmp/mix",
     buscar_escenas = function(carpeta) tabla_s2_oli,
-    elegir_de_lista = simulador_secuencia(list(1L, NULL))
+    elegir_de_lista = simulador_secuencia(list(1L, 1L, NULL))
   )
   expect_null(suppressMessages(preguntar_todo()))
 
   # Cancelar en cada lista del flujo completo con Landsat distintos
   pasos_ok <- list(
     1L, # 1: Imagenes
-    1L, # 2: Landsat distintos
-    2L, # 3: Poligono (no)
-    1L, # 4: Indices
+    1L, # 2: Indices
+    1L, # 3: Landsat distintos
+    2L, # 4: Poligono (no)
     1L, # 5: Guardar (junto a imagenes)
     1L  # 6: Confirmar
   )
@@ -350,7 +349,7 @@ test_that("cancelar en cada lista o selector devuelve NULL", {
     tipo_de_ventanas = function() "consola",
     elegir_carpeta = function(titulo) "/tmp/mix",
     buscar_escenas = function(carpeta) tabla_mix,
-    elegir_de_lista = simulador_secuencia(list(1L, 1L, 1L)),
+    elegir_de_lista = simulador_secuencia(list(1L, 1L, 1L, 1L)),
     elegir_archivo_poligono = function(titulo) NULL
   )
   expect_null(suppressMessages(preguntar_todo()))
@@ -360,7 +359,7 @@ test_that("cancelar en cada lista o selector devuelve NULL", {
     tipo_de_ventanas = function() "consola",
     elegir_carpeta = simulador_secuencia(list("/tmp/mix", NULL)),
     buscar_escenas = function(carpeta) tabla_mix,
-    elegir_de_lista = simulador_secuencia(list(1L, 1L, 2L, 1L, 2L))
+    elegir_de_lista = simulador_secuencia(list(1L, 1L, 1L, 2L, 2L))
   )
   expect_null(suppressMessages(preguntar_todo()))
 
@@ -369,7 +368,7 @@ test_that("cancelar en cada lista o selector devuelve NULL", {
     tipo_de_ventanas = function() "consola",
     elegir_carpeta = function(titulo) "/tmp/mix",
     buscar_escenas = function(carpeta) tabla_mix,
-    elegir_de_lista = simulador_secuencia(list(1L, 1L, 2L, 1L, 1L, 2L))
+    elegir_de_lista = simulador_secuencia(list(1L, 1L, 1L, 2L, 1L, 2L))
   )
   expect_null(suppressMessages(preguntar_todo()))
 })
@@ -393,10 +392,9 @@ test_that("reintenta tras carpeta vacia y tras archivo de poligono invalido usan
     elegir_archivo_poligono = simulador_secuencia(list(arch_malo, arch_bueno)),
     elegir_de_lista = simulador_secuencia(list(
       1L, # No hay imagenes ahi: Elegir otra carpeta
+      11L, # Indices: NDVI (4 familias + 6 de combinaciones + NDVI)
       1L, # Recortar a tu zona: Si (elegira arch_malo -> falla)
       1L, # Recortar a tu zona: Si (elegira arch_bueno -> ok)
-      5L, # Indices: NDVI (5a opcion: 4 familias + NDVI)
-      2L, # Imagenes de color: solo color verdadero
       2L, # Donde guardar: Elegir otra carpeta
       1L  # Empezar: Si
     ))
@@ -557,122 +555,147 @@ test_that("la ventana de confirmacion muestra el resumen", {
   expect_identical(recibido, "RESUMEN")
 })
 
-test_that("preguntar_combinaciones() permite una, varias o todas, siempre con color verdadero", {
-  opc <- opciones_combinaciones()
-  expect_identical(
-    opc$claves,
-    c("todas", "color_verdadero", "infrarrojo", "urbano", "vegetacion_ciudad", "incendios")
+tabla_cuatro_satelites <- function() {
+  tabla_escenas_prueba(
+    fechas   = c("2005-06-01", "2018-07-20", "2023-08-25", "2024-01-05"),
+    misiones = c("L5", "L7", "L8", "S2A"),
+    grupos   = c("TM", "ETM", "OLI", "S2"),
+    zonas    = c("020049", "020049", "020049", "T14QMG"),
+    escenas  = c("L5_A", "L7_B", "L8_C", "S2_D")
   )
-  expect_length(opc$etiquetas, 6L)
-  expect_false(anyNA(opc$etiquetas))
-  expect_identical(opc$etiquetas[1:2], c(
-    "TODAS las combinaciones",
-    "Solo color verdadero - como se ve desde el aire"
-  ))
-  expect_identical(names(descripciones_combinaciones()), names(catalogo_combinaciones()))
+}
 
-  elegir <- function(pos) {
+# Contesta el asistente y guarda los titulos de las listas que aparecieron
+contestar <- function(respuestas, tabla) {
+  titulos <- character()
+  siguiente <- simulador_secuencia(respuestas)
+  local_mocked_bindings(
+    tipo_de_ventanas = function() "consola",
+    elegir_carpeta = function(titulo) "/tmp/varias",
+    buscar_escenas = function(carpeta) tabla,
+    elegir_de_lista = function(opciones, titulo, ...) {
+      titulos <<- c(titulos, titulo)
+      siguiente()
+    }
+  )
+  list(res = suppressMessages(preguntar_todo()), titulos = titulos)
+}
+
+test_that("la lista de indices incluye todas las combinaciones de bandas y cada una", {
+  visto <- NULL
+  elegir <- function(pos, grupos = "OLI") {
     local_mocked_bindings(
       tipo_de_ventanas = function() "consola",
       elegir_de_lista = function(opciones, titulo, varias = FALSE, texto = NULL) {
         expect_true(varias)
+        visto <<- opciones
         pos
       }
     )
-    suppressMessages(preguntar_combinaciones())
+    suppressMessages(preguntar_indices(grupos))
   }
 
-  expect_identical(elegir(2L), "color_verdadero")
-  expect_identical(elegir(3L), c("color_verdadero", "infrarrojo"))
-  expect_identical(elegir(c(4L, 6L)), c("color_verdadero", "urbano", "incendios"))
-  expect_identical(elegir(c(2L, 3L)), c("color_verdadero", "infrarrojo"))
-  expect_identical(elegir(1L), "todas")
-  expect_identical(elegir(c(1L, 3L)), "todas")
-  expect_identical(elegir(3:6), "todas")
+  # 4 familias, 6 de combinaciones y 11 indices (13 con Sentinel-2)
+  expect_identical(elegir(11L), list(indices = "NDVI", combinacion = NULL))
+  expect_length(visto, 21L)
+  expect_match(visto[5L], "^COMBINACI\u00d3N DE BANDAS, TODAS: color verdadero, falso color")
+  expect_identical(
+    visto[7L],
+    "Combinaci\u00f3n de bandas: falso color (infrarrojo) - la vegetaci\u00f3n se ve roja"
+  )
+  expect_match(visto[8L], "^Combinaci\u00f3n de bandas: urbano")
+  expect_match(visto[11L], "^NDVI - ")
+  elegir(1L, "S2")
+  expect_length(visto, 23L)
+  expect_identical(names(descripciones_combinaciones()), names(catalogo_combinaciones()))
+
+  expect_identical(elegir(8L), list(indices = NULL, combinacion = "urbano"))
+  expect_identical(elegir(5L), list(indices = NULL, combinacion = "todas"))
+  expect_identical(elegir(c(5L, 8L)), list(indices = NULL, combinacion = "todas"))
+  expect_identical(elegir(6:10), list(indices = NULL, combinacion = "todas"))
+  # La familia "todos" y "todas" las combinaciones no se confunden
+  expect_identical(elegir(c(1L, 5L)), list(indices = "todos", combinacion = "todas"))
+  expect_identical(
+    elegir(c(7L, 10L, 11L)),
+    list(indices = "NDVI", combinacion = c("infrarrojo", "incendios"))
+  )
   expect_null(elegir(NULL))
 })
 
-test_that("las imagenes de color elegidas salen en el resumen y en la instruccion", {
-  elegido <- list(
-    funcion = "procesar_escenas",
-    args = list(
-      escenas        = "C:/im",
-      poligono       = NULL,
-      indices        = "NDVI",
-      combinacion    = c("color_verdadero", "urbano"),
-      carpeta_salida = NULL
-    ),
-    tabla = tabla_escenas_prueba("2023-08-25", "L8", "OLI", "020049", "L8_A")
-  )
-  lineas <- strsplit(texto_resumen_eleccion(elegido), "\n", fixed = TRUE)[[1L]]
-  expect_identical(lineas[5L], "  Im\u00e1genes de color: color_verdadero, urbano")
+test_that("solo combinaciones: crea las elegidas, sin indices y con cualquier satelite", {
+  tabla <- tabla_cuatro_satelites()
 
-  expr <- parse(text = texto_comando(elegido))[[1L]]
-  expect_identical(eval(expr$combinacion, baseenv()), c("color_verdadero", "urbano"))
-})
+  # Una sola Sentinel-2: urbano, sin poligono, junto, empezar
+  una <- contestar(list(8L, 2L, 1L, 1L), tabla[4L, ])
+  expect_identical(una$titulos, c(
+    "\u00cdndices y combinaci\u00f3n de bandas", "\u00bfRecortar a tu zona?",
+    "\u00bfD\u00f3nde guardar?", "\u00bfEmpezar?"
+  ))
+  expect_identical(una$res$funcion, "combinar_bandas")
+  expect_identical(una$res$args$combinacion, "urbano")
+  expect_false("indices" %in% names(una$res$args))
 
-test_that("cancelar en las imagenes de color devuelve NULL", {
-  tabla <- tabla_escenas_prueba("2023-08-25", "L8", "OLI", "020049", "L8_A")
-  local_mocked_bindings(
-    tipo_de_ventanas = function() "consola",
-    elegir_carpeta = function(titulo) "/tmp/una",
-    buscar_escenas = function(carpeta) tabla,
-    elegir_de_lista = simulador_secuencia(list(2L, 1L, NULL))
-  )
-  expect_null(suppressMessages(preguntar_todo()))
-})
-
-test_that("con Landsat distintos se pueden pedir solo imagenes de color, sin preguntar indices", {
-  tabla <- tabla_escenas_prueba(
-    fechas   = c("2005-06-01", "2018-07-20", "2023-08-25"),
-    misiones = c("L5", "L7", "L8"),
-    grupos   = c("TM", "ETM", "OLI"),
-    zonas    = rep("020049", 3L),
-    escenas  = c("L5_A", "L7_B", "L8_C")
-  )
-  responder <- function(respuestas) {
-    titulos <- character()
-    siguiente <- simulador_secuencia(respuestas)
-    local_mocked_bindings(
-      tipo_de_ventanas = function() "consola",
-      elegir_carpeta = function(titulo) "/tmp/landsat",
-      buscar_escenas = function(carpeta) tabla,
-      elegir_de_lista = function(opciones, titulo, ...) {
-        titulos <<- c(titulos, titulo)
-        siguiente()
-      }
-    )
-    list(res = suppressMessages(preguntar_todo()), titulos = titulos)
-  }
-
-  # Todas, solo color, sin poligono, todas las combinaciones, junto, empezar
-  todas <- responder(list(1L, 2L, 2L, 1L, 1L, 1L))
+  # Todas mezcladas: no aparece ningun aviso de sensores distintos
+  todas <- contestar(list(1L, 5L, 2L, 1L, 1L), tabla)
   expect_identical(todas$res$funcion, "combinar_bandas")
-  expect_false("\u00cdndices" %in% todas$titulos)
-  expect_false("indices" %in% names(todas$res$args))
+  expect_identical(nrow(todas$res$tabla), 4L)
   expect_false("lotes" %in% names(todas$res$args))
-  expect_identical(todas$res$args$combinacion, "todas")
+  expect_false(any(c("Landsat distintos", "No se pueden mezclar") %in% todas$titulos))
   lineas <- strsplit(texto_resumen_eleccion(todas$res), "\n", fixed = TRUE)[[1L]]
+  expect_true("  Combinaci\u00f3n de bandas: todas" %in% lineas)
   expect_false(any(grepl("\u00cdndices:", lineas)))
   expect_identical(
     lineas[length(lineas)],
-    "  Solo im\u00e1genes de color, sin \u00edndices ni ajustes"
+    "  Solo im\u00e1genes de color, sin \u00edndices"
   )
 
-  # Solo L5 y L7: se guardan los nombres, no las fechas
-  dos <- responder(list(c(2L, 3L), 2L, 2L, 3L, 1L, 1L))
+  # Una parte: se guardan los nombres, no las fechas
+  dos <- contestar(list(c(2L, 3L), c(7L, 8L), 2L, 1L, 1L), tabla)
   expect_identical(dos$res$args$lotes, c("L5_A", "L7_B"))
-  expect_identical(dos$res$args$combinacion, c("color_verdadero", "infrarrojo"))
+  expect_identical(dos$res$args$combinacion, c("infrarrojo", "urbano"))
+})
 
-  # Volver a elegir es ahora la tercera opcion; con una sola va a procesar_escenas
-  volver <- responder(list(1L, 3L, 4L, 2L, 1L, 2L, 1L, 1L))
-  expect_identical(volver$res$funcion, "procesar_escenas")
-
-  # Cancelar en cada paso
-  pasos <- list(1L, 2L, 2L, 1L, 1L, 1L)
-  for (k in seq_along(pasos)) {
-    resp <- pasos[seq_len(k)]
-    resp[k] <- list(NULL)
-    expect_null(responder(resp)$res)
+test_that("indices y combinaciones juntos: el color verdadero se conserva con un solo sensor", {
+  tabla <- tabla_cuatro_satelites()[3L, ]
+  combinacion_con <- function(pos) {
+    res <- contestar(list(pos, 2L, 1L, 1L), tabla)$res
+    expect_identical(res$funcion, "procesar_escenas")
+    expect_identical(res$args$indices, "NDVI")
+    res$args$combinacion
   }
+  expect_identical(combinacion_con(c(8L, 11L)), c("color_verdadero", "urbano"))
+  expect_identical(combinacion_con(c(5L, 11L)), "todas")
+  expect_identical(combinacion_con(7:11), "todas")
+  # Basta el valor por defecto de procesar_escenas()
+  expect_null(combinacion_con(11L))
+  expect_null(combinacion_con(c(6L, 11L)))
+})
+
+test_that("indices y combinaciones con Landsat distintos: compara fechas y crea los colores aparte", {
+  tabla <- tabla_cuatro_satelites()[1:3, ]
+  # L5 y L8, urbano y NDVI, comparar, sin poligono, junto, empezar
+  ambos <- contestar(list(c(2L, 4L), c(8L, 11L), 1L, 2L, 1L, 1L), tabla)
+  expect_true("Landsat distintos" %in% ambos$titulos)
+  res <- ambos$res
+  expect_identical(res$funcion, "procesar_multitemp")
+  expect_identical(res$args$indices, "NDVI")
+  expect_false("combinacion" %in% names(res$args))
+  expect_identical(res$args$lotes, c("2005-06-01", "2023-08-25"))
+  expect_identical(res$color$combinacion, "urbano")
+  expect_identical(res$color$lotes, c("L5_A", "L8_C"))
+
+  lineas <- strsplit(texto_resumen_eleccion(res), "\n", fixed = TRUE)[[1L]]
+  expect_true("  Combinaci\u00f3n de bandas: urbano" %in% lineas)
+  expect_identical(
+    lineas[length(lineas)],
+    "  Comparaci\u00f3n: Landsat de sensores distintos"
+  )
+  codigo <- parse(text = texto_comando(res))
+  expect_identical(as.character(codigo[[1L]][[1L]]), "procesar_multitemp")
+  expect_identical(as.character(codigo[[length(codigo)]][[1L]]), "combinar_bandas")
+
+  # Sin combinaciones no hay imagenes de color
+  solo <- contestar(list(1L, 11L, 1L, 2L, 1L, 1L), tabla)$res
+  expect_identical(solo$funcion, "procesar_multitemp")
+  expect_null(solo$color)
 })

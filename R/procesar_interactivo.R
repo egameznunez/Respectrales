@@ -7,17 +7,14 @@
 #' Las ventanas preguntan, en orden:
 #'
 #' 1. La carpeta donde están las imágenes.
-#' 2. Las imágenes que se procesan, si hay más de una. Si se eligen imágenes Landsat
-#'    de sensores distintos, se elige entre compararlas con [procesar_multitemp()] o
-#'    crear solo sus imágenes de color.
-#' 3. El recorte a un polígono (`.shp`, `.kml`, `.kmz` o `.gpkg`) o la imagen
+#' 2. Las imágenes que se procesan, si hay más de una.
+#' 3. Los índices, las combinaciones de bandas o ambos, en una misma lista: por familia,
+#'    todas las combinaciones, o cada índice y cada combinación por separado. Las
+#'    combinaciones se describen en [combinar_bandas()].
+#' 4. El recorte a un polígono (`.shp`, `.kml`, `.kmz` o `.gpkg`) o la imagen
 #'    completa.
-#' 4. Los índices o las familias de índices que se calculan, salvo que se pidan solo
-#'    imágenes de color.
-#' 5. Las imágenes de color: solo la de color verdadero, una o varias combinaciones
-#'    más, o todas. Se describen en [combinar_bandas()].
-#' 6. La carpeta donde se guardan los resultados.
-#' 7. La confirmación, con un resumen de lo elegido.
+#' 5. La carpeta donde se guardan los resultados.
+#' 6. La confirmación, con un resumen de lo elegido.
 #'
 #' Al terminar, o si el proceso falla o se interrumpe, se muestra la instrucción
 #' equivalente de [procesar_escenas()], [procesar_multitemp()] o [combinar_bandas()],
@@ -28,26 +25,27 @@
 #' Para elegir varias opciones de una lista se hace clic en cada una, y con otro clic
 #' se quitan.
 #'
-#' Al procesar un solo grupo de sensores siempre se crea la imagen de color verdadero,
-#' y las demás combinaciones que se elijan se agregan a ella.
+#' Si solo se eligen combinaciones de bandas, se crean esas imágenes de color, sin
+#' índices ni ajustes. En ese caso pueden juntarse imágenes de cualquier satélite, debido
+#' a que los colores no se comparan entre fechas.
 #'
-#' Las imágenes de Landsat 4 a 9 pueden elegirse juntas aunque sean de sensores
-#' distintos. Para calcular índices se comparan las fechas, con el ajuste de Landsat 7 y
-#' sin imágenes de color. Para obtener solo imágenes de color se combinan las bandas de
-#' todas en una vuelta, sin índices ni ajustes, debido a que los colores no se comparan
-#' entre fechas.
+#' Con los índices siempre se crea, además, la imagen de color verdadero. La excepción
+#' son las imágenes Landsat de sensores distintos, cuyas fechas se comparan con
+#' [procesar_multitemp()]: ahí solo se crean las combinaciones que se elijan.
 #'
-#' Para elegir meses, usar varios núcleos, combinar tres bandas
-#' propias o reemplazar resultados con `sobrescribir = TRUE` se utilizan directamente
-#' [procesar_escenas()] o [procesar_multitemp()].
+#' Para elegir meses, usar varios núcleos, combinar tres bandas propias o reemplazar
+#' resultados con `sobrescribir = TRUE` se utilizan directamente [procesar_escenas()],
+#' [procesar_multitemp()] o [combinar_bandas()].
 #'
 #' @note La instrucción debe ejecutarse sola, en su propia línea. Si se selecciona junto
 #'   con las líneas que siguen en un script y el asistente pregunta en la consola, R
 #'   toma esas líneas como respuestas.
 #'
 #' @return De forma invisible, el mismo resultado que [procesar_escenas()] o
-#'   [procesar_multitemp()] (una lista con las tablas `resumen` y `estado`); el de
-#'   [combinar_bandas()], si se piden solo imágenes de color, o `NULL` si se cancela o no se elige ninguna opción.
+#'   [procesar_multitemp()] (una lista con las tablas `resumen` y `estado`). Si se
+#'   comparan fechas y se piden también combinaciones de bandas, la lista lleva además
+#'   `composiciones`. Si solo se piden combinaciones, es el resultado de
+#'   [combinar_bandas()], y es `NULL` si se cancela o no se elige ninguna opción.
 #'
 #' @seealso [procesar_escenas()], [procesar_multitemp()], [buscar_escenas()],
 #'   [indices()] y [combinar_bandas()].
@@ -90,6 +88,9 @@ procesar_interactivo <- function() {
     crear_solo_color(elegido$args)
   } else {
     do.call(elegido$funcion, elegido$args)
+  }
+  if (!is.null(elegido$color)) {
+    res$composiciones <- crear_solo_color(elegido$color)
   }
   invisible(res)
 }

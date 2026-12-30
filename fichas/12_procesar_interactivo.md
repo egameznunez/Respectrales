@@ -22,7 +22,7 @@ Son tres etapas. Cada una deja el paquete funcionando, por si el uso del modelo 
 
 ## Qué hace
 
-`procesar_interactivo()` es para quien no escribe código. Pregunta, en este orden: carpeta, imágenes, polígono, índices, imágenes de color, dónde guardar y confirmación. Después llama a `procesar_escenas()` o a `procesar_multitemp()` y muestra la instrucción equivalente para copiarla.
+`procesar_interactivo()` es para quien no escribe código. Pregunta, en este orden: carpeta, imágenes, índices y combinaciones de bandas, polígono, dónde guardar y confirmación. Después llama a `procesar_escenas()` o a `procesar_multitemp()` y muestra la instrucción equivalente para copiarla.
 
 - Cancelar en cualquier paso termina sin crear ni cambiar ningún archivo.
 - Si no se pueden abrir ventanas, hace las mismas preguntas en la consola.
@@ -85,28 +85,32 @@ Todas son internas. Cada pregunta devuelve `NULL` si se cancela. Los títulos so
 
 Frase para elegir varias: " Haz clic en cada una; otro clic la quita."; en consola, nada; en Windows sin Tcl/Tk, " Para elegir varias, mantén presionada la tecla Ctrl y haz clic en cada una."
 
+> **Cambio de Emmanuel, 30 de diciembre de 2026.** Las combinaciones de bandas van en la misma lista de los índices, después de las cuatro familias: "COMBINACIÓN DE BANDAS, TODAS: ..." y cada una por separado; `infrarrojo` se muestra como "falso color (infrarrojo)". La lista (paso 5) se pregunta justo después de las imágenes, y luego los pasos 3 y 4, porque el paso 3 solo hace falta si hay índices.
+>
+> - Solo combinaciones: `combinar_bandas()`, con las elegidas y cualquier mezcla de satélites. La instrucción equivalente usa `buscar_escenas()`, `leer_escenas()` y `combinar_bandas()`.
+> - Índices y combinaciones de un solo grupo: `procesar_escenas()`, con `combinacion` igual a las elegidas más el color verdadero.
+> - Índices y combinaciones de Landsat distintos: `procesar_multitemp()` y después `combinar_bandas()`.
+> - Solo índices: como antes.
+
 **3. Qué función usar**, según `grupo` de las elegidas. No lo pregunta si hay un solo grupo:
 
 - **Un grupo:** `procesar_escenas`.
 - **Sentinel-2 con Landsat:** informa "Elegiste imágenes de Sentinel-2 y de Landsat. Sus valores no se deben comparar: elige solo las de un satélite." Lista "No se pueden mezclar": "Volver a elegir" (regresa al paso 2, sin buscar otra vez) o "Cancelar".
-- **Varios grupos de Landsat** (cambiado por Emmanuel el 29 de diciembre de 2026): informa que al comparar las fechas se calculan índices, sin imágenes de color, con el ajuste de Landsat 7 si lo hay, y que para solo imágenes de color se combinan las bandas de todas, sin índices ni ajustes. Lista "Landsat distintos": "Comparar las fechas (índices)" (`procesar_multitemp`), "Solo imágenes de color" (`combinar_bandas`), "Volver a elegir" o "Cancelar". Con solo color no se preguntan los índices, y la instrucción equivalente usa `buscar_escenas()`, `leer_escenas()` y `combinar_bandas()`.
+- **Varios grupos de Landsat:** informa "Elegiste Landsat de sensores distintos. Se pueden comparar: los índices de vegetación de Landsat 7 se ajustan para parecerse a Landsat 8 y 9. Esta opción no crea imágenes de color." Sin Landsat 7, el texto es "Elegiste Landsat de sensores distintos. Se pueden comparar. Esta opción no crea imágenes de color." Lista "Landsat distintos": "Comparar las fechas" (`procesar_multitemp`), "Volver a elegir" o "Cancelar".
 
 **4. Polígono.** Lista "¿Recortar a tu zona?": "Sí, elegir mi polígono" o "No, la imagen completa (tarda más)". Título del archivo: "Elige el polígono de tu zona (.shp, .kml, .kmz o .gpkg)". El archivo se revisa ahí mismo con `leer_poligono()`: si falla, informa "Ese archivo no sirve. " seguido del mensaje y vuelve a la lista. Si se cancela al elegir el archivo, se cancela todo. En `args` va la ruta, no el polígono leído.
 
 **5. Índices.** Informa "Elige los índices: un grupo o los que quieras." con la frase para elegir varias. Lista "Índices", de varias: primero las cuatro familias en mayúsculas con sus siglas (`VEGETACIÓN Y AGUA: NDVI, GNDVI, ...`, `VEGETACIÓN: ...`, `AGUA: ...`, `MANGLARES: ...`), con claves `todos`, `vegetacion`, `agua` y `manglares`; después cada índice (`NDVI - Índice de vegetación de diferencia normalizada`). Si no hay Sentinel-2 entre las elegidas, no aparecen NDRE ni NDCI, tampoco en las siglas de las familias. Todo sale del catálogo, nada se escribe a mano. Se quita lo repetido: `todos` incluye `vegetacion` y `agua`, y una familia incluye sus índices. Primero van las familias. `vegetacion` y `agua` juntas se conservan, no se cambian por `todos`.
 
-**6. Imágenes de color** (agregado por Emmanuel el 29 de diciembre de 2026). No se pregunta con `procesar_multitemp()`. Lista "Imágenes de color", de varias: "TODAS las combinaciones", "Solo color verdadero" y las otras cuatro del catálogo, con una descripción corta. El color verdadero se crea siempre y lo elegido se agrega. Pasa a `args` como `combinacion`: `"todas"` o los nombres. Las tres bandas propias se piden con `procesar_escenas()`.
+**6. Dónde guardar.** Lista "¿Dónde guardar?": "Junto a las imágenes" (`carpeta_salida = NULL`) o "Elegir otra carpeta" (título "Elige la carpeta para guardar los resultados").
 
-**7. Dónde guardar.** Lista "¿Dónde guardar?": "Junto a las imágenes" (`carpeta_salida = NULL`) o "Elegir otra carpeta" (título "Elige la carpeta para guardar los resultados").
-
-**8. Confirmar.** Informa el resumen y abre la lista "¿Empezar?": "Sí, empezar" o "No, cancelar".
+**7. Confirmar.** Informa el resumen y abre la lista "¿Empezar?": "Sí, empezar" o "No, cancelar".
 
 ```
 Esto es lo que elegiste:
-  Imágenes: 2 (L8, L9), del 2018-07-20 al 2023-08-25
+  Imágenes: 2 (L7, L8), del 2018-07-20 al 2023-08-25
   Zona: la imagen completa
   Índices: agua, NDMI
-  Imágenes de color: color_verdadero, infrarrojo
   Guardar en: junto a cada imagen
 ```
 
@@ -155,7 +159,7 @@ procesar_interactivo <- function()
 - si el cálculo falla, la instrucción se muestra de todos modos;
 - sin una persona, se detiene con el mensaje del punto 1.
 
-**Ayuda.** Título: "Procesar imágenes con ventanas, sin escribir código". Explica los pasos, que cancelar no cambia nada, cómo elegir varias y que la ventana puede quedar detrás de R. Di también que siempre crea la imagen de color verdadero, a la que se agregan las elegidas, salvo al comparar Landsat distintos; que para lo demás (meses, varios núcleos, tres bandas propias, volver a hacer resultados) se usan `procesar_escenas()` o `procesar_multitemp()`, y que se debe ejecutar sola, no junto con las líneas que siguen, porque en la consola las tomaría como respuestas. Qué devuelve: lo mismo que esas funciones, o `NULL` si se cancela. Ejemplo dentro de `\dontrun{}`.
+**Ayuda.** Título: "Procesar imágenes con ventanas, sin escribir código". Explica los pasos, que cancelar no cambia nada, cómo elegir varias y que la ventana puede quedar detrás de R. Di también que con los índices crea la imagen de color verdadero, salvo al comparar Landsat distintos; que para lo demás (meses, varios núcleos, tres bandas propias, volver a hacer resultados) se usan `procesar_escenas()` o `procesar_multitemp()`, y que se debe ejecutar sola, no junto con las líneas que siguen, porque en la consola las tomaría como respuestas. Qué devuelve: lo mismo que esas funciones, o `NULL` si se cancela. Ejemplo dentro de `\dontrun{}`.
 
 En `@seealso` de `procesar_escenas()` agrega la función nueva. Actualiza `NEWS.md` y `README.md` como se hizo con `procesar_multitemp()`.
 
