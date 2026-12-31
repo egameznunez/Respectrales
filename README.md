@@ -48,7 +48,9 @@ se instala así:
 
 1. Descarga `Respectrales_0.1.2.tar.gz` desde
    [Releases](https://github.com/egameznunez/Respectrales/releases), sin
-   descomprimirlo.
+   descomprimirlo. Si se queda
+   cargando, descarga de la misma página **Source code (tar.gz)**, que se instala
+   igual.
 2. Ejecuta en R, una línea a la vez. La segunda abre una ventana para elegir el
    archivo descargado:
 
