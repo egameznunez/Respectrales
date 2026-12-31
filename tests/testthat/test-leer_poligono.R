@@ -420,3 +420,18 @@ test_that("crs_indefinido detecta textos ENGCRS Undefined SRS de GDAL 3.8 como s
   expect_false(crs_indefinido(terra::crs(v_utm)))
   expect_false(crs_indefinido("EPSG:4326"))
 })
+
+test_that("un pol\u00edgono dentro de un comentario del KML no se suma a la zona", {
+  cuadro <- paste(readLines(ruta_pol("cuadro.kml"), encoding = "UTF-8", warn = FALSE), collapse = "\n")
+  uno <- regmatches(cuadro, regexpr("(?s)<Placemark.*?</Placemark>", cuadro, perl = TRUE))
+  f <- tempfile(fileext = ".kml")
+  on.exit(unlink(f), add = TRUE)
+  writeLines(sub("</Placemark>", paste0("</Placemark>\n<!-- viejo\n", uno, "\n-->"), cuadro, fixed = TRUE), f, useBytes = TRUE)
+  v <- suppressMessages(leer_poligono(f, campo_id = "name"))
+  expect_equal(nrow(v), 1)
+  expect_equal(terra::expanse(v), terra::expanse(suppressMessages(leer_poligono(ruta_pol("cuadro.kml")))), tolerance = 1e-9)
+
+  expect_identical(quitar_comentarios_xml("a<!-- x --><b/><!-- y\n -->c"), "a<b/>c")
+  expect_identical(quitar_comentarios_xml("a<!-- sin cerrar"), "a<!-- sin cerrar")
+  expect_identical(quitar_comentarios_xml("a"), "a")
+})

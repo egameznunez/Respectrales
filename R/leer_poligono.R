@@ -448,7 +448,23 @@ leer_texto_kml <- function(ruta, tipo) {
     }
   )
 
-  paste(lineas, collapse = "\n")
+  quitar_comentarios_xml(paste(lineas, collapse = "\n"))
+}
+
+#' Quitar los comentarios de un texto XML
+#'
+#' Un polígono dentro de un comentario está desactivado y no forma parte de la zona. Un
+#' comentario sin cerrar se deja como está.
+#'
+#' @noRd
+quitar_comentarios_xml <- function(texto) {
+  partes <- strsplit(texto, "<!--", fixed = TRUE)[[1L]]
+  if (length(partes) < 2L) {
+    return(texto)
+  }
+  cierre <- regexpr("-->", partes, fixed = TRUE)
+  resto <- ifelse(cierre > 0L, substring(partes, cierre + 3L), paste0("<!--", partes))
+  paste(c(partes[1L], resto[-1L]), collapse = "")
 }
 
 #' Leer un polígono desde KML o KMZ usando el lector propio
