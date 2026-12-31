@@ -13,8 +13,9 @@
 guardar_resultados_escena <- function(esc, destino, prefijo, sobrescribir, opciones) {
   capas <- capas_por_guardar(esc, prefijo)
   mapas <- vapply(capas, `[[`, character(1), "archivo")
+  # Cada .tif va antes que sus colores: si está abierto en QGIS, no se cambia nada de ese mapa
   finales <- c(
-    as.vector(rbind(paste0(mapas, ".aux.xml"), sub("[.]tif$", ".qml", mapas), mapas)),
+    as.vector(rbind(mapas, paste0(mapas, ".aux.xml"), sub("[.]tif$", ".qml", mapas))),
     paste0(prefijo, c("_CITA.txt", "_resumen.csv"))
   )
   validar_largo_rutas(file.path(destino, "t_XXXX", paste0(".p_", strrep("X", 14L), finales), fsep = "/"))

@@ -1,3 +1,12 @@
+# Respectrales (siguiente versión)
+
+* Los polígonos que están dentro de un comentario de un archivo KML ya no se suman a
+  la zona de estudio.
+* Si un mapa está abierto en QGIS cuando se intenta reemplazar, sus colores y sus
+  metadatos tampoco cambian.
+
+Los cálculos son los mismos que en la versión 0.1.2.
+
 # Respectrales 0.1.2
 
 * La lista de índices de `procesar_interactivo()` incluye las combinaciones de bandas:

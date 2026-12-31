@@ -178,3 +178,18 @@ test_that("los errores dicen que hacer", {
   expect_error(guardar(r, tempfile(), buffer_interno = -1), "buffer_interno")
   expect_error(guardar(r, file.path(tempdir(), strrep("a", 200))), "240 caracteres")
 })
+
+test_that("si un mapa est\u00e1 abierto en otro programa no cambian sus colores ni sus metadatos", {
+  salida <- carpeta_nueva()
+  r <- calculado("oli", "NDVI")
+  guardar(r, salida)
+  tif <- list.files(salida, "_NDVI_30m[.]tif$", recursive = TRUE, full.names = TRUE)
+  otros <- c(paste0(tif, ".aux.xml"), sub("tif$", "qml", tif))
+  for (f in otros) writeLines("anterior", f)
+  # Una carpeta con ese nombre no se puede reemplazar, igual que un archivo abierto en Windows
+  unlink(tif)
+  dir.create(tif)
+  writeLines("x", file.path(tif, "x"))
+  expect_error(guardar(r, salida, sobrescribir = TRUE), "abierto o protegido")
+  for (f in otros) expect_identical(readLines(f), "anterior")
+})
